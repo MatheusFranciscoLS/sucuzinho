@@ -46,7 +46,8 @@ const std::vector<std::string>& builtinIconIds() {
     static const std::vector<std::string> ids = {
         "mic", "male", "female", "child", "robot", "alien", "monster", "giant", "cartoon", "synth", "narrator",
         "distortion", "radio", "megaphone", "phone", "echo", "reverb", "wave", "water", "space", "metal", "creature",
-        "tape", "ghost", "star", "heart", "fire", "bolt", "music", "skull"};
+        "tape", "ghost", "star", "heart", "fire", "bolt", "music", "skull", "computer", "game", "clone", "wizard",
+        "stadium", "whisper"};
     return ids;
 }
 

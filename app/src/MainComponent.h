@@ -17,6 +17,7 @@ public:
     ~MainComponent() override;
     void paint(juce::Graphics&) override;
     void resized() override;
+    AppState& state() { return state_; }
 
 private:
     AudioEngine engine_;

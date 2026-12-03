@@ -12,7 +12,8 @@ const char* glyph(const std::string& id) {
         {"narrator", "🎙"},   {"distortion", "⚡"}, {"radio", "📻"},   {"megaphone", "📣"}, {"phone", "☎"},
         {"echo", "🔁"},       {"reverb", "🏛"},  {"wave", "〰"},      {"water", "🌊"},     {"space", "🚀"},
         {"metal", "⚙"},       {"creature", "🐉"}, {"tape", "📼"},     {"ghost", "👻"},     {"star", "⭐"},
-        {"heart", "❤"},       {"fire", "🔥"},    {"bolt", "⚡"},      {"music", "🎵"},     {"skull", "💀"}};
+        {"heart", "❤"},       {"fire", "🔥"},    {"bolt", "⚡"},      {"music", "🎵"},     {"skull", "💀"},
+        {"computer", "💻"},   {"game", "🎮"},     {"clone", "👥"},     {"wizard", "🧙"},    {"stadium", "🏟"},  {"whisper", "🤫"}};
     const auto it = m.find(id);
     return it == m.end() ? "🎤" : it->second;
 }

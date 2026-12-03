@@ -54,7 +54,7 @@ Name: "{autodesktop}\VoiceChanger"; Filename: "{app}\VoiceChanger.exe"; Tasks: d
 [Registry]
 ; Mesma chave que o botão "Iniciar com o Windows" do aplicativo usa (o app e o instalador ligam/desligam a mesma coisa).
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "VoiceChanger"; \
-    ValueData: """{app}\VoiceChanger.exe"""; Tasks: startup; Flags: uninsdeletevalue
+    ValueData: """{app}\VoiceChanger.exe"" --minimizado"; Tasks: startup; Flags: uninsdeletevalue
 
 [Run]
 Filename: "https://vb-audio.com/Cable/"; Description: "Abrir a página do VB-Cable (necessário para os outros apps ouvirem a sua voz)"; \

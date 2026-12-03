@@ -31,7 +31,7 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     for (auto* c : std::initializer_list<juce::Component*>{&presetName_, &presetDesc_, &status_, &latency_, &load_,
                                                            &channels_, &favTitle_, &favEmpty_, &prev_, &next_,
                                                            &favorite_, &mute_, &effects_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_, &recentTitle_,
-                                                           &recentEmpty_, &outPitchTitle_, &outPitch_, &outPitchZero_, &monitor_, &monitorVol_, &monitorVolLabel_})
+                                                           &recentEmpty_, &outPitchTitle_, &outPitch_, &outPitchZero_, &outPitchWoman_, &outPitchThick_, &monitor_, &monitorVol_, &monitorVolLabel_})
         addAndMakeVisible(*c);
     effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
     limiter_.setToggleState(s_.engine().limiterEnabled(), juce::dontSendNotification);
@@ -67,6 +67,10 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
         s_.engine().settings().saveIfNeeded();
     };
     outPitchZero_.onClick = [this] { outPitch_.setValue(0.0); };
+    outPitchWoman_.onClick = [this] { outPitch_.setValue(1.85); };
+    outPitchThick_.onClick = [this] { outPitch_.setValue(-4.5); };
+    outPitchWoman_.setTooltip(txt("Voz de mulher: pitch +1,85 (o mesmo valor do Custom pitch do Clownfish)."));
+    outPitchThick_.setTooltip(txt("Voz grossa: pitch −4,5 (o mesmo valor do Custom pitch do Clownfish)."));
     monitorVol_.setRange(0.0, 100.0, 1.0);
     monitorVol_.setTextValueSuffix(" %");
     monitorVol_.setValue(s_.live().volume() * 100.0, juce::dontSendNotification);
@@ -258,7 +262,7 @@ void DashboardPage::resized() {
     presetDesc_.setBounds(p);
     r.removeFromTop(12);
 
-    switchCard_ = r.removeFromTop(134);
+    switchCard_ = r.removeFromTop(160);
     auto s = switchCard_.reduced(14, 10);
     auto right = s.removeFromRight(std::max(300, s.getWidth() * 42 / 100));
     s.removeFromRight(14);
@@ -271,11 +275,15 @@ void DashboardPage::resized() {
         noise_.setBounds(row);
     }
     outPitchTitle_.setBounds(right.removeFromTop(24));
+    outPitch_.setBounds(right.removeFromTop(28));
     {
-        auto row = right.removeFromTop(30);
-        outPitchZero_.setBounds(row.removeFromRight(60));
-        row.removeFromRight(6);
-        outPitch_.setBounds(row);
+        auto row = right.removeFromTop(28);
+        const int w = (row.getWidth() - 12) / 3;
+        outPitchWoman_.setBounds(row.removeFromLeft(w));
+        row.removeFromLeft(6);
+        outPitchThick_.setBounds(row.removeFromLeft(w));
+        row.removeFromLeft(6);
+        outPitchZero_.setBounds(row);
     }
     right.removeFromTop(6);
     monitor_.setBounds(right.removeFromTop(28));
@@ -285,12 +293,18 @@ void DashboardPage::resized() {
         monitorVol_.setBounds(row);
     }
     r.removeFromTop(12);
-    recentCard_ = r.removeFromTop(100);
+    // Sem recentes: uma linha só (título + frase); com recentes: título e uma fileira de cartões.
+    recentCard_ = r.removeFromTop(recentTiles_.empty() ? 40 : 100);
     {
         auto rc = recentCard_.reduced(14, 8);
-        recentTitle_.setBounds(rc.removeFromTop(22));
-        rc.removeFromTop(4);
-        recentEmpty_.setBounds(rc.removeFromTop(24));
+        if (recentTiles_.empty()) {
+            recentTitle_.setBounds(rc.removeFromLeft(180));
+            recentEmpty_.setBounds(rc);
+        } else {
+            recentTitle_.setBounds(rc.removeFromTop(22));
+            rc.removeFromTop(4);
+            recentEmpty_.setBounds({});
+        }
         const int perRow = std::max(1, (rc.getWidth() + kGap) / (kTileW + kGap));
         for (std::size_t i = 0; i < recentTiles_.size(); ++i) {
             const int col = static_cast<int>(i);

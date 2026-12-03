@@ -35,7 +35,7 @@ private:
         noise_{txt("Redução de ruído (+30 ms de atraso)")},
         monitor_{txt("Ouvir minha voz no fone (retorno)")};
     juce::Slider outPitch_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
-    juce::TextButton outPitchZero_{txt("Zerar")};
+    juce::TextButton outPitchZero_{txt("Zerar")}, outPitchWoman_{txt("Mulher 1,85")}, outPitchThick_{txt("Grossa −4,5")};
     juce::Slider monitorVol_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
     juce::Slider noiseAmount_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
     LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};

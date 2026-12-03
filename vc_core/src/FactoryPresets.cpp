@@ -216,14 +216,14 @@ const std::vector<Preset>& factoryPresets() {
                           {"equalizer", {{"low", 3}, {"mid", 2}, {"high", 2}}},
                           {"compressor", {{"threshold", -22}, {"ratio", 3.5f}, {"attack", 8}, {"release", 120}, {"makeup", 4}}},
                           {"reverb", {{"size", 0.35f}, {"damping", 0.5f}, {"mix", 0.12f}}}}));
-        v.push_back(make("cinema.computador-de-bordo", "Computador de bordo", C, "synth",
+        v.push_back(make("cinema.computador-de-bordo", "Computador de bordo", C, "computer",
                          "IA calma e fria de nave espacial.",
                          {{"pitch", {{"pitch", -1}, {"formant", 0}}},
                           {"modulation", {{"type", 0}, {"freq", 30}, {"depth", 0.15f}}},
                           {"equalizer", {{"lowcut", 150}, {"highcut", 6000}}},
                           {"chorus", {{"rate", 0.3f}, {"depth", 1.5f}, {"mix", 0.25f}}},
                           {"echo", {{"time", 35}, {"feedback", 0.2f}, {"mix", 0.15f}, {"tone", 6000}}}}));
-        v.push_back(make("cinema.sussurro", "Sussurro misterioso", C, "ghost", "Voz sussurrada, com ar e eco distante.",
+        v.push_back(make("cinema.sussurro", "Sussurro misterioso", C, "whisper", "Voz sussurrada, com ar e eco distante.",
                          {{"pitch", {{"pitch", -2}, {"formant", 0}}},
                           {"equalizer", {{"high", 4}, {"lowcut", 200}}},
                           {"compressor", {{"threshold", -34}, {"ratio", 5}, {"attack", 5}, {"release", 100}, {"makeup", 12}}},
@@ -272,7 +272,7 @@ const std::vector<Preset>& factoryPresets() {
                           {"equalizer", {{"high", 2}}},
                           {"chorus", {{"rate", 0.6f}, {"depth", 4}, {"mix", 0.5f}}},
                           {"reverb", {{"size", 0.7f}, {"damping", 0.4f}, {"mix", 0.3f}}}}));
-        v.push_back(make("jogo.mago-antigo", "Mago antigo", G, "music", "Voz sábia e antiga, com eco de torre.",
+        v.push_back(make("jogo.mago-antigo", "Mago antigo", G, "wizard", "Voz sábia e antiga, com eco de torre.",
                          {{"pitch", {{"pitch", -2}, {"formant", -1}}},
                           {"equalizer", {{"high", 2}, {"lowcut", 100}}},
                           {"echo", {{"time", 280}, {"feedback", 0.227f}, {"mix", 0.163f}, {"tone", 5000}}},
@@ -320,7 +320,7 @@ const std::vector<Preset>& factoryPresets() {
                          {{"equalizer", {{"highcut", 6000}}},
                           {"echo", {{"time", 420}, {"feedback", 0.275f}, {"mix", 0.2f}, {"tone", 3500}}},
                           {"reverb", {{"size", 0.9f}, {"damping", 0.5f}, {"mix", 0.2f}}}}));
-        v.push_back(make("ambiente.estadio", "Estádio", A, "megaphone", "Voz de alto-falante em arena aberta.",
+        v.push_back(make("ambiente.estadio", "Estádio", A, "stadium", "Voz de alto-falante em arena aberta.",
                          {{"equalizer", {{"mid", 2}, {"lowcut", 150}}},
                           {"echo", {{"time", 520}, {"feedback", 0.195f}, {"mix", 0.195f}, {"tone", 3500}}},
                           {"reverb", {{"size", 0.95f}, {"damping", 0.35f}, {"mix", 0.195f}}}}));
@@ -381,12 +381,12 @@ const std::vector<Preset>& factoryPresets() {
                          {{"echo", {{"time", 500}, {"feedback", 0}, {"mix", 0.5f}, {"tone", 20000}}}}));
         v.push_back(make("classico.eco-longo", "Eco longo", K, "echo", "Repete a cada 250 ms e some devagar.",
                          {{"echo", {{"time", 250}, {"feedback", 0.7f}, {"mix", 0.5f}, {"tone", 20000}}}}));
-        v.push_back(make("classico.eco-forte", "Eco forte", K, "megaphone", "Repetições a cada 250 ms quase tão altas quanto a voz, com brilho.",
+        v.push_back(make("classico.eco-forte", "Eco forte", K, "echo", "Repetições a cada 250 ms quase tão altas quanto a voz, com brilho.",
                          {{"echo", {{"time", 250}, {"feedback", 0.7f}, {"mix", 1.0f}, {"tone", 20000}}},
                           {"equalizer", {{"low", -6}, {"high", 12}}}}));
         v.push_back(make("classico.voz-dobrada", "Voz dobrada (coro curto)", K, "music", "Cópia quase colada (2,5 ms): timbre mais cheio.",
                          {{"echo", {{"time", 2.5f}, {"feedback", 0}, {"mix", 0.3f}, {"tone", 20000}}}}));
-        v.push_back(make("classico.clone", "Clone", K, "music", "Cópia da voz 125 ms depois, no mesmo volume.",
+        v.push_back(make("classico.clone", "Clone", K, "clone", "Cópia da voz 125 ms depois, no mesmo volume.",
                          {{"echo", {{"time", 125}, {"feedback", 0}, {"mix", 1.0f}, {"tone", 20000}}}}));
         v.push_back(make("classico.radio-velho", "Rádio velho", K, "radio", "Voz estourada, de rádio antigo.",
                          {{"distortion", {{"drive", 10}, {"tone", 12000}, {"level", -6}, {"type", 1}}}}));
@@ -396,7 +396,7 @@ const std::vector<Preset>& factoryPresets() {
                          {{"pitch", {{"pitch", 4.9f}, {"formant", 4.9f}}}}));
         v.push_back(make("classico.mutacao-lenta", "Mutação lenta (aprox.)", K, "wave", "Tom +10,4 semitons (aproximação).",
                          {{"pitch", {{"pitch", 10.4f}, {"formant", 10.4f}}}}));
-        v.push_back(make("classico.atari", "Atari (aprox.)", K, "synth", "Tom +3,4 semitons (aproximação: sem a oscilação de entonação).",
+        v.push_back(make("classico.atari", "Atari (aprox.)", K, "game", "Tom +3,4 semitons (aproximação: sem a oscilação de entonação).",
                          {{"pitch", {{"pitch", 3.4f}, {"formant", 3.4f}}}}));
         v.push_back(make("classico.mulher-185", "Mulher (1,85)", K, "female", "Tom +1,85 semitons: o ajuste de voz feminina do Clownfish (Custom pitch 1,85).",
                          {{"pitch", {{"pitch", 1.85f}, {"formant", 1.85f}}}}));

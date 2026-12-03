@@ -16,7 +16,7 @@ bool SettingsPage::startWithWindows() { return juce::WindowsRegistry::getValue(k
 void SettingsPage::setStartWithWindows(bool on) {
     if (on)
         juce::WindowsRegistry::setValue(
-            kRunKey, "\"" + juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName() + "\"");
+            kRunKey, "\"" + juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName() + "\" --minimizado");
     else
         juce::WindowsRegistry::deleteValue(kRunKey);
 }
@@ -59,6 +59,12 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
     addAndMakeVisible(startup_);
     startup_.setToggleState(startWithWindows(), juce::dontSendNotification);
     startup_.onClick = [this] { setStartWithWindows(startup_.getToggleState()); };
+    addAndMakeVisible(closeToTray_);
+    closeToTray_.setToggleState(s_.engine().settings().getBoolValue("closeToTray", true), juce::dontSendNotification);
+    closeToTray_.onClick = [this] {
+        s_.engine().settings().setValue("closeToTray", closeToTray_.getToggleState());
+        s_.engine().settings().saveIfNeeded();
+    };
     setupLabel(pathLabel_, "Presets: " + s_.libraryDir().getFullPathName() + "\nBackups: " +
                                s_.backupsDir().getFullPathName(),
                *this, 12.0f);
@@ -75,7 +81,7 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
     };
     restoreFactory_.onClick = [this] {
         ui::confirm(txt("Restaurar presets de fábrica"),
-                    txt("Isso regrava os 68 presets de fábrica com os valores originais (seus presets e favoritos "
+                    txt("Isso regrava os presets de fábrica com os valores originais (seus presets e favoritos "
                         "ficam como estão). Continuar?"),
                     [this] {
                         const auto st = s_.restoreFactory();
@@ -220,9 +226,10 @@ void SettingsPage::resized() {
     row(t, monitorLabel_, monitorBox_);
     monitorHint_.setBounds(t.removeFromTop(24));
 
-    auto p = card(28 + 30 + 44 + 40 + 40 + 20);
+    auto p = card(28 + 30 + 28 + 44 + 40 + 40 + 20);
     appTitle_.setBounds(p.removeFromTop(28));
     startup_.setBounds(p.removeFromTop(28));
+    closeToTray_.setBounds(p.removeFromTop(28));
     p.removeFromTop(4);
     pathLabel_.setBounds(p.removeFromTop(40));
     auto b1 = p.removeFromTop(32);

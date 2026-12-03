@@ -193,3 +193,11 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 ## Rodada 10 (03/12/2026): atraso do tom
 - Janela do signalsmith reduzida de 120 ms (padrão) para **50 ms** (intervalo 12,5 ms): atraso do efeito de Tom 120 → 50 ms. Medido na fala de teste contra o Clownfish: mesma distância espectral (0,1 dB no 1,85; 0,5 dB no +8) e nota do reconhecedor equivalente; com 40 ms piora (0,5 e 1,3 dB). Gasta menos CPU (0,65 s contra 0,95 s para 45 s de áudio).
 - Efeito colateral: testes sintéticos (senoide, vogal de 125 Hz) ficaram sensíveis; tolerâncias ajustadas (faixa de ±1,5 % para o pico de um tom puro; vogal de 200 Hz) e o nivelamento de 35 presets foi remedido.
+
+## Rodada 11 (03/12/2026): uso diário (análise crítica, rodada A)
+- Pedido do dono: implementar sozinho as melhorias da `docs/analise-critica.md`, conversando com o ChatGPT (segunda opinião) para refinar.
+- **Bandeja do sistema**: ícone (microfone azul, desenhado em código), clique abre a janela, botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela só esconde** (a voz continua); opção em Configurações para voltar ao fechar de verdade. "Iniciar com o Windows" agora abre **minimizado** (`--minimizado`, no app e no instalador). Abrir o app de novo traz a janela que já existe.
+- **Falso "modificado"**: depois de atualizar os presets de fábrica, o estado salvo era o da versão antiga; agora o app reaplica a versão nova do preset ativo (uma vez, só se for de fábrica).
+- Painel: botões **Mulher 1,85 / Grossa −4,5 / Zerar** ao lado do pitch de saída; cartão "Usados recentemente" ocupa uma linha quando vazio.
+- Ícones únicos para Computador de bordo, Atari, Clone, Mago antigo, Eco forte, Estádio, Sussurro (marcador de fábrica "8").
+- Verificado: build, 131 testes, abrir/fechar/reabrir (processo continua vivo ao fechar; segunda abertura traz a janela) e captura da tela. **Não verificado:** o ícone aparecer na bandeja do Windows (só vi o ícone na barra de título) e o menu da bandeja com o mouse.
