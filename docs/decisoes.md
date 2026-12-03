@@ -189,3 +189,7 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 ## Rodada 9 (03/12/2026): ajustes que o dono realmente usa
 - Captura do dono: Custom pitch **1,85** (mulher; ele também usa 1,90) e **−4,5** (voz grossa), com os efeitos Town hall e Chorus. Medido: o slider é em semitons, tom e timbre juntos (0,1 dB de diferença do nosso `pitch=formant`). Os efeitos do Clownfish são exclusivos (o dono confirmou que não usa juntos).
 - 6 presets novos em Clássicos (marcador "7", total 91): Mulher (1,85), +Salão, +Coro; Voz grossa (−4,5), +Salão, +Coro. Níveis ajustados (±0,1 dB).
+
+## Rodada 10 (03/12/2026): atraso do tom
+- Janela do signalsmith reduzida de 120 ms (padrão) para **50 ms** (intervalo 12,5 ms): atraso do efeito de Tom 120 → 50 ms. Medido na fala de teste contra o Clownfish: mesma distância espectral (0,1 dB no 1,85; 0,5 dB no +8) e nota do reconhecedor equivalente; com 40 ms piora (0,5 e 1,3 dB). Gasta menos CPU (0,65 s contra 0,95 s para 45 s de áudio).
+- Efeito colateral: testes sintéticos (senoide, vogal de 125 Hz) ficaram sensíveis; tolerâncias ajustadas (faixa de ±1,5 % para o pico de um tom puro; vogal de 200 Hz) e o nivelamento de 35 presets foi remedido.

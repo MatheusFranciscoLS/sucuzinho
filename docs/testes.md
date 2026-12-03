@@ -186,3 +186,6 @@ Método: instalador oficial (assinatura válida, licença MIT na página oficial
 
 ## 03/12/2026 — Pitch da saída, retorno da voz e recentes
 `vc_tests` 131/131 (3 testes novos do MonitorBuffer: relógios iguais, deriva de até 0,4 % sem buracos e sem acúmulo de atraso, onda sem estalos). A interface (slider, botão de retorno, recentes) compila, mas NÃO foi aberta nem ouvida nesta rodada (havia outra instância do app aberta).
+
+## 03/12/2026 — Atraso do tom 120 → 50 ms
+Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/131; 35 trims remedidos (todos dentro de ±0,6 dB).

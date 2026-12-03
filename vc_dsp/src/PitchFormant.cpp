@@ -29,6 +29,9 @@ void PitchFormant::onPrepare(const ProcessSpec& s) {
     for (auto& v : impl_->in)
         v.assign(static_cast<size_t>(std::max(1, s.maxBlockSize)), 0.0f);
     impl_->stretch.presetDefault(s.numChannels, static_cast<float>(s.sampleRate));
+    // Janela de 50 ms (o padrão da biblioteca é 120 ms): metade do atraso do tom. Medido com a fala de teste: mesmo som
+    // (distância espectral 0,1 dB do Clownfish, nota do reconhecedor igual); com 40 ms já piora (0,5 dB).
+    impl_->stretch.configure(s.numChannels, static_cast<int>(0.05 * s.sampleRate), static_cast<int>(0.0125 * s.sampleRate));
     impl_->stretch.reset();
     latency_ = impl_->stretch.inputLatency() + impl_->stretch.outputLatency();
 }

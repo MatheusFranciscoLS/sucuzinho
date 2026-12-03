@@ -104,14 +104,14 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 | Painel mostra "Parado" ou mensagem em laranja | Confira microfone e saída em Configurações. Se o microfone foi desligado/plugado, o app reconecta sozinho em poucos segundos. |
 | Os outros não me ouvem | No Discord/OBS o microfone tem que ser **CABLE Output**. No Painel, o medidor **Saída** precisa mexer quando você fala. Veja se "Microfone mudo" está desmarcado. |
 | Ouço eco de mim mesmo | O Discord/OBS está devolvendo o áudio, ou o "Ouvir este dispositivo" do Windows está ligado no microfone/cabo. Desligue. |
-| Voz atrasada | A latência soma: driver (~40 ms) + efeito de Tom (120 ms) + cabo virtual (~120 ms medidos). Sem o efeito de Tom ela cai bastante. Veja a linha "Latência" no Painel. |
+| Voz atrasada | A latência soma: driver (~40 ms) + efeito de Tom (~50 ms) + cabo virtual (~120 ms medidos). Sem o efeito de Tom ela cai bastante. Veja a linha "Latência" no Painel. |
 | Voz picotando | Aumente o buffer em Configurações (ex.: 960 ou 1440 amostras). Veja "falhas de buffer" no Painel. |
 | Fone do teste não toca | Em Configurações escolha o fone em "Fone do teste". O app recusa de propósito o CABLE Input para o teste não vazar. |
 | Preset estragado | Biblioteca → apague; ou Configurações → Restaurar presets de fábrica. Cópias antigas ficam em `.backups` (por preset) e em Backups (zip). |
 
 ## 7. Limites conhecidos
 
-- A qualidade do pitch tem um custo de **120 ms** de atraso. Presets sem *Tom e formant* respondem mais rápido.
+- A qualidade do pitch tem um custo de **~50 ms** de atraso. Presets sem *Tom e formant* respondem mais rápido.
 - Ainda não há "ouvir a própria voz ao vivo" no app (só o teste gravado). No Windows dá para usar *Ouvir este dispositivo* no CABLE Output, mas isso não foi testado aqui.
 - Os atalhos leem o teclado do Windows e não funcionam sobre janelas de programas abertos "como administrador" (o Windows isola as teclas deles). O app ainda não tem ícone na bandeja.
 - Não funciona como "microfone do sistema" sem o VB-Cable. Sem o cabo, nenhum outro app recebe a voz.
@@ -124,5 +124,5 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 
 ## Painel: pitch da saída, retorno da voz e recentes
 - **Pitch da saída** (slider no Painel): muda tom e timbre da sua voz depois do preset, em semitons, como o "Custom pitch" do Clownfish. Exemplos medidos no Clownfish: voz de mulher **1,85**; voz grossa **-4,5**. Duplo clique ou "Zerar" volta a 0 (desligado, sem atraso). Faixa -12 a +12.
-- **Ouvir minha voz no fone (retorno)**: toca a sua voz já com os efeitos no fone escolhido em Configurações > "Fone do teste". Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~120 ms).
+- **Ouvir minha voz no fone (retorno)**: toca a sua voz já com os efeitos no fone escolhido em Configurações > "Fone do teste". Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~50 ms).
 - **Usados recentemente**: os últimos 8 presets que você aplicou, com um clique para voltar.
