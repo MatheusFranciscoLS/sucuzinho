@@ -1,0 +1,231 @@
+#include "Theme.h"
+
+namespace {
+using juce::Colour;
+
+const Colour kField{0xff0e1013};   // fundo de campos e trilhas
+const Colour kButton{0xff23282e};  // botão normal
+const Colour kText{0xffe8ecef};
+
+juce::String pickSansName() {
+    const auto names = juce::Font::findAllTypefaceNames();
+    for (const char* wanted : {"Segoe UI Variable Text", "Segoe UI"})
+        if (names.contains(wanted))
+            return wanted;
+    return {};
+}
+} // namespace
+
+VcLookAndFeel::VcLookAndFeel() {
+    if (const auto name = pickSansName(); name.isNotEmpty())
+        setDefaultSansSerifTypefaceName(name);
+
+    setColourScheme(ColourScheme(ui::kBg,      // janela
+                                 kField,       // widget
+                                 ui::kCard,    // menu
+                                 ui::kLine,    // contorno
+                                 kText,        // texto
+                                 ui::kAccent,  // preenchimento
+                                 juce::Colours::white, ui::kAccent, kText));
+
+    setColour(juce::TextButton::buttonColourId, kButton);
+    setColour(juce::TextButton::buttonOnColourId, ui::kAccent);
+    setColour(juce::TextButton::textColourOffId, kText);
+    setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+    setColour(juce::ToggleButton::textColourId, kText);
+    setColour(juce::ToggleButton::tickColourId, ui::kAccent);
+    setColour(juce::Label::textColourId, kText);
+
+    setColour(juce::Slider::textBoxTextColourId, kText);
+    setColour(juce::Slider::textBoxBackgroundColourId, kField);
+    setColour(juce::Slider::textBoxOutlineColourId, ui::kLine);
+    setColour(juce::Slider::textBoxHighlightColourId, ui::kAccent.withAlpha(0.5f));
+
+    setColour(juce::ComboBox::backgroundColourId, kField);
+    setColour(juce::ComboBox::outlineColourId, ui::kLine);
+    setColour(juce::ComboBox::textColourId, kText);
+    setColour(juce::ComboBox::arrowColourId, ui::kMuted);
+
+    setColour(juce::TextEditor::backgroundColourId, kField);
+    setColour(juce::TextEditor::outlineColourId, ui::kLine);
+    setColour(juce::TextEditor::focusedOutlineColourId, ui::kAccent);
+    setColour(juce::TextEditor::textColourId, kText);
+
+    setColour(juce::PopupMenu::backgroundColourId, ui::kCard);
+    setColour(juce::PopupMenu::textColourId, kText);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, ui::kAccent);
+    setColour(juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+
+    setColour(juce::ListBox::backgroundColourId, ui::kCard);
+    setColour(juce::ListBox::outlineColourId, ui::kLine);
+    setColour(juce::ScrollBar::thumbColourId, Colour(0xff4a535c));
+    setColour(juce::TooltipWindow::backgroundColourId, Colour(0xff2a3037));
+    setColour(juce::TooltipWindow::textColourId, kText);
+    setColour(juce::TooltipWindow::outlineColourId, ui::kLine);
+
+    setColour(juce::AlertWindow::backgroundColourId, ui::kCard);
+    setColour(juce::AlertWindow::textColourId, kText);
+    setColour(juce::AlertWindow::outlineColourId, ui::kLine);
+    setColour(juce::ProgressBar::backgroundColourId, kField);
+    setColour(juce::ProgressBar::foregroundColourId, ui::kAccent);
+}
+
+void VcLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& b, const Colour& background,
+                                         bool highlighted, bool down) {
+    auto r = b.getLocalBounds().toFloat().reduced(0.5f);
+    const float radius = 6.0f;
+    auto fill = background;
+    if (!b.isEnabled())
+        fill = fill.withMultipliedAlpha(0.45f);
+    else if (down)
+        fill = fill.darker(0.25f);
+    else if (highlighted)
+        fill = fill.brighter(0.12f);
+    g.setColour(fill);
+    g.fillRoundedRectangle(r, radius);
+    // Botão ligado (destaque) não precisa de contorno; os demais têm um fio discreto.
+    if (!b.getToggleState()) {
+        g.setColour(ui::kLine.withMultipliedAlpha(b.isEnabled() ? 1.0f : 0.5f));
+        g.drawRoundedRectangle(r, radius, 1.0f);
+    }
+    if (b.hasKeyboardFocus(true)) {
+        g.setColour(ui::kAccent.withAlpha(0.8f));
+        g.drawRoundedRectangle(r.expanded(1.0f), radius + 1.0f, 1.5f);
+    }
+}
+
+void VcLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool highlighted, bool down) {
+    const bool on = b.getToggleState();
+    const bool enabled = b.isEnabled();
+    auto area = b.getLocalBounds().toFloat();
+    const float h = 18.0f, w = 32.0f;
+    auto track = juce::Rectangle<float>(area.getX() + 2.0f, area.getCentreY() - h / 2.0f, w, h);
+
+    auto trackColour = on ? ui::kAccent : Colour(0xff3a424a);
+    if (highlighted && enabled)
+        trackColour = trackColour.brighter(0.1f);
+    if (down && enabled)
+        trackColour = trackColour.darker(0.1f);
+    if (!enabled)
+        trackColour = trackColour.withMultipliedAlpha(0.45f);
+    g.setColour(trackColour);
+    g.fillRoundedRectangle(track, h / 2.0f);
+
+    const float knob = h - 6.0f;
+    const float kx = on ? track.getRight() - 3.0f - knob : track.getX() + 3.0f;
+    g.setColour(juce::Colours::white.withMultipliedAlpha(enabled ? 1.0f : 0.6f));
+    g.fillEllipse(kx, track.getY() + 3.0f, knob, knob);
+
+    if (b.hasKeyboardFocus(true)) {
+        g.setColour(ui::kAccent.withAlpha(0.8f));
+        g.drawRoundedRectangle(track.expanded(2.0f), h / 2.0f + 2.0f, 1.5f);
+    }
+
+    g.setColour(b.findColour(juce::ToggleButton::textColourId).withMultipliedAlpha(enabled ? 1.0f : 0.5f));
+    g.setFont(juce::FontOptions(14.0f));
+    g.drawText(b.getButtonText(), area.withTrimmedLeft(w + 12.0f), juce::Justification::centredLeft, true);
+}
+
+void VcLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height, float sliderPos,
+                                     float minPos, float maxPos, juce::Slider::SliderStyle style,
+                                     juce::Slider& s) {
+    if (style != juce::Slider::LinearHorizontal) {
+        LookAndFeel_V4::drawLinearSlider(g, x, y, width, height, sliderPos, minPos, maxPos, style, s);
+        return;
+    }
+    const bool enabled = s.isEnabled();
+    const float cy = static_cast<float>(y) + static_cast<float>(height) * 0.5f;
+    const float trackH = 4.0f;
+    const float left = static_cast<float>(x), right = static_cast<float>(x + width);
+    juce::Rectangle<float> track(left, cy - trackH / 2.0f, right - left, trackH);
+
+    g.setColour(Colour(0xff2f363d).withMultipliedAlpha(enabled ? 1.0f : 0.5f));
+    g.fillRoundedRectangle(track, trackH / 2.0f);
+
+    // Parâmetros com zero no meio (tom, ganho de EQ...) preenchem a partir do zero; os demais, da esquerda.
+    float from = left;
+    if (s.getMinimum() < 0.0 && s.getMaximum() > 0.0)
+        from = minPos + static_cast<float>(s.valueToProportionOfLength(0.0)) * (maxPos - minPos);
+    const float a = std::min(from, sliderPos), b = std::max(from, sliderPos);
+    g.setColour(ui::kAccent.withMultipliedAlpha(enabled ? 1.0f : 0.4f));
+    g.fillRoundedRectangle(juce::Rectangle<float>(a, track.getY(), std::max(b - a, 0.0f), trackH), trackH / 2.0f);
+
+    const float r = static_cast<float>(getSliderThumbRadius(s));
+    const bool active = s.isMouseOverOrDragging() && enabled;
+    if (active) {
+        g.setColour(ui::kAccent.withAlpha(0.25f));
+        g.fillEllipse(sliderPos - r - 3.0f, cy - r - 3.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
+    }
+    g.setColour(juce::Colours::white.withMultipliedAlpha(enabled ? 1.0f : 0.5f));
+    g.fillEllipse(sliderPos - r, cy - r, r * 2.0f, r * 2.0f);
+    if (s.hasKeyboardFocus(true)) {
+        g.setColour(ui::kAccent);
+        g.drawEllipse(sliderPos - r - 1.5f, cy - r - 1.5f, (r + 1.5f) * 2.0f, (r + 1.5f) * 2.0f, 1.5f);
+    }
+}
+
+void VcLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool isDown, int, int, int, int,
+                                 juce::ComboBox& box) {
+    auto r = juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)).reduced(0.5f);
+    g.setColour(box.findColour(juce::ComboBox::backgroundColourId).brighter(isDown ? 0.08f : 0.0f));
+    g.fillRoundedRectangle(r, 6.0f);
+    g.setColour(box.hasKeyboardFocus(true) ? ui::kAccent : box.findColour(juce::ComboBox::outlineColourId));
+    g.drawRoundedRectangle(r, 6.0f, 1.0f);
+
+    // seta (chevron) à direita
+    const float cx = static_cast<float>(width) - 16.0f, cy = static_cast<float>(height) * 0.5f;
+    juce::Path p;
+    p.startNewSubPath(cx - 4.0f, cy - 2.0f);
+    p.lineTo(cx, cy + 2.0f);
+    p.lineTo(cx + 4.0f, cy - 2.0f);
+    g.setColour(box.findColour(juce::ComboBox::arrowColourId).withMultipliedAlpha(box.isEnabled() ? 1.0f : 0.4f));
+    g.strokePath(p, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+}
+
+void VcLookAndFeel::drawTabButton(juce::TabBarButton& b, juce::Graphics& g, bool over, bool down) {
+    const bool front = b.isFrontTab();
+    auto r = b.getLocalBounds().toFloat();
+    if (over || down) {
+        g.setColour(juce::Colours::white.withAlpha(down ? 0.08f : 0.05f));
+        g.fillRoundedRectangle(r.reduced(4.0f, 5.0f), 6.0f);
+    }
+    g.setColour(front ? juce::Colours::white : ui::kMuted);
+    g.setFont(juce::FontOptions(15.0f, front ? juce::Font::bold : juce::Font::plain));
+    g.drawText(b.getButtonText(), r, juce::Justification::centred, true);
+    if (front) {
+        g.setColour(ui::kAccent);
+        g.fillRoundedRectangle(r.getX() + 14.0f, r.getBottom() - 3.0f, r.getWidth() - 28.0f, 3.0f, 1.5f);
+    }
+}
+
+void VcLookAndFeel::drawTabAreaBehindFrontButton(juce::TabbedButtonBar&, juce::Graphics& g, int w, int h) {
+    g.setColour(ui::kLine);
+    g.fillRect(0, h - 1, w, 1);
+}
+
+void VcLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar& sb, int x, int y, int width, int height,
+                                  bool vertical, int thumbStart, int thumbSize, bool over, bool down) {
+    juce::ignoreUnused(sb);
+    const auto thumb = vertical ? juce::Rectangle<float>(static_cast<float>(x) + 2.0f, static_cast<float>(thumbStart),
+                                                         static_cast<float>(width) - 4.0f, static_cast<float>(thumbSize))
+                                : juce::Rectangle<float>(static_cast<float>(thumbStart), static_cast<float>(y) + 2.0f,
+                                                         static_cast<float>(thumbSize), static_cast<float>(height) - 4.0f);
+    g.setColour(Colour(0xff4a535c).brighter(down ? 0.3f : (over ? 0.15f : 0.0f)));
+    g.fillRoundedRectangle(thumb, 3.0f);
+}
+
+void VcLookAndFeel::drawProgressBar(juce::Graphics& g, juce::ProgressBar& bar, int width, int height,
+                                    double progress, const juce::String& text) {
+    const auto r = juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height));
+    g.setColour(bar.findColour(juce::ProgressBar::backgroundColourId));
+    g.fillRoundedRectangle(r, 4.0f);
+    if (progress >= 0.0 && progress <= 1.0) {
+        g.setColour(bar.findColour(juce::ProgressBar::foregroundColourId));
+        g.fillRoundedRectangle(r.withWidth(std::max(8.0f, r.getWidth() * static_cast<float>(progress))), 4.0f);
+    }
+    if (text.isNotEmpty()) {
+        g.setColour(kText);
+        g.setFont(juce::FontOptions(12.0f));
+        g.drawText(text, r, juce::Justification::centred);
+    }
+}

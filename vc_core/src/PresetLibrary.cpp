@@ -85,7 +85,9 @@ Status PresetLibrary::scan() {
 
     fs::recursive_directory_iterator it(root_, fs::directory_options::skip_permission_denied, ec), end;
     for (; !ec && it != end; it.increment(ec)) {
-        const auto rel = pathToUtf8(fs::relative(it->path(), root_, ec));
+        // lexically_relative: os caminhos do iterador já começam por root_; relative() resolveria links/redirecionamentos
+        // (ex.: AppData virtualizado do Windows) e daria "../../..".
+        const auto rel = pathToUtf8(it->path().lexically_relative(root_));
         const auto name = pathToUtf8(it->path().filename());
         if (it->is_directory(ec)) {
             if (name.front() == '.' || (rel == "icons")) {
@@ -123,7 +125,7 @@ Status PresetLibrary::scan() {
 // ---------------------------------------------------------------- lixeira
 Status PresetLibrary::moveToTrash(const fs::path& absPath) {
     std::error_code ec;
-    const auto rel = fs::relative(absPath, root_, ec);
+    const auto rel = absPath.lexically_relative(root_);
     const auto dest = root_ / ".lixeira" / pathFromUtf8(compactStamp()) / rel;
     fs::create_directories(dest.parent_path(), ec);
     fs::rename(absPath, dest, ec);

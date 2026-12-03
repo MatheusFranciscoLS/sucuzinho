@@ -15,8 +15,6 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     status_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
     favTitle_.setText("Favoritos", juce::dontSendNotification);
     favTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
-    favEmpty_.setText(txt("Nenhum favorito ainda. Na Biblioteca, marque a estrela dos presets que você mais usa."),
-                      juce::dontSendNotification);
     favEmpty_.setFont(juce::FontOptions(13.0f));
     favEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
 
@@ -82,7 +80,20 @@ void DashboardPage::refresh() {
     for (const auto& p : s_.lib().presets())
         if (p.preset.favorite)
             tiles_.push_back({p.preset.id, {}});
-    favEmpty_.setVisible(tiles_.empty());
+    const bool hasFavorites = !tiles_.empty();
+    if (!hasFavorites) {
+        // Sem favoritos: mostra uma seleção variada para começar (um clique aplica).
+        for (const char* id : {"factory.stream.podcast-claro", "factory.voz.masculina-grave", "factory.voz.feminina",
+                               "factory.cinema.trailer-epico", "factory.efeito.radio-comunicador", "factory.voz.robotica",
+                               "factory.jogo.orc", "factory.diversao.helio", "factory.ambiente.catedral",
+                               "factory.retro.walkie-talkie", "factory.voz.narrador", "factory.efeito.telefone"})
+            if (s_.lib().find(id))
+                tiles_.push_back({id, {}});
+    }
+    favTitle_.setText(hasFavorites ? txt("Favoritos") : txt("Sugestões para começar"), juce::dontSendNotification);
+    favEmpty_.setText(hasFavorites ? juce::String() : txt("Na Biblioteca, marque a estrela ★ dos presets que você mais usa: eles aparecem aqui."),
+                      juce::dontSendNotification);
+    favEmpty_.setVisible(!hasFavorites);
     resized();
     repaint();
 }
@@ -203,7 +214,8 @@ void DashboardPage::resized() {
     favCard_ = r;
     auto f = favCard_.reduced(14, 10);
     favTitle_.setBounds(f.removeFromTop(26));
-    favEmpty_.setBounds(f.removeFromTop(40));
+    favEmpty_.setBounds(f.removeFromTop(favEmpty_.isVisible() ? 24 : 0));
+    f.removeFromTop(6);
     const int perRow = std::max(1, (f.getWidth() + kGap) / (kTileW + kGap));
     for (std::size_t i = 0; i < tiles_.size(); ++i) {
         const int col = static_cast<int>(i) % perRow, row = static_cast<int>(i) / perRow;
