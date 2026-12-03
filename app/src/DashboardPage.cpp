@@ -15,12 +15,23 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     status_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
     favTitle_.setText("Favoritos", juce::dontSendNotification);
     favTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+    recentTitle_.setText(txt("Usados recentemente"), juce::dontSendNotification);
+    recentTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+    recentEmpty_.setText(txt("Os presets que você usar aparecem aqui, o último primeiro."), juce::dontSendNotification);
+    recentEmpty_.setFont(juce::FontOptions(13.0f));
+    recentEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
+    outPitchTitle_.setText(txt("Pitch da saída (semitons, depois do preset)"), juce::dontSendNotification);
+    outPitchTitle_.setFont(juce::FontOptions(14.0f, juce::Font::bold));
+    monitorVolLabel_.setText(txt("Volume do retorno"), juce::dontSendNotification);
+    monitorVolLabel_.setFont(juce::FontOptions(13.0f));
+    monitorVolLabel_.setColour(juce::Label::textColourId, ui::kMuted);
     favEmpty_.setFont(juce::FontOptions(13.0f));
     favEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
 
     for (auto* c : std::initializer_list<juce::Component*>{&presetName_, &presetDesc_, &status_, &latency_, &load_,
                                                            &channels_, &favTitle_, &favEmpty_, &prev_, &next_,
-                                                           &favorite_, &mute_, &effects_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_})
+                                                           &favorite_, &mute_, &effects_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_, &recentTitle_,
+                                                           &recentEmpty_, &outPitchTitle_, &outPitch_, &outPitchZero_, &monitor_, &monitorVol_, &monitorVolLabel_})
         addAndMakeVisible(*c);
     effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
     limiter_.setToggleState(s_.engine().limiterEnabled(), juce::dontSendNotification);
@@ -43,6 +54,39 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
         s_.engine().setNoiseAmount(static_cast<float>(noiseAmount_.getValue() / 100.0));
         s_.engine().settings().setValue("noiseAmount", noiseAmount_.getValue() / 100.0);
         s_.engine().settings().saveIfNeeded();
+    };
+    outPitch_.setRange(AudioEngine::kOutPitchMin, AudioEngine::kOutPitchMax, 0.05);
+    outPitch_.setNumDecimalPlacesToDisplay(2);
+    outPitch_.setValue(s_.engine().outputPitch(), juce::dontSendNotification);
+    outPitch_.setDoubleClickReturnValue(true, 0.0);
+    outPitch_.setTooltip(txt("Muda o tom e o timbre da saída, como o \"Custom pitch\" do Clownfish. Ex.: voz de mulher 1,85; voz grossa -4,5. "
+                             "0 = desligado. Duplo clique volta a 0."));
+    outPitch_.onValueChange = [this] {
+        s_.engine().setOutputPitch(static_cast<float>(outPitch_.getValue()));
+        s_.engine().settings().setValue("outputPitch", static_cast<double>(s_.engine().outputPitch()));
+        s_.engine().settings().saveIfNeeded();
+    };
+    outPitchZero_.onClick = [this] { outPitch_.setValue(0.0); };
+    monitorVol_.setRange(0.0, 100.0, 1.0);
+    monitorVol_.setTextValueSuffix(" %");
+    monitorVol_.setValue(s_.live().volume() * 100.0, juce::dontSendNotification);
+    monitorVol_.onValueChange = [this] {
+        s_.live().setVolume(static_cast<float>(monitorVol_.getValue() / 100.0));
+        s_.engine().settings().setValue("monitorVolume", monitorVol_.getValue() / 100.0);
+        s_.engine().settings().saveIfNeeded();
+    };
+    monitor_.setTooltip(txt("Toca a sua voz (já com os efeitos) no fone escolhido em Configurações > \"Fone do teste\". Use FONE: "
+                            "com caixas de som o microfone capta o retorno e dá microfonia."));
+    monitor_.onClick = [this] {
+        if (monitor_.getToggleState()) {
+            const auto err = s_.live().start();
+            if (err.isNotEmpty()) {
+                monitor_.setToggleState(false, juce::dontSendNotification);
+                juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, txt("Retorno da voz"), err);
+            }
+        } else {
+            s_.live().stop();
+        }
     };
     mute_.onClick = [this] { s_.engine().setMuted(mute_.getToggleState()); };
     effects_.onClick = [this] { s_.engine().setEffectsEnabled(effects_.getToggleState()); };
@@ -79,6 +123,11 @@ void DashboardPage::refresh() {
     favorite_.setEnabled(e != nullptr);
 
     tiles_.clear();
+    recentTiles_.clear();
+    for (const auto& id : s_.recent())
+        if (s_.lib().find(id))
+            recentTiles_.push_back({id, {}});
+    recentEmpty_.setVisible(recentTiles_.empty());
     for (const auto& p : s_.lib().presets())
         if (p.preset.favorite)
             tiles_.push_back({p.preset.id, {}});
@@ -154,39 +203,44 @@ void DashboardPage::timerCallback() {
 }
 
 void DashboardPage::mouseUp(const juce::MouseEvent& ev) {
-    for (const auto& t : tiles_)
-        if (t.bounds.contains(ev.getPosition())) {
-            s_.apply(t.id);
-            return;
-        }
+    for (const auto* list : {&recentTiles_, &tiles_})
+        for (const auto& t : *list)
+            if (t.bounds.contains(ev.getPosition())) {
+                s_.apply(t.id);
+                return;
+            }
 }
 
 void DashboardPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
-    for (const auto& c : {presetCard_, switchCard_, favCard_, signalCard_})
+    for (const auto& c : {presetCard_, switchCard_, recentCard_, favCard_, signalCard_})
         ui::drawCard(g, c.toFloat());
     if (const auto* e = s_.current())
         ui::drawIcon(g, juce::Rectangle<float>(static_cast<float>(presetCard_.getX() + 14),
                                                static_cast<float>(presetCard_.getY() + 14), 64.0f, 64.0f),
                      e->preset.icon, s_.lib());
-    for (const auto& t : tiles_) {
-        const auto* e = s_.lib().find(t.id);
-        if (!e || t.bounds.isEmpty())
-            continue;
-        const bool active = t.id == s_.currentId();
-        g.setColour(active ? ui::kAccent.withAlpha(0.35f) : juce::Colour(0xff262c32));
-        g.fillRoundedRectangle(t.bounds.toFloat(), 8.0f);
-        if (active) {
-            g.setColour(ui::kAccent);
-            g.drawRoundedRectangle(t.bounds.toFloat().reduced(0.5f), 8.0f, 1.5f);
-        }
-        auto b = t.bounds.reduced(8);
-        ui::drawIcon(g, b.removeFromLeft(40).toFloat(), e->preset.icon, s_.lib());
-        b.removeFromLeft(8);
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::FontOptions(13.0f));
-        g.drawFittedText(AppState::fromUtf8(e->preset.name), b, juce::Justification::centredLeft, 2);
+    for (const auto* list : {&recentTiles_, &tiles_})
+        for (const auto& t : *list)
+            drawTile(g, t);
+}
+
+void DashboardPage::drawTile(juce::Graphics& g, const Tile& t) {
+    const auto* e = s_.lib().find(t.id);
+    if (!e || t.bounds.isEmpty())
+        return;
+    const bool active = t.id == s_.currentId();
+    g.setColour(active ? ui::kAccent.withAlpha(0.35f) : juce::Colour(0xff262c32));
+    g.fillRoundedRectangle(t.bounds.toFloat(), 8.0f);
+    if (active) {
+        g.setColour(ui::kAccent);
+        g.drawRoundedRectangle(t.bounds.toFloat().reduced(0.5f), 8.0f, 1.5f);
     }
+    auto b = t.bounds.reduced(8);
+    ui::drawIcon(g, b.removeFromLeft(40).toFloat(), e->preset.icon, s_.lib());
+    b.removeFromLeft(8);
+    g.setColour(juce::Colours::white);
+    g.setFont(juce::FontOptions(13.0f));
+    g.drawFittedText(AppState::fromUtf8(e->preset.name), b, juce::Justification::centredLeft, 2);
 }
 
 void DashboardPage::resized() {
@@ -206,13 +260,43 @@ void DashboardPage::resized() {
 
     switchCard_ = r.removeFromTop(134);
     auto s = switchCard_.reduced(14, 10);
+    auto right = s.removeFromRight(std::max(300, s.getWidth() * 42 / 100));
+    s.removeFromRight(14);
     mute_.setBounds(s.removeFromTop(28));
     effects_.setBounds(s.removeFromTop(28));
     limiter_.setBounds(s.removeFromTop(28));
     {
         auto row = s.removeFromTop(28);
-        noiseAmount_.setBounds(row.removeFromRight(180));
+        noiseAmount_.setBounds(row.removeFromRight(150));
         noise_.setBounds(row);
+    }
+    outPitchTitle_.setBounds(right.removeFromTop(24));
+    {
+        auto row = right.removeFromTop(30);
+        outPitchZero_.setBounds(row.removeFromRight(60));
+        row.removeFromRight(6);
+        outPitch_.setBounds(row);
+    }
+    right.removeFromTop(6);
+    monitor_.setBounds(right.removeFromTop(28));
+    {
+        auto row = right.removeFromTop(26);
+        monitorVolLabel_.setBounds(row.removeFromLeft(110));
+        monitorVol_.setBounds(row);
+    }
+    r.removeFromTop(12);
+    recentCard_ = r.removeFromTop(100);
+    {
+        auto rc = recentCard_.reduced(14, 8);
+        recentTitle_.setBounds(rc.removeFromTop(22));
+        rc.removeFromTop(4);
+        recentEmpty_.setBounds(rc.removeFromTop(24));
+        const int perRow = std::max(1, (rc.getWidth() + kGap) / (kTileW + kGap));
+        for (std::size_t i = 0; i < recentTiles_.size(); ++i) {
+            const int col = static_cast<int>(i);
+            recentTiles_[i].bounds = col < perRow ? juce::Rectangle<int>{rc.getX() + col * (kTileW + kGap), rc.getY(), kTileW, kTileH}
+                                                  : juce::Rectangle<int>{};
+        }
     }
     r.removeFromTop(12);
 

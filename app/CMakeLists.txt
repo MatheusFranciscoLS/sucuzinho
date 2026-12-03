@@ -10,6 +10,7 @@ target_sources(VoiceChangerApp PRIVATE
     src/EffectsPanel.cpp
     src/AppState.cpp
     src/TestPlayer.cpp
+    src/LiveMonitor.cpp
     src/Ui.cpp
     src/Theme.cpp
     src/Hotkeys.cpp

@@ -12,6 +12,7 @@
 #include <vc_dsp/Limiter.h>
 #include <vc_dsp/NoiseSuppressor.h>
 #include <vc_dsp/LoadMeter.h>
+#include <vc_dsp/MonitorBuffer.h>
 
 #include "Text.h"
 
@@ -96,6 +97,16 @@ public:
     double testRecordingProgress() const noexcept; // 0..1
     bool takeTestClip(TestClip& out) const;        // false se não há gravação pronta
 
+    // ---- pitch de saída (como o "Custom pitch" do Clownfish): semitons, tom e timbre juntos, aplicado depois do preset.
+    // 0 = desligado (sem gasto e sem atraso). Faixa -12..+12 (limite do efeito de tom), passo 0,05.
+    static constexpr float kOutPitchMin = -12.0f, kOutPitchMax = 12.0f;
+    void setOutputPitch(float semitones) noexcept;
+    float outputPitch() const noexcept { return outPitch_.load(std::memory_order_relaxed); }
+
+    // ---- retorno da própria voz no fone: o áudio final (o mesmo que vai para o cabo) também entra nesta fila
+    vc::MonitorBuffer& monitorBuffer() noexcept { return monitor_; }
+    void setMonitorTap(bool on) noexcept { monitorTap_.store(on, std::memory_order_release); }
+
     juce::PropertiesFile& settings() { return *settings_; }
 
     std::function<void()> onStateChanged; // sempre na thread de mensagens
@@ -132,6 +143,10 @@ private:
     std::atomic<double> sampleRate_{48000.0};
     std::atomic<bool> deviceError_{false};
     vc::EffectChain chain_;
+    vc::EffectChain outPitchChain_; // só o efeito de tom ligado quando o pitch de saída != 0
+    std::atomic<float> outPitch_{0.0f};
+    vc::MonitorBuffer monitor_;
+    std::atomic<bool> monitorTap_{false};
     std::vector<float> mono_; // microfone em mono, processado pela cadeia
     std::vector<float> dry_;  // cópia do microfone em mono antes dos efeitos
     std::atomic<bool> muted_{false}, effectsOn_{true}, limiterOn_{true};

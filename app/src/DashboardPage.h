@@ -23,16 +23,23 @@ private:
         juce::Rectangle<int> bounds;
     };
 
+    void drawTile(juce::Graphics&, const Tile&);
+
     AppState& s_;
-    juce::Label presetName_, presetDesc_, status_, latency_, load_, channels_, favTitle_, favEmpty_;
+    juce::Label presetName_, presetDesc_, status_, latency_, load_, channels_, favTitle_, favEmpty_, recentTitle_, recentEmpty_,
+        outPitchTitle_, monitorVolLabel_;
     juce::TextButton prev_{txt("◀")}, next_{txt("▶")}, favorite_{txt("☆ Favorito")};
     juce::ToggleButton mute_{txt("Microfone mudo (silêncio para os outros apps)")},
         effects_{txt("Efeitos ligados (desligado = sua voz original)")},
         limiter_{txt("Proteção contra estouro (limitador de pico em -1 dBFS)")},
-        noise_{txt("Redução de ruído (tira chiado, ventilador e teclado; +30 ms de atraso)")};
+        noise_{txt("Redução de ruído (+30 ms de atraso)")},
+        monitor_{txt("Ouvir minha voz no fone (retorno)")};
+    juce::Slider outPitch_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
+    juce::TextButton outPitchZero_{txt("Zerar")};
+    juce::Slider monitorVol_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
     juce::Slider noiseAmount_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
     LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};
-    std::vector<Tile> tiles_;
-    juce::Rectangle<int> presetCard_, switchCard_, favCard_, signalCard_;
+    std::vector<Tile> tiles_, recentTiles_;
+    juce::Rectangle<int> presetCard_, switchCard_, recentCard_, favCard_, signalCard_;
     int ticks_ = 0;
 };

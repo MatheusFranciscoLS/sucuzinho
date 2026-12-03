@@ -121,3 +121,8 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 
 O VoiceChanger é software livre sob a **AGPLv3** (arquivo `LICENSE`). O código-fonte completo vem junto no `codigo-fonte.zip` (na pasta do programa).
 Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
+
+## Painel: pitch da saída, retorno da voz e recentes
+- **Pitch da saída** (slider no Painel): muda tom e timbre da sua voz depois do preset, em semitons, como o "Custom pitch" do Clownfish. Exemplos medidos no Clownfish: voz de mulher **1,85**; voz grossa **-4,5**. Duplo clique ou "Zerar" volta a 0 (desligado, sem atraso). Faixa -12 a +12.
+- **Ouvir minha voz no fone (retorno)**: toca a sua voz já com os efeitos no fone escolhido em Configurações > "Fone do teste". Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~120 ms).
+- **Usados recentemente**: os últimos 8 presets que você aplicou, com um clique para voltar.

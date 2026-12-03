@@ -183,3 +183,6 @@ Método: instalador oficial (assinatura válida, licença MIT na página oficial
 
 ## 03/12/2026 — Fábrica revisão 7
 6 presets (Mulher 1,85 e Voz grossa −4,5, com Salão/Coro); `vc_tests` 128/128; níveis medidos (≤0,12 dB). Pitch 1,85 vs Clownfish: 0,1 dB; Salão 0,1 dB; Coro ≈2 dB (aproximado).
+
+## 03/12/2026 — Pitch da saída, retorno da voz e recentes
+`vc_tests` 131/131 (3 testes novos do MonitorBuffer: relógios iguais, deriva de até 0,4 % sem buracos e sem acúmulo de atraso, onda sem estalos). A interface (slider, botão de retorno, recentes) compila, mas NÃO foi aberta nem ouvida nesta rodada (havia outra instância do app aberta).

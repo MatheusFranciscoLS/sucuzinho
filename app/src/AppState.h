@@ -3,12 +3,14 @@
 // backup diário e o player do teste. Tudo na thread de mensagens. Quem muda a biblioteca chama changed().
 #include "AudioEngine.h"
 #include "Soundboard.h"
+#include "LiveMonitor.h"
 #include "TestPlayer.h"
 
 #include <vc_core/PresetApply.h>
 #include <vc_core/PresetLibrary.h>
 
 #include <string>
+#include <vector>
 
 class AppState final : public juce::ChangeBroadcaster, private juce::Timer {
 public:
@@ -17,6 +19,7 @@ public:
 
     AudioEngine& engine() noexcept { return engine_; }
     TestPlayer& player() noexcept { return player_; }
+    LiveMonitor& live() noexcept { return live_; }
     Soundboard& soundboard() noexcept { return soundboard_; }
     vc::PresetLibrary& lib() noexcept { return lib_; }
 
@@ -27,6 +30,8 @@ public:
     // ---- preset atual
     const std::string& currentId() const noexcept { return currentId_; }
     const vc::PresetEntry* current() const { return currentId_.empty() ? nullptr : lib_.find(currentId_); }
+    const std::vector<std::string>& recent() const noexcept { return recent_; } // mais recente primeiro, até kMaxRecent
+    static constexpr std::size_t kMaxRecent = 8;
     bool apply(const std::string& id);   // aplica na cadeia; false se não existe
     void stepPreset(int direction);      // próximo/anterior entre os favoritos (ou entre todos, se não há favoritos)
     int appliedCounter() const noexcept { return applied_; } // sobe a cada preset aplicado (as telas se atualizam)
@@ -55,9 +60,11 @@ private:
 
     AudioEngine& engine_;
     TestPlayer player_;
+    LiveMonitor live_{engine_};
     Soundboard soundboard_{engine_, player_};
     vc::PresetLibrary lib_;
     vc::EffectChain scratch_; // só para comparar "preset aplicado" com a cadeia real
+    std::vector<std::string> recent_;
     std::string currentId_;
     std::string lastSavedState_;
     int applied_ = 0;

@@ -67,6 +67,7 @@ bool AudioEngine::cableInstalled() { return vc::findDevice(toStd(outputNames()),
 
 void AudioEngine::loadSettings() {
     limiterOn_.store(settings_->getBoolValue("limiter", true));
+    setOutputPitch(static_cast<float>(settings_->getDoubleValue("outputPitch", 0.0)));
     noiseOn_.store(settings_->getBoolValue("noise", false));
     noiseAmount_.store(static_cast<float>(settings_->getDoubleValue("noiseAmount", 1.0)));
     desired_.mode = settings_->getValue("mode", kModeShared);
@@ -231,7 +232,7 @@ EngineStatus AudioEngine::status() const {
         st.xruns = d->getXRunCount();
         st.numInputChannels = d->getActiveInputChannels().countNumberOfSetBits();
         st.numOutputChannels = d->getActiveOutputChannels().countNumberOfSetBits();
-        st.effectsLatency = chain_.latencySamples() + limiter_.latencySamples() + (noiseOn_.load() ? ns_.latencySamples() : 0);
+        st.effectsLatency = chain_.latencySamples() + outPitchChain_.latencySamples() + limiter_.latencySamples() + (noiseOn_.load() ? ns_.latencySamples() : 0);
     }
     return st;
 }
@@ -269,6 +270,7 @@ void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device) {
     wetGain_ = effectsOn_.load() ? 1.0f : 0.0f;
     muteGain_ = muted_.load() ? 0.0f : 1.0f;
     chain_.prepare({device->getCurrentSampleRate(), block, 1}); // microfone em mono
+    outPitchChain_.prepare({device->getCurrentSampleRate(), block, 1});
     limiter_.prepare(device->getCurrentSampleRate());
     limiterWasOn_ = limiterOn_.load();
     limiter_.setCeilingDb(limiterWasOn_ ? -1.0f : 24.0f);
@@ -356,6 +358,10 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                 if (newPos >= recLen)
                     recState_.store(2, std::memory_order_release);
             }
+            {
+                float* oc[1] = {mono};
+                outPitchChain_.process(oc, 1, m); // pitch de saída (desligado = não faz nada)
+            }
             clips_.mixInto(mono, m); // soundboard: independe do mudo do microfone e dos efeitos
             // limitador por último: nada passa de -1 dBFS (desligado = teto em +24 dB, mantém o mesmo atraso)
             if (const bool lim = limiterOn_.load(std::memory_order_relaxed); lim != limiterWasOn_) {
@@ -365,6 +371,8 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
             limiter_.process(mono, m);
             if (const float red = limiter_.takeReductionDb(); red > limiterReduction_.load(std::memory_order_relaxed))
                 limiterReduction_.store(red, std::memory_order_relaxed);
+            if (monitorTap_.load(std::memory_order_acquire))
+                monitor_.write(mono, m); // retorno no fone
             for (int c = 0; c < numOut; ++c)
                 if (out[c] != nullptr)
                     std::memcpy(out[c] + pos, mono, sizeof(float) * static_cast<size_t>(m));
@@ -378,6 +386,15 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
     outMeter_.push(out, numOut, numSamples);
     const auto t1 = juce::Time::getHighResolutionTicks();
     load_.record(juce::Time::highResolutionTicksToSeconds(t1 - t0), numSamples, sampleRate_.load());
+}
+
+void AudioEngine::setOutputPitch(float semitones) noexcept {
+    const float v = std::clamp(std::round(semitones * 20.0f) / 20.0f, kOutPitchMin, kOutPitchMax);
+    outPitch_.store(v, std::memory_order_relaxed);
+    auto& fx = outPitchChain_.effect(vc::kPitchFormant);
+    fx.setParam(fx.findParam("pitch"), v);
+    fx.setParam(fx.findParam("formant"), v);
+    outPitchChain_.setEnabled(vc::kPitchFormant, v != 0.0f);
 }
 
 // ---------------- gravação de teste (thread de mensagens) ----------------

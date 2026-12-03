@@ -38,6 +38,13 @@ AppState::AppState(AudioEngine& engine)
     if (!vc::PresetLibrary::hasRecentBackup(toPath(backupsDir()), std::chrono::hours(24)))
         lib_.createBackup(toPath(backupsDir()), 10);
 
+    {
+        juce::StringArray parts;
+        parts.addTokens(engine_.settings().getValue("recentPresets"), "|", "");
+        for (const auto& part : parts)
+            if (part.isNotEmpty() && recent_.size() < kMaxRecent)
+                recent_.push_back(part.toStdString());
+    }
     restoreWorkingState();
     startTimerHz(1);
 }
@@ -53,6 +60,18 @@ bool AppState::apply(const std::string& id) {
         return false;
     vc::applyPreset(e->preset, engine_.chain());
     currentId_ = id;
+    // lista dos usados recentemente (o mais novo primeiro, sem repetir), guardada nas configurações
+    recent_.erase(std::remove(recent_.begin(), recent_.end(), id), recent_.end());
+    recent_.insert(recent_.begin(), id);
+    if (recent_.size() > kMaxRecent)
+        recent_.resize(kMaxRecent);
+    {
+        juce::StringArray parts;
+        for (const auto& r : recent_)
+            parts.add(fromUtf8(r));
+        engine_.settings().setValue("recentPresets", parts.joinIntoString("|"));
+        engine_.settings().saveIfNeeded();
+    }
     ++applied_;
     saveWorkingState();
     sendChangeMessage();
