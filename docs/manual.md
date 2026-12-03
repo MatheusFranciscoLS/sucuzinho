@@ -37,6 +37,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 **Painel** — o dia a dia.
 - Preset ativo, com ◀ ▶ para trocar (anda pelos favoritos; se não houver favoritos, por todos) e ☆ para favoritar.
 - **Microfone mudo:** os outros apps recebem silêncio. **Efeitos ligados:** desmarque para enviar sua voz original sem efeitos.
+- **Proteção contra estouro:** limitador de pico em -1 dBFS (ligado por padrão). Quando ele atua, o Painel mostra quantos dB está segurando.
 - **Favoritos:** um clique troca de preset. Os medidores, a latência e a carga do processador ficam embaixo.
 
 **Biblioteca** — organiza os presets.
@@ -48,12 +49,18 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
   e ignora o que for inseguro ou inválido; os presets importados entram numa pasta nova, sem sobrescrever os seus.
 
 **Editor** — mexe nos efeitos do preset atual.
-- Cada efeito tem caixa de ligar/desligar, um controle deslizante e um campo numérico (clique no número para digitar), e **Padrão** para voltar ao valor original.
+- Parâmetros de opção (tipo da distorção, tipo da modulação, manter timbre) são caixas de seleção. Cada efeito tem caixa de ligar/desligar, um controle deslizante e um campo numérico (clique no número para digitar), e **Padrão** para voltar ao valor original.
 - **▲ ▼** mudam a ordem dos efeitos (a ordem muda o som: por exemplo, distorção antes ou depois do eco).
 - O título fica laranja com "modificado" quando você mexeu. **Salvar como novo** cria um preset em "Meus presets"; **Sobrescrever** atualiza o atual
   (os de fábrica não são sobrescritos; guarde uma cópia com "Salvar como novo"); **Desfazer mudanças** volta ao preset salvo.
 - **Teste de voz:** *Gravar teste* grava de 3 a 10 s da sua voz já com os efeitos; depois *Ouvir original* e *Ouvir com efeito* tocam **no seu fone** (escolha o
   dispositivo em Configurações → "Fone do teste"). O teste nunca vai para o cabo, então ninguém no Discord ouve.
+
+**Soundboard** — efeitos sonoros que tocam no microfone virtual.
+- 24 posições. Clique num quadro vazio (ou **Adicionar som...**, ou arraste arquivos para a janela) para escolher um WAV, MP3, FLAC, OGG ou AIFF de até 30 s. O arquivo é copiado para `%APPDATA%\VoiceChanger\Sounds`.
+- Clique num som para tocar. Ele vai para o Discord/OBS junto com a sua voz, **mesmo com o microfone mudo** e com os efeitos de voz desligados. **Parar todos** corta na hora.
+- À direita: volume do som, **atalho de teclado** só para ele, pré-escuta no fone (nunca no cabo), renomear, trocar o arquivo e remover. "Ouvir também no meu fone" faz você escutar o que está mandando.
+- O limitador de saída protege contra estouro quando a voz e o som tocam juntos.
 
 **Atalhos** — troca a voz com uma tecla, sem mexer no microfone dos outros apps.
 - Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O VoiceChanger decide se sai sua voz original ou alterada.
@@ -80,7 +87,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 | Reverberação | Som de sala (pequena ou igreja). |
 | Volume | Ganho final. |
 
-O app vem com **68 presets de fábrica** em 8 categorias (Vozes, Efeitos, Streaming, Cinema, Jogos, Diversão, Ambientes e Retrô). Os de fábrica foram ajustados por medição, não de ouvido: duplique e afine ao seu gosto.
+O app vem com **68 presets de fábrica** em 8 categorias (Vozes, Efeitos, Streaming, Cinema, Jogos, Diversão, Ambientes e Retrô). Os de fábrica foram ajustados por medição (nivelados para o mesmo volume médio da sua voz), não de ouvido: duplique e afine ao seu gosto.
 
 ## 5. Onde ficam seus arquivos
 

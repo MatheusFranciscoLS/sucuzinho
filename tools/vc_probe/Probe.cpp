@@ -137,6 +137,48 @@ int runLevel(const juce::String& prefix, double seconds) {
     return 0;
 }
 
+// Toca um tom de 1 kHz no CABLE Input (calibração do caminho do cabo: compare com `level` no CABLE Output).
+struct ToneCallback final : juce::AudioIODeviceCallback {
+    double sr = 48000.0, phase = 0.0;
+    float amp = 0.5f;
+    void audioDeviceAboutToStart(juce::AudioIODevice* d) override { sr = d->getCurrentSampleRate(); }
+    void audioDeviceStopped() override {}
+    void audioDeviceIOCallbackWithContext(const float* const*, int, float* const* out, int nOut, int n,
+                                          const juce::AudioIODeviceCallbackContext&) override {
+        for (int i = 0; i < n; ++i) {
+            const float v = amp * static_cast<float>(std::sin(phase));
+            phase += 2.0 * 3.14159265358979 * 1000.0 / sr;
+            for (int c = 0; c < nOut; ++c)
+                if (out[c] != nullptr)
+                    out[c][i] = v;
+        }
+    }
+};
+
+int runTone(double seconds, float amp) {
+    juce::AudioDeviceManager dm;
+    auto* t = wasapi(dm);
+    const auto outName = t ? findName(*t, false, "CABLE Input") : juce::String();
+    if (outName.isEmpty()) {
+        std::printf("CABLE Input nao encontrado\n");
+        return 2;
+    }
+    juce::XmlElement xml("DEVICESETUP");
+    xml.setAttribute("deviceType", "Windows Audio");
+    xml.setAttribute("audioInputDeviceName", "");
+    xml.setAttribute("audioOutputDeviceName", outName);
+    if (const auto err = dm.initialise(0, 2, &xml, false); err.isNotEmpty()) {
+        std::printf("erro: %s\n", err.toRawUTF8());
+        return 3;
+    }
+    ToneCallback cb;
+    cb.amp = amp;
+    dm.addAudioCallback(&cb);
+    juce::Thread::sleep(static_cast<int>(seconds * 1000));
+    dm.removeAudioCallback(&cb);
+    return 0;
+}
+
 int runLoop(int reps) {
     juce::AudioDeviceManager dm;
     auto* t = wasapi(dm);
@@ -232,6 +274,8 @@ int main(int argc, char* argv[]) {
     const juce::String mode = argc > 1 ? argv[1] : "";
     if (mode == "level" && argc > 3)
         return runLevel(argv[2], juce::String(argv[3]).getDoubleValue());
+    if (mode == "tone" && argc > 3)
+        return runTone(juce::String(argv[2]).getDoubleValue(), juce::String(argv[3]).getFloatValue());
     if (mode == "loop")
         return runLoop(argc > 2 ? juce::String(argv[2]).getIntValue() : 20);
     if (mode == "bench")

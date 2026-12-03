@@ -2,6 +2,7 @@
 // Estado do aplicativo compartilhado pelas telas: biblioteca de presets, preset atual, salvamento automático,
 // backup diário e o player do teste. Tudo na thread de mensagens. Quem muda a biblioteca chama changed().
 #include "AudioEngine.h"
+#include "Soundboard.h"
 #include "TestPlayer.h"
 
 #include <vc_core/PresetApply.h>
@@ -16,6 +17,7 @@ public:
 
     AudioEngine& engine() noexcept { return engine_; }
     TestPlayer& player() noexcept { return player_; }
+    Soundboard& soundboard() noexcept { return soundboard_; }
     vc::PresetLibrary& lib() noexcept { return lib_; }
 
     static juce::File dataDir(); // %APPDATA%\VoiceChanger
@@ -53,6 +55,7 @@ private:
 
     AudioEngine& engine_;
     TestPlayer player_;
+    Soundboard soundboard_{engine_, player_};
     vc::PresetLibrary lib_;
     vc::EffectChain scratch_; // só para comparar "preset aplicado" com a cadeia real
     std::string currentId_;

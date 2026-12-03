@@ -22,14 +22,20 @@ public:
     ~Hotkeys() override;
 
     static constexpr int kCount = static_cast<int>(HotAction::Count);
+    static constexpr int kPads = Soundboard::kSlots;   // um atalho opcional por posição do soundboard
+    static constexpr int kTotal = kCount + kPads;      // índices 0..kCount-1 = ações; depois, os sons
     static juce::String actionName(HotAction);
     static juce::String actionHelp(HotAction);
     static Combo defaultCombo(HotAction);
     static juce::String describe(Combo);
 
     Combo combo(HotAction a) const { return combos_[static_cast<std::size_t>(a)]; }
+    Combo combo(int index) const { return combos_[static_cast<std::size_t>(index)]; }
+    static Combo defaultCombo(int index) { return index < kCount ? defaultCombo(static_cast<HotAction>(index)) : Combo{}; }
+    juce::String nameOf(int index) const; // nome da ação ou do som
     // false (com mensagem) se a combinação é inválida ou já usada por outra ação.
-    bool setCombo(HotAction a, Combo c, juce::String& error);
+    bool setCombo(HotAction a, Combo c, juce::String& error) { return setCombo(static_cast<int>(a), c, error); }
+    bool setCombo(int index, Combo c, juce::String& error);
 
     bool enabled() const noexcept { return enabled_; }
     void setEnabled(bool on);
@@ -39,24 +45,25 @@ public:
     void setStartOriginal(bool on);
 
     // Aguarda o usuário apertar uma combinação. `done(error)` roda ao terminar (error vazio = deu certo; Esc cancela).
-    void beginCapture(HotAction a, std::function<void(const juce::String& error)> done);
+    void beginCapture(HotAction a, std::function<void(const juce::String& error)> done) { beginCapture(static_cast<int>(a), std::move(done)); }
+    void beginCapture(int index, std::function<void(const juce::String& error)> done);
     bool capturing() const noexcept { return capturing_; }
 
 private:
     void timerCallback() override;
-    void fire(HotAction a, bool pressed);
+    void fire(int index, bool pressed);
     void beep(int hz) const;
     void load();
     void save() const;
 
     AppState& s_;
-    std::array<Combo, kCount> combos_{};
-    std::array<bool, kCount> wasDown_{};
+    std::array<Combo, kTotal> combos_{};
+    std::array<bool, kTotal> wasDown_{};
     bool enabled_ = true, sound_ = true, startOriginal_ = false;
     bool holdActive_ = false, holdBase_ = true;
 
     bool capturing_ = false;
-    HotAction captureFor_ = HotAction::ToggleEffects;
+    int captureFor_ = 0;
     std::function<void(const juce::String&)> captureDone_;
     int captureWait_ = 0; // ignora as teclas já apertadas ao começar a captura
 };

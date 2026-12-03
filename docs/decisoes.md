@@ -129,6 +129,13 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
   Guardado em `VoiceChanger.settings` (`hk.*`). Limite conhecido: o Windows não deixa ler teclas quando a janela da frente roda como administrador.
 - **Correção:** a biblioteca calculava a pasta de cada preset com `fs::relative`, que resolve redirecionamentos do Windows (AppData virtualizado) e dava caminhos como `../../..`; agora usa `lexically_relative`.
 
+## 03/12/2026 — Rodada de melhorias (3/n): nivelamento, limitador, soundboard
+- **Pesquisa:** `docs/melhorias.md` (quadro de recursos de outros programas, com aviso de fontes de baixa qualidade).
+- **Limitador de saída** (`vc::Limiter`): lookahead de 1,5 ms, teto -1 dBFS, release 80 ms, garantia matemática de que nenhum pico passa do teto (testada). Sempre no caminho do áudio; "desligado" só sobe o teto para +24 dB, para o atraso não mudar (1,5 ms somados à latência mostrada).
+- **Nivelamento dos presets:** cada preset de fábrica ganhou, no fim da cadeia, um efeito Volume calculado por medição (RMS de duas vogais sintéticas, 125 e 210 Hz) para ficar com o mesmo volume médio da entrada (±0,25 dB; teste exige ±0,6 dB). É aproximação: voz real e ouvido podem discordar. Para recalcular, rode `vc_tests "[.medicao]"` com a tabela `kTrimDb` zerada.
+- **Soundboard:** `vc::ClipPlayer` (DSP puro, 24 posições, 8 vozes, sem alocação/lock no áudio; troca de som segura: o antigo só é liberado 60 s depois) + `Soundboard` (arquivos copiados para `Sounds`, lista em `soundboard.json`, só nomes simples vindos do JSON) + aba própria. Os sons entram **depois** do mudo e dos efeitos de voz e **antes** do limitador. Atalhos por som usam o mesmo mecanismo dos atalhos globais (índices depois das 5 ações).
+- **Achado de medição:** um tom de 0,5 de amplitude (-6 dBFS) enviado direto ao CABLE Input chega ao CABLE Output com pico **-11,7 dBFS**: o próprio cabo/volume do Windows reduz ~5,7 dB, independente do app (`vc_probe tone`). Veja o guia do Discord.
+
 ## Pendências de polimento (registradas, não esquecidas)
 1. **Latência total:** driver 40 ms + Tom e formant 120 ms + VB-Cable ~120 ms. Tentar blocos menores no signalsmith (configure) e ouvir a diferença;
    investigar o ajuste do VB-Cable; modo de baixa latência do WASAPI (falha com este par por taxas diferentes).
@@ -148,3 +155,5 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 15. Volume entre presets varia de -11 a +9 dB (Distorção, Orc e Monstro mais altos; Alienígena e Subaquática mais baixos): normalizar por medição.
 16. Atalhos: sem bipe diferente por preset; não há ícone na bandeja; nenhum atalho para "ouvir a si mesmo". Hotkey de mouse/gamepad não existe.
 17. Controles de parâmetros discretos (Tipo da distorção/modulação) ainda são sliders 0/1/2: trocar por caixa de seleção.
+18. Sem de-esser, EQ paramétrico, redução de ruído por IA (RNNoise), escutar a si mesmo e medidor LUFS: ver `docs/melhorias.md`.
+19. Soundboard: formatos pela biblioteca do JUCE (WAV/AIFF/FLAC/OGG; MP3/WMA/AAC via Windows); sem recorte/edição do trecho, sem "tocar em loop", sem pastas de sons.

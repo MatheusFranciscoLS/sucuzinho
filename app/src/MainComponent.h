@@ -7,6 +7,7 @@
 #include "HotkeysPage.h"
 #include "LibraryPage.h"
 #include "SettingsPage.h"
+#include "SoundboardPage.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -24,6 +25,7 @@ private:
     LibraryPage library_{state_};
     EditorPage editor_{state_};
     Hotkeys hotkeys_{state_};
+    SoundboardPage soundboardPage_{state_, hotkeys_};
     HotkeysPage hotkeysPage_{state_, hotkeys_};
     SettingsPage settings_{state_};
     juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};

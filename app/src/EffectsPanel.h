@@ -23,6 +23,13 @@ private:
     struct Row {
         std::unique_ptr<juce::Label> label;
         std::unique_ptr<juce::Slider> slider;
+        std::unique_ptr<juce::ComboBox> combo; // parâmetros de opção (tipo, sim/não) usam caixa de seleção
+        void setValue(double v) {
+            if (combo)
+                combo->setSelectedId(juce::roundToInt(v) + 1, juce::dontSendNotification);
+            else
+                slider->setValue(v, juce::dontSendNotification);
+        }
     };
     struct Section {
         int id = 0;

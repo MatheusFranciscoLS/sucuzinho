@@ -3,6 +3,20 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+// Opções legíveis dos parâmetros discretos (valor 0, 1, 2...).
+juce::StringArray optionNames(const char* effectId, const char* paramId) {
+    const juce::String e(effectId), p(paramId);
+    if (p == "keep")
+        return {txt("Não"), "Sim"};
+    if (e == "distortion" && p == "type")
+        return {txt("Suave (arredondada)"), txt("Dura (corte)"), txt("Dobra (wavefold)")};
+    if (e == "modulation" && p == "type")
+        return {txt("Anel (voz de robô)"), txt("Tremolo (volume oscilando)")};
+    return {};
+}
+} // namespace
+
 EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
     for (int id : vc::EffectChain::defaultOrder()) {
         auto& fx = chain_.effect(id);
@@ -20,8 +34,7 @@ EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
             for (auto& sec : sections_)
                 if (sec.id == id)
                     for (int p = 0; p < chain_.effect(id).numParams(); ++p)
-                        sec.rows[static_cast<size_t>(p)].slider->setValue(chain_.effect(id).paramInfo(p).def,
-                                                                          juce::dontSendNotification);
+                        sec.rows[static_cast<size_t>(p)].setValue(chain_.effect(id).paramInfo(p).def);
         };
         addAndMakeVisible(*s.reset);
 
@@ -38,10 +51,24 @@ EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
             const auto& info = fx.paramInfo(p);
             Row r;
             r.label = std::make_unique<juce::Label>();
-            r.label->setText(txt(info.name), juce::dontSendNotification);
+            const auto options = optionNames(fx.id(), info.id);
+            r.label->setText(options.isEmpty() ? txt(info.name) : txt(info.name).upToFirstOccurrenceOf(" (", false, false),
+                             juce::dontSendNotification);
             r.label->setFont(juce::FontOptions(13.0f));
             addAndMakeVisible(*r.label);
 
+            if (!options.isEmpty()) {
+                r.combo = std::make_unique<juce::ComboBox>();
+                for (int o = 0; o < options.size(); ++o)
+                    r.combo->addItem(options[o], o + 1);
+                r.combo->setSelectedId(juce::roundToInt(fx.getParam(p)) + 1, juce::dontSendNotification);
+                r.combo->onChange = [this, id, p, cb = r.combo.get()] {
+                    chain_.effect(id).setParam(p, static_cast<float>(cb->getSelectedId() - 1));
+                };
+                addAndMakeVisible(*r.combo);
+                s.rows.push_back(std::move(r));
+                continue;
+            }
             r.slider = std::make_unique<juce::Slider>(juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight);
             const bool discrete = !info.smooth;
             const double range = static_cast<double>(info.max) - info.min;
@@ -82,7 +109,10 @@ void EffectsPanel::resized() {
             auto line = r.removeFromTop(kRowH);
             line.removeFromLeft(14);
             row.label->setBounds(line.removeFromLeft(170));
-            row.slider->setBounds(line);
+            if (row.combo)
+                row.combo->setBounds(line.removeFromLeft(260));
+            else
+                row.slider->setBounds(line);
         }
         r.removeFromTop(kSectionGap);
     }
@@ -93,7 +123,7 @@ void EffectsPanel::syncFromChain() {
     for (auto& s : sections_) {
         s.toggle->setToggleState(chain_.isEnabled(s.id), juce::dontSendNotification);
         for (std::size_t p = 0; p < s.rows.size(); ++p)
-            s.rows[p].slider->setValue(chain_.effect(s.id).getParam(static_cast<int>(p)), juce::dontSendNotification);
+            s.rows[p].setValue(chain_.effect(s.id).getParam(static_cast<int>(p)));
     }
 }
 

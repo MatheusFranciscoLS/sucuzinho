@@ -38,9 +38,13 @@ double TestPlayer::clipSeconds() const noexcept {
 }
 
 juce::String TestPlayer::play(bool processed) {
-    stop();
     if (!hasClip())
         return txt("Ainda não há gravação. Grave um teste primeiro.");
+    return playBuffer(processed ? clip_.processed : clip_.original, clip_.sampleRate);
+}
+
+juce::String TestPlayer::playBuffer(const juce::AudioBuffer<float>& src, double srcRate) {
+    stop();
 
     const auto wanted = chosenName();
     juce::String error;
@@ -66,13 +70,12 @@ juce::String TestPlayer::play(bool processed) {
                    "para o teste não ir para o Discord/OBS.");
     }
 
-    const auto& src = processed ? clip_.processed : clip_.original;
     const int n = src.getNumSamples();
     stereo_.setSize(2, n);
     stereo_.copyFrom(0, 0, src, 0, 0, n);
     stereo_.copyFrom(1, 0, src, 0, 0, n);
     memory_ = std::make_unique<juce::MemoryAudioSource>(stereo_, false, false);
-    transport_.setSource(memory_.get(), 0, nullptr, clip_.sampleRate, 2);
+    transport_.setSource(memory_.get(), 0, nullptr, srcRate, 2);
     transport_.setPosition(0.0);
     player_.setSource(&transport_);
     dm_.addAudioCallback(&player_);

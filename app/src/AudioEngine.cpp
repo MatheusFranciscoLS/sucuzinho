@@ -326,6 +326,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                 if (newPos >= recLen)
                     recState_.store(2, std::memory_order_release);
             }
+            clips_.mixInto(mono, m); // soundboard: independe do mudo do microfone e dos efeitos
             // limitador por último: nada passa de -1 dBFS (desligado = teto em +24 dB, mantém o mesmo atraso)
             if (const bool lim = limiterOn_.load(std::memory_order_relaxed); lim != limiterWasOn_) {
                 limiterWasOn_ = lim;

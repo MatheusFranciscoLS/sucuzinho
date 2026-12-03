@@ -6,6 +6,7 @@
 #include <juce_events/juce_events.h>
 #include <juce_data_structures/juce_data_structures.h>
 
+#include <vc_dsp/ClipPlayer.h>
 #include <vc_dsp/EffectChain.h>
 #include <vc_dsp/LevelMeter.h>
 #include <vc_dsp/Limiter.h>
@@ -64,6 +65,8 @@ public:
     vc::LevelMeter& outputMeter() noexcept { return outMeter_; }
     vc::LoadMeter& loadMeter() noexcept { return load_; }
     vc::EffectChain& chain() noexcept { return chain_; }
+    vc::ClipPlayer& clips() noexcept { return clips_; }  // soundboard: soma sons ao que vai para o cabo
+    double sampleRate() const noexcept { return sampleRate_.load(); }
 
     // ---- chave geral (Painel): mudo e "efeitos ligados/desligados", ambos com rampa curta (sem estalo)
     void setMuted(bool m) noexcept { muted_.store(m, std::memory_order_relaxed); }
@@ -128,6 +131,7 @@ private:
     std::atomic<bool> muted_{false}, effectsOn_{true}, limiterOn_{true};
     std::atomic<float> limiterReduction_{0.0f};
     vc::Limiter limiter_;
+    vc::ClipPlayer clips_;
     bool limiterWasOn_ = true; // só a thread de áudio mexe
     float wetGain_ = 1.0f, muteGain_ = 1.0f; // só a thread de áudio mexe
     std::vector<float> recOrig_, recProc_;   // alocados em audioDeviceAboutToStart

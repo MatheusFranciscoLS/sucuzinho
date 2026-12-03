@@ -19,6 +19,7 @@ entrega a voz processada (com os efeitos, e silêncio quando mudo). Os **passos 
 ## Dicas
 
 - O **Painel → Microfone mudo** do VoiceChanger silencia para o Discord (independe do botão mudo do Discord).
+- **Volume baixo no Discord?** Na medição deste projeto, o caminho pelo VB-Cable reduz uns **5,7 dB** (um tom direto no CABLE Input sai -5,7 dB no CABLE Output). Confira no Windows: Configurações de som → Mais configurações de som → Reprodução → CABLE Input → Propriedades → Níveis (deixe em 100) e o mesmo em Gravação → CABLE Output. Aumente o ganho do microfone no Discord se precisar.
 - Para voltar à sua voz normal rápido: desmarque **Efeitos ligados** no Painel ou aperte **Ctrl+Shift+F9** (aba **Atalhos**, funciona com o Discord ou o jogo na frente). Não precisa trocar o microfone do Discord: ele fica sempre em "CABLE Output".
 - Troque de preset no Painel (favoritos). A troca é suave, sem estalo.
 

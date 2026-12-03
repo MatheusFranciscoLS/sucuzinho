@@ -3,6 +3,7 @@ add_library(vc_dsp STATIC
     src/LevelMeter.cpp
     src/LoadMeter.cpp
     src/Limiter.cpp
+    src/ClipPlayer.cpp
     src/Effect.cpp
     src/Dynamics.cpp
     src/Equalizer.cpp

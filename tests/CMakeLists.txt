@@ -9,6 +9,7 @@ add_executable(vc_tests
     test_effects_pitch.cpp
     test_effect_chain.cpp
     test_limiter.cpp
+    test_clip_player.cpp
     test_preset_json.cpp
     test_preset_apply.cpp
     test_library.cpp

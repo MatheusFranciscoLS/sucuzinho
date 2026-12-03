@@ -26,9 +26,9 @@ bool isModifierKey(int vk) {
 
 bool isFunctionKey(int vk) { return vk >= VK_F1 && vk <= VK_F24; }
 
-const char* keyOf(HotAction a) {
+juce::String keyOf(int index) {
     static const char* k[] = {"hk.toggle", "hk.hold", "hk.mute", "hk.next", "hk.prev"};
-    return k[static_cast<int>(a)];
+    return index < Hotkeys::kCount ? juce::String(k[index]) : "hk.pad." + juce::String(index - Hotkeys::kCount);
 }
 } // namespace
 
@@ -89,9 +89,16 @@ juce::String Hotkeys::describe(Combo c) {
     return s;
 }
 
+juce::String Hotkeys::nameOf(int index) const {
+    if (index < kCount)
+        return actionName(static_cast<HotAction>(index));
+    const auto& pad = s_.soundboard().pad(index - kCount);
+    return txt("Som: ") + (pad.used ? pad.name : txt("(vazio)"));
+}
+
 Hotkeys::Hotkeys(AppState& state) : s_(state) {
-    for (int i = 0; i < kCount; ++i)
-        combos_[static_cast<std::size_t>(i)] = defaultCombo(static_cast<HotAction>(i));
+    for (int i = 0; i < kTotal; ++i)
+        combos_[static_cast<std::size_t>(i)] = defaultCombo(i);
     load();
     if (startOriginal_)
         s_.engine().setEffectsEnabled(false);
@@ -105,8 +112,8 @@ void Hotkeys::load() {
     enabled_ = p.getBoolValue("hk.enabled", true);
     sound_ = p.getBoolValue("hk.sound", true);
     startOriginal_ = p.getBoolValue("hk.startOriginal", false);
-    for (int i = 0; i < kCount; ++i) {
-        const auto v = p.getValue(keyOf(static_cast<HotAction>(i)));
+    for (int i = 0; i < kTotal; ++i) {
+        const auto v = p.getValue(keyOf(i));
         if (v.isEmpty())
             continue;
         Combo c{v.upToFirstOccurrenceOf(",", false, false).getIntValue(),
@@ -122,14 +129,14 @@ void Hotkeys::save() const {
     p.setValue("hk.enabled", enabled_);
     p.setValue("hk.sound", sound_);
     p.setValue("hk.startOriginal", startOriginal_);
-    for (int i = 0; i < kCount; ++i) {
+    for (int i = 0; i < kTotal; ++i) {
         const auto c = combos_[static_cast<std::size_t>(i)];
-        p.setValue(keyOf(static_cast<HotAction>(i)), juce::String(c.mods) + "," + juce::String(c.vk));
+        p.setValue(keyOf(i), juce::String(c.mods) + "," + juce::String(c.vk));
     }
     p.saveIfNeeded();
 }
 
-bool Hotkeys::setCombo(HotAction a, Combo c, juce::String& error) {
+bool Hotkeys::setCombo(int index, Combo c, juce::String& error) {
     if (c.valid()) {
         if (isModifierKey(c.vk)) {
             error = txt("Escolha uma tecla (não só Ctrl, Shift ou Alt).");
@@ -139,13 +146,13 @@ bool Hotkeys::setCombo(HotAction a, Combo c, juce::String& error) {
             error = txt("Use Ctrl, Shift ou Alt junto, senão a tecla dispararia enquanto você digita (teclas F1 a F24 podem ir sozinhas).");
             return false;
         }
-        for (int i = 0; i < kCount; ++i)
-            if (i != static_cast<int>(a) && combos_[static_cast<std::size_t>(i)] == c) {
-                error = txt("Essa combinação já é usada em \"") + actionName(static_cast<HotAction>(i)) + "\".";
+        for (int i = 0; i < kTotal; ++i)
+            if (i != index && combos_[static_cast<std::size_t>(i)] == c) {
+                error = txt("Essa combinação já é usada em \"") + nameOf(i) + "\".";
                 return false;
             }
     }
-    combos_[static_cast<std::size_t>(a)] = c;
+    combos_[static_cast<std::size_t>(index)] = c;
     save();
     return true;
 }
@@ -161,9 +168,9 @@ void Hotkeys::setEnabled(bool on) {
 void Hotkeys::setSoundOn(bool on) { sound_ = on; save(); }
 void Hotkeys::setStartOriginal(bool on) { startOriginal_ = on; save(); }
 
-void Hotkeys::beginCapture(HotAction a, std::function<void(const juce::String&)> done) {
+void Hotkeys::beginCapture(int index, std::function<void(const juce::String&)> done) {
     capturing_ = true;
-    captureFor_ = a;
+    captureFor_ = index;
     captureDone_ = std::move(done);
     captureWait_ = 6; // ~150 ms para soltar o clique/teclas antes de escutar
 }
@@ -174,9 +181,14 @@ void Hotkeys::beep(int hz) const {
     std::thread([hz] { ::Beep(static_cast<DWORD>(hz), 60); }).detach();
 }
 
-void Hotkeys::fire(HotAction a, bool pressed) {
+void Hotkeys::fire(int index, bool pressed) {
     auto& eng = s_.engine();
-    switch (a) {
+    if (index >= kCount) { // som do soundboard
+        if (pressed)
+            s_.soundboard().play(index - kCount);
+        return;
+    }
+    switch (static_cast<HotAction>(index)) {
     case HotAction::ToggleEffects:
         if (pressed) {
             eng.setEffectsEnabled(!eng.effectsEnabled());
@@ -252,12 +264,12 @@ void Hotkeys::timerCallback() {
     if (!enabled_)
         return;
     const int mods = modsNow();
-    for (int i = 0; i < kCount; ++i) {
+    for (int i = 0; i < kTotal; ++i) {
         const auto c = combos_[static_cast<std::size_t>(i)];
         const bool isDown = c.valid() && mods == c.mods && down(c.vk);
         if (isDown != wasDown_[static_cast<std::size_t>(i)]) {
             wasDown_[static_cast<std::size_t>(i)] = isDown;
-            fire(static_cast<HotAction>(i), isDown);
+            fire(i, isDown);
         }
     }
 }
