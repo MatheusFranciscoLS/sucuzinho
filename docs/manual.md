@@ -1,0 +1,107 @@
+# Manual do VoiceChanger
+
+O VoiceChanger muda a sua voz em tempo real. Ele pega o microfone, passa pelos efeitos e envia o resultado para um
+**cabo de áudio virtual**. Nos outros programas (Discord, OBS, jogos) você escolhe esse cabo como microfone.
+
+```
+Seu microfone  ->  VoiceChanger (efeitos)  ->  CABLE Input  ==(cabo virtual)==>  CABLE Output  ->  Discord / OBS / jogo
+```
+
+Tudo roda **no seu computador**. Seu áudio não é enviado para a internet e o programa não precisa de conta.
+
+## 1. Instalar
+
+1. Instale o **VB-Cable** (cabo de áudio virtual, grátis por doação): <https://vb-audio.com/Cable/>.
+   Rode o instalador como administrador e **reinicie o computador**. (O VoiceChanger não o instala por você: é um programa de outra empresa.)
+2. Rode `VoiceChanger-Setup-<versão>.exe`. Ele instala só para o seu usuário (não pede administrador) e cria o atalho no Menu Iniciar.
+3. O Windows pode avisar "editor desconhecido" (o instalador não tem assinatura digital paga). Clique em **Mais informações → Executar assim mesmo**.
+   Se o seu Windows usa o *Controle Inteligente de Aplicativos* (Smart App Control) ligado, ele pode bloquear o programa; nesse caso é preciso desligá-lo
+   (Segurança do Windows → Controle de aplicativos e do navegador). Isso não dá para contornar de outro jeito sem pagar um certificado.
+
+Para desinstalar: Configurações do Windows → Aplicativos → VoiceChanger. O desinstalador pergunta se você quer apagar também seus presets (o padrão é **guardar**).
+
+## 2. Primeiro uso
+
+1. Abra o VoiceChanger. Na aba **Configurações**, confira:
+   - **Microfone:** o seu microfone/headset.
+   - **Saída (cabo virtual):** `CABLE Input (VB-Audio Virtual Cable)`.
+   - **Taxa de amostragem:** 48000 Hz e buffer padrão funcionam bem.
+2. Na aba **Painel**, a linha verde "Ligado: seu microfone -> CABLE Input" mostra que o áudio está passando. O medidor **Entrada** mexe quando você fala.
+3. Escolha um preset (aba **Painel** nos favoritos, ou **Biblioteca**).
+4. No Discord/OBS/jogo, escolha **CABLE Output** como microfone (veja `guia-discord.md` e `guia-obs.md`).
+
+Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está instalado (ou falta reiniciar o computador).
+
+## 3. As telas
+
+**Painel** — o dia a dia.
+- Preset ativo, com ◀ ▶ para trocar (anda pelos favoritos; se não houver favoritos, por todos) e ☆ para favoritar.
+- **Microfone mudo:** os outros apps recebem silêncio. **Efeitos ligados:** desmarque para enviar sua voz original sem efeitos.
+- **Favoritos:** um clique troca de preset. Os medidores, a latência e a carga do processador ficam embaixo.
+
+**Biblioteca** — organiza os presets.
+- Pastas e subpastas (sem limite), busca (ignora acentos), "só favoritos" e filtro por categoria.
+- Selecione um preset e use **Aplicar** (ou clique duas vezes), **Favoritar, Duplicar, Renomear, Mover..., Ícone..., Apagar**.
+  O **Ícone** pode ser um dos 30 internos ou uma imagem PNG/JPEG sua (até 2 MB).
+- **Apagar** nunca some de vez: vai para a pasta `.lixeira` dentro da biblioteca.
+- **Exportar zip / Importar zip:** passa uma pasta de presets para outra pessoa (ou outro computador). Na importação o programa confere tudo
+  e ignora o que for inseguro ou inválido; os presets importados entram numa pasta nova, sem sobrescrever os seus.
+
+**Editor** — mexe nos efeitos do preset atual.
+- Cada efeito tem caixa de ligar/desligar, um controle deslizante e um campo numérico (clique no número para digitar), e **Padrão** para voltar ao valor original.
+- **▲ ▼** mudam a ordem dos efeitos (a ordem muda o som: por exemplo, distorção antes ou depois do eco).
+- O título fica laranja com "modificado" quando você mexeu. **Salvar como novo** cria um preset em "Meus presets"; **Sobrescrever** atualiza o atual
+  (os de fábrica não são sobrescritos; guarde uma cópia com "Salvar como novo"); **Desfazer mudanças** volta ao preset salvo.
+- **Teste de voz:** *Gravar teste* grava de 3 a 10 s da sua voz já com os efeitos; depois *Ouvir original* e *Ouvir com efeito* tocam **no seu fone** (escolha o
+  dispositivo em Configurações → "Fone do teste"). O teste nunca vai para o cabo, então ninguém no Discord ouve.
+
+**Configurações** — dispositivos, fone do teste, "Iniciar com o Windows", abrir as pastas de presets e backups, **Fazer backup agora** e **Restaurar presets de fábrica**.
+
+## 4. Os efeitos
+
+| Efeito | O que faz |
+|---|---|
+| Redutor de ruído | Fecha o som quando você fica quieto (corta ruído de fundo). Ajuste o *Limiar*. |
+| Tom e formant | *Tom* sobe/desce a altura da voz; *Formant* muda o timbre (voz maior/menor); *Manter timbre* separa os dois. |
+| Distorção | Suja o som (suave, dura ou dobra). |
+| Modulação | Anel (voz de robô) ou trêmolo (voz tremida). |
+| Equalizador | Graves, médios, agudos e cortes de graves e de agudos (telefone, rádio). |
+| Compressor | Deixa a voz mais uniforme. |
+| Coro e Flanger | Dobram/ondulam a voz. |
+| Eco | Repete a voz. |
+| Reverberação | Som de sala (pequena ou igreja). |
+| Volume | Ganho final. |
+
+O app vem com **25 presets de fábrica** (13 vozes e 12 efeitos). Os de fábrica foram ajustados por medição, não de ouvido: duplique e afine ao seu gosto.
+
+## 5. Onde ficam seus arquivos
+
+- Presets: `%APPDATA%\VoiceChanger\Presets` (um arquivo `.vcpreset` por preset, texto JSON).
+- Backups: `%APPDATA%\VoiceChanger\Backups` (um zip da biblioteca por dia, guarda os 10 últimos).
+- Estado atual dos efeitos: `current.json` (volta ao abrir o programa). Configurações e registro: `VoiceChanger.settings`, `engine.log`.
+- Seus presets e favoritos ficam quando você atualiza ou desinstala o programa (a desinstalação pergunta antes de apagar).
+
+## 6. Se algo der errado
+
+| Sintoma | O que fazer |
+|---|---|
+| Painel mostra "Parado" ou mensagem em laranja | Confira microfone e saída em Configurações. Se o microfone foi desligado/plugado, o app reconecta sozinho em poucos segundos. |
+| Os outros não me ouvem | No Discord/OBS o microfone tem que ser **CABLE Output**. No Painel, o medidor **Saída** precisa mexer quando você fala. Veja se "Microfone mudo" está desmarcado. |
+| Ouço eco de mim mesmo | O Discord/OBS está devolvendo o áudio, ou o "Ouvir este dispositivo" do Windows está ligado no microfone/cabo. Desligue. |
+| Voz atrasada | A latência soma: driver (~40 ms) + efeito de Tom (120 ms) + cabo virtual (~120 ms medidos). Sem o efeito de Tom ela cai bastante. Veja a linha "Latência" no Painel. |
+| Voz picotando | Aumente o buffer em Configurações (ex.: 960 ou 1440 amostras). Veja "falhas de buffer" no Painel. |
+| Fone do teste não toca | Em Configurações escolha o fone em "Fone do teste". O app recusa de propósito o CABLE Input para o teste não vazar. |
+| Preset estragado | Biblioteca → apague; ou Configurações → Restaurar presets de fábrica. Cópias antigas ficam em `.backups` (por preset) e em Backups (zip). |
+
+## 7. Limites conhecidos
+
+- A qualidade do pitch tem um custo de **120 ms** de atraso. Presets sem *Tom e formant* respondem mais rápido.
+- Ainda não há "ouvir a própria voz ao vivo" no app (só o teste gravado). No Windows dá para usar *Ouvir este dispositivo* no CABLE Output, mas isso não foi testado aqui.
+- O app não tem atalhos de teclado globais nem ícone na bandeja.
+- Não funciona como "microfone do sistema" sem o VB-Cable. Sem o cabo, nenhum outro app recebe a voz.
+- Alguns jogos com anti-cheat podem não gostar de drivers de áudio de terceiros (o VB-Cable). O VoiceChanger em si é um programa comum, sem driver próprio.
+
+## 8. Licença e código-fonte
+
+O VoiceChanger é software livre sob a **AGPLv3** (arquivo `LICENSE`). O código-fonte completo vem junto no `codigo-fonte.zip` (na pasta do programa).
+Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.

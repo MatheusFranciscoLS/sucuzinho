@@ -9,3 +9,6 @@ CMakeUserPresets.json
 *.log
 # Gravações de teste locais (áudio do usuário nunca vai para o git)
 *.wav
+# Instalador gerado
+/installer/Output/
+/installer/codigo-fonte.zip
