@@ -1,13 +1,30 @@
 #pragma once
+#include "AudioEngine.h"
+#include "LevelMeterView.h"
+
 #include <juce_gui_basics/juce_gui_basics.h>
 
-class MainComponent final : public juce::Component {
+class MainComponent final : public juce::Component, private juce::Timer {
 public:
     MainComponent();
+    ~MainComponent() override;
     void paint(juce::Graphics&) override;
     void resized() override;
 
 private:
-    juce::Label title_;
+    void timerCallback() override;
+    void refreshDeviceLists();
+    void refreshFormatLists();
+    void applyChoice();
+
+    AudioEngine engine_;
+
+    juce::Label title_, modeLabel_, inLabel_, outLabel_, rateLabel_, bufLabel_;
+    juce::ComboBox modeBox_, inBox_, outBox_, rateBox_, bufBox_;
+    juce::Label status_, latency_, load_;
+    LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};
+    bool updating_ = false;
+    int timerTicks_ = 0;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

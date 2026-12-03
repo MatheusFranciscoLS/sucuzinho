@@ -5,7 +5,8 @@ juce_add_gui_app(VoiceChangerApp
 
 target_sources(VoiceChangerApp PRIVATE
     src/Main.cpp
-    src/MainComponent.cpp)
+    src/MainComponent.cpp
+    src/AudioEngine.cpp)
 
 target_compile_definitions(VoiceChangerApp PRIVATE
     JUCE_WEB_BROWSER=0
@@ -17,6 +18,7 @@ target_compile_definitions(VoiceChangerApp PRIVATE
 target_link_libraries(VoiceChangerApp
     PRIVATE
         vc_dsp
+        vc_core
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

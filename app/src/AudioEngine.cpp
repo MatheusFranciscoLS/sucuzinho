@@ -1,0 +1,281 @@
+#include "AudioEngine.h"
+
+#include <vc_core/DeviceNames.h>
+
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace {
+std::vector<std::string> toStd(const juce::StringArray& a) {
+    std::vector<std::string> v;
+    for (auto& s : a)
+        v.push_back(s.toStdString());
+    return v;
+}
+} // namespace
+
+AudioEngine::AudioEngine() {
+    juce::PropertiesFile::Options o;
+    o.applicationName = "VoiceChanger";
+    o.filenameSuffix = ".settings";
+    o.folderName = "VoiceChanger";
+    o.osxLibrarySubFolder = "Application Support";
+    settings_ = std::make_unique<juce::PropertiesFile>(o);
+    log_ = std::make_unique<juce::FileLogger>(settings_->getFile().getSiblingFile("engine.log"), "VoiceChanger iniciado",
+                                              256 * 1024);
+
+    dm_.addChangeListener(this);
+    dm_.addAudioCallback(this);
+    loadSettings();
+    tryOpen();
+    startTimer(1000);
+}
+
+AudioEngine::~AudioEngine() {
+    stopTimer();
+    dm_.removeAudioCallback(this);
+    dm_.removeChangeListener(this);
+    dm_.closeAudioDevice();
+}
+
+juce::AudioIODeviceType* AudioEngine::deviceType(const juce::String& name) {
+    for (auto* t : dm_.getAvailableDeviceTypes())
+        if (t->getTypeName() == name)
+            return t;
+    return nullptr;
+}
+
+juce::StringArray AudioEngine::inputNames() {
+    auto* t = deviceType(desired_.mode);
+    if (t == nullptr)
+        return {};
+    t->scanForDevices();
+    return t->getDeviceNames(true);
+}
+
+juce::StringArray AudioEngine::outputNames() {
+    auto* t = deviceType(desired_.mode);
+    if (t == nullptr)
+        return {};
+    t->scanForDevices();
+    return t->getDeviceNames(false);
+}
+
+bool AudioEngine::cableInstalled() { return vc::findDevice(toStd(outputNames()), vc::kCableInputPrefix) >= 0; }
+
+void AudioEngine::loadSettings() {
+    desired_.mode = settings_->getValue("mode", kModeShared);
+    if (desired_.mode != kModeShared && desired_.mode != kModeLowLatency)
+        desired_.mode = kModeShared;
+    desired_.input = settings_->getValue("input");
+    desired_.output = settings_->getValue("output");
+    desired_.sampleRate = settings_->getDoubleValue("sampleRate", 0.0);
+    desired_.bufferSize = settings_->getIntValue("bufferSize", 0);
+
+    // Primeira vez (ou dispositivo salvo sumiu): sugere microfone e CABLE Input.
+    const auto ins = toStd(inputNames());
+    const auto outs = toStd(outputNames());
+    if (desired_.input.isEmpty()) {
+        const int i = vc::pickInputDevice(ins, {});
+        if (i >= 0)
+            desired_.input = ins[static_cast<size_t>(i)];
+    }
+    if (desired_.output.isEmpty()) {
+        const int o = vc::findDevice(outs, vc::kCableInputPrefix);
+        if (o >= 0)
+            desired_.output = outs[static_cast<size_t>(o)];
+    }
+}
+
+void AudioEngine::saveSettings() {
+    settings_->setValue("mode", desired_.mode);
+    settings_->setValue("input", desired_.input);
+    settings_->setValue("output", desired_.output);
+    settings_->setValue("sampleRate", desired_.sampleRate);
+    settings_->setValue("bufferSize", desired_.bufferSize);
+    settings_->saveIfNeeded();
+}
+
+void AudioEngine::setChoice(const DeviceChoice& c) {
+    desired_ = c;
+    failedDevicesSnapshot_.clear();
+    saveSettings();
+    tryOpen();
+}
+
+void AudioEngine::tryOpen() {
+    passAudio_.store(false, std::memory_order_release);
+
+    if (desired_.input.isEmpty() || desired_.output.isEmpty()) {
+        dm_.closeAudioDevice();
+        message_ = desired_.output.isEmpty() && !cableInstalled()
+                       ? txt("VB-Cable não encontrado. Instale o VB-Cable (vb-audio.com/Cable) e reinicie o app.")
+                       : txt("Escolha o microfone e a saída.");
+        notify();
+        return;
+    }
+
+    const auto ins = inputNames();
+    const auto outs = outputNames();
+    if (!ins.contains(desired_.input) || !outs.contains(desired_.output)) {
+        dm_.closeAudioDevice();
+        message_ = "Aguardando dispositivo: " + (!ins.contains(desired_.input) ? desired_.input : desired_.output);
+        notify();
+        return;
+    }
+
+    juce::String err;
+    if (!initialised_ || dm_.getCurrentAudioDeviceType() != desired_.mode) {
+        // initialise() com XML abre exatamente este par, neste modo, sem cair no padrão do Windows
+        // (selectDefaultDeviceOnFailure = false). Evita setCurrentAudioDeviceType(), que abre os padrões.
+        juce::XmlElement xml("DEVICESETUP");
+        xml.setAttribute("deviceType", desired_.mode);
+        xml.setAttribute("audioInputDeviceName", desired_.input);
+        xml.setAttribute("audioOutputDeviceName", desired_.output);
+        if (desired_.sampleRate > 0)
+            xml.setAttribute("audioDeviceRate", desired_.sampleRate);
+        if (desired_.bufferSize > 0)
+            xml.setAttribute("audioDeviceBufferSize", desired_.bufferSize);
+        dm_.closeAudioDevice();
+        err = dm_.initialise(2, 2, &xml, false);
+        initialised_ = true;
+    } else {
+        auto s = dm_.getAudioDeviceSetup();
+        s.inputDeviceName = desired_.input;
+        s.outputDeviceName = desired_.output;
+        s.sampleRate = desired_.sampleRate;
+        s.bufferSize = desired_.bufferSize;
+        s.useDefaultInputChannels = true;
+        s.useDefaultOutputChannels = true;
+        err = dm_.setAudioDeviceSetup(s, true);
+    }
+    deviceError_.store(false);
+    if (err.containsIgnoreCase("common sample rate"))
+        err = txt("o microfone e a saída estão com taxas diferentes no Windows. Use o modo Normal, ou deixe os "
+                  "dois com a mesma taxa (ex.: 48000 Hz) em Configurações de som > Propriedades.");
+    message_ = err.isNotEmpty() ? "Erro ao abrir: " + err : juce::String();
+    // Erro de configuração não se resolve sozinho: só tenta de novo se a lista de dispositivos mudar.
+    failedDevicesSnapshot_ = err.isNotEmpty() ? deviceSnapshot() : juce::String();
+    verifyRoute();
+}
+
+void AudioEngine::verifyRoute() {
+    auto* dev = dm_.getCurrentAudioDevice();
+    const auto s = dm_.getAudioDeviceSetup();
+    const bool sameDevices = s.inputDeviceName == desired_.input && s.outputDeviceName == desired_.output;
+    const bool ok = dev != nullptr && dev->isOpen() && dev->isPlaying() && sameDevices &&
+                    dm_.getCurrentAudioDeviceType() == desired_.mode && !deviceError_.load();
+
+    if (dev != nullptr && !sameDevices) {
+        // O JUCE trocou para outro dispositivo sozinho: fecha para não vazar áudio (ex.: para as caixas de som).
+        dm_.closeAudioDevice();
+        message_ = "Dispositivo desconectado. Tentando reconectar...";
+    } else if (!ok && message_.isEmpty()) {
+        message_ = "Dispositivo parado. Tentando reconectar...";
+    }
+    if (ok) {
+        message_.clear();
+        if (!settings_->containsKey("input")) // primeira conexão: guarda a escolha automática
+            saveSettings();
+    }
+    passAudio_.store(ok, std::memory_order_release);
+    notify();
+}
+
+void AudioEngine::changeListenerCallback(juce::ChangeBroadcaster*) { verifyRoute(); }
+
+juce::String AudioEngine::deviceSnapshot() {
+    return inputNames().joinIntoString("|") + "#" + outputNames().joinIntoString("|");
+}
+
+void AudioEngine::timerCallback() {
+    if (failedDevicesSnapshot_.isNotEmpty() && failedDevicesSnapshot_ == deviceSnapshot())
+        return;
+    auto* dev = dm_.getCurrentAudioDevice();
+    const bool healthy = dev != nullptr && dev->isPlaying() && !deviceError_.load();
+    if (!healthy) {
+        tryOpen();
+        return;
+    }
+    // Um dos dois sumiu sem o JUCE fechar (ex.: só o microfone foi desplugado)?
+    if (!inputNames().contains(desired_.input) || !outputNames().contains(desired_.output))
+        tryOpen();
+}
+
+juce::Array<double> AudioEngine::sampleRates() const {
+    if (auto* d = dm_.getCurrentAudioDevice())
+        return d->getAvailableSampleRates();
+    return {};
+}
+
+juce::Array<int> AudioEngine::bufferSizes() const {
+    if (auto* d = dm_.getCurrentAudioDevice())
+        return d->getAvailableBufferSizes();
+    return {};
+}
+
+EngineStatus AudioEngine::status() const {
+    EngineStatus st;
+    st.running = passAudio_.load();
+    st.message = message_;
+    if (auto* d = dm_.getCurrentAudioDevice()) {
+        st.sampleRate = d->getCurrentSampleRate();
+        st.bufferSize = d->getCurrentBufferSizeSamples();
+        st.inputLatency = d->getInputLatencyInSamples();
+        st.outputLatency = d->getOutputLatencyInSamples();
+        st.xruns = d->getXRunCount();
+        st.numInputChannels = d->getActiveInputChannels().countNumberOfSetBits();
+        st.numOutputChannels = d->getActiveOutputChannels().countNumberOfSetBits();
+    }
+    return st;
+}
+
+void AudioEngine::notify() {
+    const auto st = status();
+    const auto line = st.running ? "LIGADO " + desired_.input + " -> " + desired_.output + " (" + desired_.mode + ", " +
+                                       juce::String(st.sampleRate, 0) + " Hz, buffer " + juce::String(st.bufferSize) + ")"
+                                 : "PARADO " + st.message;
+    if (line != lastLogged_) {
+        lastLogged_ = line;
+        log_->logMessage(juce::Time::getCurrentTime().formatted("%H:%M:%S ") + line);
+    }
+    if (onStateChanged)
+        onStateChanged();
+}
+
+// ---------------- thread de áudio: sem alocação, sem lock, sem I/O ----------------
+
+void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device) {
+    passAudio_.store(false, std::memory_order_release); // só libera depois de verifyRoute()
+    sampleRate_.store(device->getCurrentSampleRate());
+}
+
+void AudioEngine::audioDeviceStopped() { passAudio_.store(false, std::memory_order_release); }
+
+void AudioEngine::audioDeviceError(const juce::String&) {
+    // Pode vir de qualquer thread: só marca; o timer reabre.
+    deviceError_.store(true);
+    passAudio_.store(false, std::memory_order_release);
+}
+
+void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int numIn, float* const* out, int numOut,
+                                                   int numSamples, const juce::AudioIODeviceCallbackContext&) {
+    const auto t0 = juce::Time::getHighResolutionTicks();
+    inMeter_.push(in, numIn, numSamples);
+
+    const bool pass = passAudio_.load(std::memory_order_acquire) && numIn > 0;
+    for (int c = 0; c < numOut; ++c) {
+        if (out[c] == nullptr)
+            continue;
+        const float* src = pass ? in[c % numIn] : nullptr;
+        if (src != nullptr)
+            std::memcpy(out[c], src, sizeof(float) * static_cast<size_t>(numSamples));
+        else
+            std::memset(out[c], 0, sizeof(float) * static_cast<size_t>(numSamples));
+    }
+
+    outMeter_.push(out, numOut, numSamples);
+    const auto t1 = juce::Time::getHighResolutionTicks();
+    load_.record(juce::Time::highResolutionTicksToSeconds(t1 - t0), numSamples, sampleRate_.load());
+}
