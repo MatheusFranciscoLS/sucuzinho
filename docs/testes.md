@@ -90,3 +90,12 @@ Build Release; `ctest`: 109/109 (a lógica de presets não mudou nesta etapa). A
 - **Iniciar com o Windows:** ligar grava a chave Run com o caminho do app; desligar apaga a chave (conferido no registro).
 - **Não verificado:** digitar nomes nos diálogos (a automação de teclado do teste digita errado), importar/exportar zip pela interface (a lógica de zip está nos 10 testes da etapa 4),
   escolher imagem de ícone, mover pasta, tela em outros tamanhos/DPIs, e o app em outro PC.
+
+## 03/12/2026 — Etapa 6 (instalador)
+- `installeruild-installer.ps1` compila em Release, gera o código-fonte e o instalador: `VoiceChanger-Setup-0.1.0.exe` (**5,5 MB**), compilação do Inno Setup sem erros.
+- O `VoiceChanger.exe` só depende de DLLs do próprio Windows (conferido com `dumpbin /dependents`; runtime do C++ embutido), então não precisa instalar nada além do VB-Cable.
+- **Instalação silenciosa** em pasta temporária (sem administrador): saiu com código 0 e copiou exe, LICENSE, avisos, codigo-fonte.zip, desinstalador e os 3 documentos do manual; criou o atalho do Menu Iniciar;
+  **não** criou a chave "iniciar com o Windows" (tarefa desmarcada, como esperado). O app **instalado abriu e ficou rodando**.
+- **Desinstalação silenciosa:** código 0; removeu a pasta do programa e o atalho; os **presets continuaram** em `%APPDATA%\VoiceChanger\Presets` (conferido: 25 de fábrica + a cópia apagada na lixeira).
+- **Não testado:** o assistente com janelas (textos em português, tela final sem VB-Cable, pergunta de apagar dados), a tarefa "iniciar com o Windows" pelo instalador,
+  instalação "para todos" (administrador), aviso do SmartScreen em outro PC, Discord e OBS de verdade.

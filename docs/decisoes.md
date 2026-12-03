@@ -103,6 +103,18 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **Iniciar com o Windows**: chave `HKCU\...\Run` (sem administrador); desligar remove a chave. **Apagar** (preset ou pasta) sempre vai para `.lixeira` da biblioteca.
 - **Ícones internos** são emoji do Windows desenhados em quadrado colorido (30 opções); imagens importadas são PNG/JPEG recortadas em quadrado.
 
+## 03/12/2026 — Etapa 6: instalador, manual e guias
+- **Instalador:** Inno Setup 6 (`installer/VoiceChanger.iss`, gerado por `installer/build-installer.ps1`), em português do Brasil. Instala **só para o usuário** (sem administrador;
+  a janela deixa escolher "para todos"), cria Menu Iniciar, atalho opcional na Área de Trabalho e opção "iniciar com o Windows" (mesma chave do botão do app).
+  Sem assinatura digital (certificado pago): o Windows pode mostrar "editor desconhecido"; está explicado no manual.
+- **VB-Cable NÃO vai dentro do instalador.** A licença do VB-Audio é por doação e redistribuir o pacote exigiria autorização deles; o instalador só **detecta**
+  (pasta `Program Files\VB\CABLE`) e, se faltar, avisa na tela final e oferece abrir a página oficial. (A regra do projeto dizia "pode ir no instalador com crédito"; ficou como "link" por segurança jurídica.)
+- **AGPLv3:** `LICENSE` (texto oficial) na raiz e no instalador, `THIRD-PARTY-NOTICES.txt` (JUCE, signalsmith-stretch e signalsmith-linear, nlohmann/json, miniz) e
+  `codigo-fonte.zip` (git archive do último commit) dentro da pasta do programa, para cumprir a oferta de código-fonte quando você distribuir o instalador.
+- **Desinstalar** pergunta se apaga presets/backups/configurações (`%APPDATA%\VoiceChanger`); o padrão, inclusive no modo silencioso, é **guardar**.
+- **Guias do Discord e do OBS** foram escritos com o caminho técnico medido (cabo entrega a voz processada), mas os cliques de menu **não foram executados**:
+  o OBS não está instalado e o Discord não foi operado por mim. Cada guia diz isso no topo.
+
 ## Pendências de polimento (registradas, não esquecidas)
 1. **Latência total:** driver 40 ms + Tom e formant 120 ms + VB-Cable ~120 ms. Tentar blocos menores no signalsmith (configure) e ouvir a diferença;
    investigar o ajuste do VB-Cable; modo de baixa latência do WASAPI (falha com este par por taxas diferentes).
@@ -117,3 +129,5 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 10. **Atalhos globais** (ligar/desligar de dentro de um jogo) e **bandeja do sistema**: não feitos.
 11. **Biblioteca:** sem arrastar e soltar (mover é por menu), sem pré-visualização do som e sem desfazer apagar (a lixeira é uma pasta; restaurar é à mão).
 12. **Visual:** tema escuro simples da própria JUCE; sem ícones nos botões; falta revisar contraste/tamanhos de fonte e a janela em telas pequenas.
+13. **Instalador:** testado só em modo silencioso. Falta rodar a janela completa (textos, tela final sem VB-Cable, tarefa "iniciar com o Windows", pergunta de apagar dados) e testar em outro PC/usuário.
+14. **Guias Discord/OBS:** validar passo a passo com os programas abertos (e corrigir nomes de menus) e testar o jogo/anti-cheat que você usa.
