@@ -16,19 +16,19 @@ AppState::AppState(AudioEngine& engine)
       workingFile_(dataDir().getChildFile("current.json")) {
     // Primeira execução: instala os presets de fábrica uma vez (se o usuário apagar algum, não recriamos sozinhos).
     // O marcador guarda a revisão do conjunto de fábrica: vazio = 1 (25 presets), "2" = 68 presets, "3" = Demônio refeito,
-    // "4" = ajuste de inteligibilidade de 19 presets, "5" = 17 presets "Clássicos" novos, "6" = Demônio, Fantasma, Gigante, Monstro, Terror, Espacial e Catedral refeitos. Só os presets revisados são reescritos (favorito mantido); o resto
+    // "4" = ajuste de inteligibilidade de 19 presets, "5" = 17 presets "Clássicos" novos, "6" = Demônio, Fantasma, Gigante, Monstro, Terror, Espacial e Catedral refeitos, "7" = 6 presets de voz feminina/grossa do Clownfish. Só os presets revisados são reescritos (favorito mantido); o resto
     // da biblioteca do usuário fica como está.
     const auto marker = libraryDir().getChildFile(".fabrica-instalada");
     const std::vector<std::string> revised(std::begin(vc::kFactoryRevised), std::end(vc::kFactoryRevised));
     if (!marker.existsAsFile()) {
         if (lib_.installFactory(false))
-            marker.replaceWithText("6");
-    } else if (marker.loadFileAsString().trim() != "6") {
+            marker.replaceWithText("7");
+    } else if (marker.loadFileAsString().trim() != "7") {
         const auto old = marker.loadFileAsString().trim();
-        const bool fromV1 = old != "2" && old != "3" && old != "4" && old != "5";
+        const bool fromV1 = old != "2" && old != "3" && old != "4" && old != "5" && old != "6";
         // Biblioteca antiga: instala só os presets novos (não recria os que o usuário apagou de propósito).
-        if (lib_.installFactory(false, fromV1 ? vc::kFactoryV1Count : (old == "5" ? vc::kFactoryV5Count : vc::kFactoryV4Count)) && lib_.refreshFactory(revised))
-            marker.replaceWithText("6");
+        if (lib_.installFactory(false, fromV1 ? vc::kFactoryV1Count : ((old == "5" || old == "6") ? vc::kFactoryV5Count : vc::kFactoryV4Count)) && lib_.refreshFactory(revised))
+            marker.replaceWithText("7");
     } else {
         lib_.scan();
     }

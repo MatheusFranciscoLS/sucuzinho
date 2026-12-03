@@ -88,7 +88,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 | Reverberação | Som de sala (pequena ou igreja). |
 | Volume | Ganho final. |
 
-O app vem com **85 presets de fábrica** em 9 categorias (Vozes, Efeitos, Streaming, Cinema, Jogos, Diversão, Ambientes, Retrô e Clássicos — estes 17 reproduzem, por medição, os efeitos mais usados do Clownfish). Os de fábrica foram ajustados por medição (nivelados para o mesmo volume médio da sua voz), não de ouvido: duplique e afine ao seu gosto.
+O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Streaming, Cinema, Jogos, Diversão, Ambientes, Retrô e Clássicos — estes 17 reproduzem, por medição, os efeitos mais usados do Clownfish). Os de fábrica foram ajustados por medição (nivelados para o mesmo volume médio da sua voz), não de ouvido: duplique e afine ao seu gosto.
 
 ## 5. Onde ficam seus arquivos
 

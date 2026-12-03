@@ -398,6 +398,22 @@ const std::vector<Preset>& factoryPresets() {
                          {{"pitch", {{"pitch", 10.4f}, {"formant", 10.4f}}}}));
         v.push_back(make("classico.atari", "Atari (aprox.)", K, "synth", "Tom +3,4 semitons (aproximação: sem a oscilação de entonação).",
                          {{"pitch", {{"pitch", 3.4f}, {"formant", 3.4f}}}}));
+        v.push_back(make("classico.mulher-185", "Mulher (1,85)", K, "female", "Tom +1,85 semitons: o ajuste de voz feminina do Clownfish (Custom pitch 1,85).",
+                         {{"pitch", {{"pitch", 1.85f}, {"formant", 1.85f}}}}));
+        v.push_back(make("classico.mulher-185-salao", "Mulher (1,85) + Salão", K, "female", "Tom +1,85 com eco de salão.",
+                         {{"pitch", {{"pitch", 1.85f}, {"formant", 1.85f}}},
+                          {"echo", {{"time", 62.5f}, {"feedback", 0}, {"mix", 0.5f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.mulher-185-coro", "Mulher (1,85) + Coro", K, "female", "Tom +1,85 com a dobra curta do Coro.",
+                         {{"pitch", {{"pitch", 1.85f}, {"formant", 1.85f}}},
+                          {"echo", {{"time", 2.5f}, {"feedback", 0}, {"mix", 0.3f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.grossa-45", "Voz grossa (−4,5)", K, "male", "Tom −4,5 semitons: o ajuste de voz grossa do Clownfish (Custom pitch −4,5).",
+                         {{"pitch", {{"pitch", -4.5f}, {"formant", -4.5f}}}}));
+        v.push_back(make("classico.grossa-45-salao", "Voz grossa (−4,5) + Salão", K, "male", "Tom −4,5 com eco de salão.",
+                         {{"pitch", {{"pitch", -4.5f}, {"formant", -4.5f}}},
+                          {"echo", {{"time", 62.5f}, {"feedback", 0}, {"mix", 0.5f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.grossa-45-coro", "Voz grossa (−4,5) + Coro", K, "male", "Tom −4,5 com a dobra curta do Coro.",
+                         {{"pitch", {{"pitch", -4.5f}, {"formant", -4.5f}}},
+                          {"echo", {{"time", 2.5f}, {"feedback", 0}, {"mix", 0.3f}, {"tone", 20000}}}}));
 
         // Nivelamento: ganho final (efeito Volume no fim da cadeia) que deixa cada preset com o mesmo volume médio (RMS)
         // da voz de entrada, medido com duas vogais sintéticas (125 e 210 Hz). Gerado por `vc_tests "[.medicao]"`
@@ -476,7 +492,11 @@ const std::vector<Preset>& factoryPresets() {
             {"factory.classico.eco-forte", -3.11f},
             {"factory.classico.voz-dobrada", 0.72f},
             {"factory.classico.clone", -1.55f},
-            {"factory.classico.radio-velho", -4.00f}};
+            {"factory.classico.radio-velho", -4.00f},
+            {"factory.classico.mulher-185-salao", 0.24f},
+            {"factory.classico.mulher-185-coro", 0.89f},
+            {"factory.classico.grossa-45-salao", -2.18f},
+            {"factory.classico.grossa-45-coro", 0.51f}};
         for (auto& p : v)
             for (const auto& t : kTrimDb)
                 if (p.id == t.first) {

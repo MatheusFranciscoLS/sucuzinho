@@ -180,3 +180,6 @@ Método: instalador oficial (assinatura válida, licença MIT na página oficial
 
 ## 03/12/2026 — Fábrica revisão 6
 7 presets refeitos, níveis remedidos (MED 0,00 dB em todos). `vc_tests`: **128/128**. Instalador `VoiceChanger-Setup-0.1.0.exe` gerado; app aberto contra a biblioteca real (marcador 4) migrou para marcador 6, com 85 presets e 17 em Clássicos. Instalador em si (instalar/desinstalar) não foi executado nesta rodada.
+
+## 03/12/2026 — Fábrica revisão 7
+6 presets (Mulher 1,85 e Voz grossa −4,5, com Salão/Coro); `vc_tests` 128/128; níveis medidos (≤0,12 dB). Pitch 1,85 vs Clownfish: 0,1 dB; Salão 0,1 dB; Coro ≈2 dB (aproximado).

@@ -54,9 +54,9 @@ double estimateF0(const float* x, int n) {
 }
 } // namespace
 
-TEST_CASE("Fabrica: 85 presets em 9 categorias com ids unicos e validos") {
+TEST_CASE("Fabrica: 91 presets em 9 categorias com ids unicos e validos") {
     const auto& list = vc::factoryPresets();
-    REQUIRE(list.size() == 85);
+    REQUIRE(list.size() == 91);
     std::set<std::string> ids, names;
     std::map<std::string, int> perCategory;
     for (const auto& p : list) {
@@ -74,7 +74,7 @@ TEST_CASE("Fabrica: 85 presets em 9 categorias com ids unicos e validos") {
         REQUIRE(vc::parsePreset(vc::serializePreset(p)));
     }
     const std::map<std::string, int> expected = {{"Vozes", 17},     {"Efeitos", 12}, {"Streaming", 6}, {"Cinema", 6},
-                                                 {"Jogos", 9},     {"Diversão", 6}, {"Ambientes", 7}, {"Retrô", 5},    {"Clássicos", 17}};
+                                                 {"Jogos", 9},     {"Diversão", 6}, {"Ambientes", 7}, {"Retrô", 5},    {"Clássicos", 23}};
     REQUIRE(perCategory == expected);
 }
 
