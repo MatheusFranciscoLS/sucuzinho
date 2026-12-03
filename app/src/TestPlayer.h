@@ -21,6 +21,7 @@ public:
     void setClip(AudioEngine::TestClip clip);
     bool hasClip() const noexcept { return clip_.sampleRate > 0.0; }
     double clipSeconds() const noexcept;
+    const AudioEngine::TestClip& clip() const noexcept { return clip_; }
 
     // Devolve "" se começou a tocar, senão a mensagem de erro para o usuário.
     juce::String play(bool processed);

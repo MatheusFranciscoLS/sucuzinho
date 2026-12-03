@@ -1,5 +1,6 @@
 #include "AppState.h"
 #include <algorithm>
+#include <cstring>
 #include <vc_core/FactoryPresets.h>
 
 namespace {
@@ -218,3 +219,25 @@ void AppState::restoreWorkingState() {
 }
 
 void AppState::timerCallback() { saveWorkingState(); } // só grava se algo mudou
+
+juce::AudioBuffer<float> AppState::renderWithPreset(const vc::Preset& preset, const juce::AudioBuffer<float>& mono,
+                                                    double sampleRate) {
+    constexpr int kBlock = 480;
+    auto chain = std::make_unique<vc::EffectChain>();
+    chain->prepare({sampleRate, kBlock, 1});
+    vc::applyPreset(preset, *chain);
+    const int latency = chain->latencySamples();
+    const int n = mono.getNumSamples();
+    const int total = n + latency + static_cast<int>(sampleRate * 0.4); // sobra para o final do eco/reverb
+    std::vector<float> buf(static_cast<std::size_t>(total), 0.0f);
+    if (n > 0)
+        std::memcpy(buf.data(), mono.getReadPointer(0), sizeof(float) * static_cast<std::size_t>(n));
+    for (int pos = 0; pos < total; pos += kBlock) {
+        float* ch[1] = {buf.data() + pos};
+        chain->process(ch, 1, std::min(kBlock, total - pos));
+    }
+    juce::AudioBuffer<float> out(1, total - latency);
+    for (int i = 0; i < out.getNumSamples(); ++i)
+        out.setSample(0, i, juce::jlimit(-0.98f, 0.98f, buf[static_cast<std::size_t>(i + latency)]));
+    return out;
+}

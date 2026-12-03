@@ -122,12 +122,15 @@ LibraryPage::LibraryPage(AppState& state) : s_(state) {
     category_.onChange = [this] { if (!rebuilding_) rebuild(); };
 
     for (auto* c : std::initializer_list<juce::Component*>{&presetList_, &folderList_, &search_, &onlyFav_, &category_,
-                                                           &folderTitle_, &presetTitle_, &status_, &apply_, &favorite_,
+                                                           &folderTitle_, &presetTitle_, &status_, &listen_, &apply_, &favorite_,
                                                            &duplicate_, &rename_, &move_, &icon_, &delete_, &newFolder_,
                                                            &renameFolder_, &moveFolder_, &deleteFolder_, &export_,
                                                            &import_})
         addAndMakeVisible(*c);
 
+    listen_.setTooltip(txt("Ouve este preset com a SUA voz, só no fone (não vai para o Discord/OBS e não troca a voz atual). "
+                           "Na primeira vez grava 4 s do microfone; depois reaproveita. Clique com Shift para regravar."));
+    listen_.onClick = [this] { listen(juce::ModifierKeys::currentModifiers.isShiftDown()); };
     apply_.onClick = [this] { if (auto* e = selectedPreset()) s_.apply(e->preset.id); };
     favorite_.onClick = [this] {
         if (auto* e = selectedPreset()) {
@@ -161,6 +164,7 @@ LibraryPage::LibraryPage(AppState& state) : s_(state) {
 }
 
 LibraryPage::~LibraryPage() {
+    stopTimer();
     s_.removeChangeListener(this);
     presetList_.setModel(nullptr);
     folderList_.setModel(nullptr);
@@ -227,7 +231,7 @@ void LibraryPage::rebuild() {
 
 void LibraryPage::updateButtons() {
     const bool has = selectedPreset() != nullptr;
-    for (auto* b : {&apply_, &favorite_, &duplicate_, &rename_, &move_, &icon_, &delete_})
+    for (auto* b : {&listen_, &apply_, &favorite_, &duplicate_, &rename_, &move_, &icon_, &delete_})
         b->setEnabled(has);
     if (const auto* e = selectedPreset())
         favorite_.setButtonText(e->preset.favorite ? txt("★ Desfavoritar") : txt("☆ Favoritar"));
@@ -463,9 +467,53 @@ void LibraryPage::resized() {
     auto actions = r.removeFromBottom(32);
     r.removeFromBottom(8);
     presetList_.setBounds(r);
-    const int w = (actions.getWidth() - 6 * 6) / 7;
-    for (auto* b : {&apply_, &favorite_, &duplicate_, &rename_, &move_, &icon_, &delete_}) {
+    const int w = (actions.getWidth() - 7 * 6) / 8;
+    for (auto* b : {&listen_, &apply_, &favorite_, &duplicate_, &rename_, &move_, &icon_, &delete_}) {
         b->setBounds(actions.removeFromLeft(w));
         actions.removeFromLeft(6);
     }
+}
+
+void LibraryPage::listen(bool reRecord) {
+    const auto* e = selectedPreset();
+    if (!e)
+        return;
+    s_.player().stop();
+    pendingListenId_ = e->preset.id;
+    if (reRecord || !s_.player().hasClip()) {
+        if (!s_.engine().startTestRecording(4.0)) {
+            report(txt("O áudio não está passando: confira o microfone em Configurações para gravar a frase de teste."), true);
+            pendingListenId_.clear();
+            return;
+        }
+        recordingForListen_ = true;
+        report(txt("Gravando 4 segundos: fale uma frase agora..."), false);
+        startTimerHz(10);
+        return;
+    }
+    timerCallback();
+}
+
+void LibraryPage::timerCallback() {
+    if (recordingForListen_) {
+        if (s_.engine().testRecording())
+            return;
+        recordingForListen_ = false;
+        AudioEngine::TestClip clip;
+        if (!s_.engine().takeTestClip(clip)) {
+            stopTimer();
+            report(txt("Não consegui gravar a frase de teste."), true);
+            return;
+        }
+        s_.player().setClip(std::move(clip));
+    }
+    stopTimer();
+    const auto* e = s_.lib().find(pendingListenId_);
+    if (!e || !s_.player().hasClip())
+        return;
+    const auto& clip = s_.player().clip();
+    const auto rendered = AppState::renderWithPreset(e->preset, clip.original, clip.sampleRate);
+    const auto err = s_.player().playBuffer(rendered, clip.sampleRate);
+    report(err.isEmpty() ? txt("Tocando no fone: ") + AppState::fromUtf8(e->preset.name) + txt("  (a voz atual não mudou)") : err,
+           err.isNotEmpty());
 }

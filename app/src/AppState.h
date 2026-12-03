@@ -35,6 +35,8 @@ public:
     bool apply(const std::string& id);   // aplica na cadeia; false se não existe
     void stepPreset(int direction);      // próximo/anterior entre os favoritos (ou entre todos, se não há favoritos)
     int appliedCounter() const noexcept { return applied_; } // sobe a cada preset aplicado (as telas se atualizam)
+    // Passa uma gravação mono pela cadeia de um preset (sem tocar no motor ao vivo): serve para ouvir o preset antes de aplicar.
+    static juce::AudioBuffer<float> renderWithPreset(const vc::Preset& preset, const juce::AudioBuffer<float>& mono, double sampleRate);
     bool isModified() const;             // a cadeia difere do preset atual?
     vc::Status saveAsNew(const juce::String& name, const std::string& folder);
     vc::Status overwriteCurrent();       // só presets que não são de fábrica

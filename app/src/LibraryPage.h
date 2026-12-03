@@ -3,7 +3,7 @@
 #include "AppState.h"
 #include "Ui.h"
 
-class LibraryPage final : public juce::Component, private juce::ChangeListener {
+class LibraryPage final : public juce::Component, private juce::ChangeListener, private juce::Timer {
 public:
     explicit LibraryPage(AppState& state);
     ~LibraryPage() override;
@@ -13,6 +13,8 @@ public:
 
 private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override { rebuild(); }
+    void timerCallback() override;
+    void listen(bool reRecord); // ouvir o preset selecionado, sem aplicar
 
     // listas
     struct PresetModel;
@@ -45,7 +47,7 @@ private:
     juce::ToggleButton onlyFav_{txt("Só favoritos")};
     juce::ComboBox category_;
     juce::Label folderTitle_, presetTitle_, status_;
-    juce::TextButton apply_{"Aplicar"}, favorite_{txt("★ Favorito")}, duplicate_{"Duplicar"}, rename_{"Renomear"},
+    juce::TextButton listen_{txt("▶ Ouvir")}, apply_{"Aplicar"}, favorite_{txt("★ Favorito")}, duplicate_{"Duplicar"}, rename_{"Renomear"},
         move_{txt("Mover...")}, icon_{txt("Ícone...")}, delete_{"Apagar"};
     juce::TextButton newFolder_{"Nova pasta"}, renameFolder_{"Renomear pasta"}, moveFolder_{"Mover pasta..."},
         deleteFolder_{"Apagar pasta"}, export_{"Exportar zip"}, import_{"Importar zip"};
@@ -56,5 +58,7 @@ private:
     std::string folderFilter_;
     std::unique_ptr<juce::FileChooser> chooser_;
     bool rebuilding_ = false;
+    bool recordingForListen_ = false;
+    std::string pendingListenId_;
     juce::Rectangle<int> leftCard_, rightCard_;
 };
