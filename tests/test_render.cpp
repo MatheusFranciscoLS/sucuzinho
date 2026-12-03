@@ -114,15 +114,19 @@ TEST_CASE("Renderizar: todos os presets sobre VC_IN para VC_OUT", "[.renderizar]
                 if (e2 == std::string::npos) e2 = edits.size();
                 const std::string one = edits.substr(s2, e2 - s2);
                 s2 = e2 + 1;
+                if (one == "!clear") { v.effects.clear(); continue; }                  // esvazia a cadeia
+                if (!one.empty() && one[0] == '+') { v.effects.push_back({one.substr(1), true, {}}); continue; } // acrescenta efeito (padroes)
                 const auto dot = one.find('.'), eq = one.find('=');
                 if (dot == std::string::npos || eq == std::string::npos) continue;
                 const std::string eff = one.substr(0, dot), par = one.substr(dot + 1, eq - dot - 1);
                 const float val = std::stof(one.substr(eq + 1));
                 bool done = false;
-                for (auto& fx : v.effects)
-                    if (fx.effect == eff)
-                        for (auto& kv : fx.params)
-                            if (kv.first == par) { kv.second = val; done = true; }
+                for (auto& fx : v.effects) {
+                    if (fx.effect != eff) continue;
+                    for (auto& kv : fx.params)
+                        if (kv.first == par) { kv.second = val; done = true; }
+                    if (!done) { fx.params.emplace_back(par, val); done = true; }
+                }
                 REQUIRE(done);
             }
             jobs.emplace_back(name, std::move(v));
