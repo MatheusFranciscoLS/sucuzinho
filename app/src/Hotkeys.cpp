@@ -28,7 +28,11 @@ bool isFunctionKey(int vk) { return vk >= VK_F1 && vk <= VK_F24; }
 
 juce::String keyOf(int index) {
     static const char* k[] = {"hk.toggle", "hk.hold", "hk.mute", "hk.next", "hk.prev", "hk.noise"};
-    return index < Hotkeys::kCount ? juce::String(k[index]) : "hk.pad." + juce::String(index - Hotkeys::kCount);
+    if (index < Hotkeys::kCount)
+        return juce::String(k[index]);
+    if (index < Hotkeys::kCount + Hotkeys::kPads)
+        return "hk.pad." + juce::String(index - Hotkeys::kCount);
+    return "hk.voice." + juce::String(index - Hotkeys::kCount - Hotkeys::kPads);
 }
 } // namespace
 
@@ -68,6 +72,14 @@ Combo Hotkeys::defaultCombo(HotAction a) {
     }
 }
 
+Combo Hotkeys::defaultCombo(int index) {
+    if (index < kCount)
+        return defaultCombo(static_cast<HotAction>(index));
+    if (index >= kCount + kPads)
+        return {kCtrl | kShift, '1' + (index - kCount - kPads)};
+    return {};
+}
+
 juce::String Hotkeys::describe(Combo c) {
     if (!c.valid())
         return txt("(nenhum)");
@@ -95,6 +107,8 @@ juce::String Hotkeys::describe(Combo c) {
 juce::String Hotkeys::nameOf(int index) const {
     if (index < kCount)
         return actionName(static_cast<HotAction>(index));
+    if (index >= kCount + kPads)
+        return txt("Voz favorita ") + juce::String(index - kCount - kPads + 1);
     const auto& pad = s_.soundboard().pad(index - kCount);
     return txt("Som: ") + (pad.used ? pad.name : txt("(vazio)"));
 }
@@ -186,6 +200,18 @@ void Hotkeys::beep(int hz) const {
 
 void Hotkeys::fire(int index, bool pressed) {
     auto& eng = s_.engine();
+    if (index >= kCount + kPads) { // N-ésimo favorito (na ordem da Biblioteca)
+        if (!pressed)
+            return;
+        int n = index - kCount - kPads;
+        for (const auto& e : s_.lib().presets())
+            if (e.preset.favorite && n-- == 0) {
+                s_.apply(e.preset.id);
+                beep(900);
+                break;
+            }
+        return;
+    }
     if (index >= kCount) { // som do soundboard
         if (pressed)
             s_.soundboard().play(index - kCount);

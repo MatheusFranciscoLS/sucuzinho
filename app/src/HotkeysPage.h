@@ -22,7 +22,7 @@ private:
 
     AppState& s_;
     Hotkeys& hk_;
-    juce::Label title_, intro_, state_, listTitle_, status_, optTitle_;
+    juce::Label title_, intro_, state_, voices_, listTitle_, status_, optTitle_;
     std::array<Row, Hotkeys::kCount> rows_;
     juce::ToggleButton enabled_{txt("Atalhos de teclado ligados (valem mesmo com outro programa na frente)")},
         sound_{txt("Tocar um bipe no fone ao trocar (ligado agudo, desligado grave)")},

@@ -22,6 +22,7 @@ Para desinstalar: Configurações do Windows → Aplicativos → VoiceChanger. O
 
 ## 2. Primeiro uso
 
+0. Na primeira abertura o **Guia de configuração** confere sozinho microfone, cabo virtual e fone (bolinha verde = ok, laranja = falta algo) e faz um teste de 4 segundos. Para abrir de novo: Configurações > "Guia de configuração".
 1. Abra o VoiceChanger. Na aba **Configurações**, confira:
    - **Microfone:** o seu microfone/headset.
    - **Saída (cabo virtual):** `CABLE Input (VB-Audio Virtual Cable)`.
@@ -126,3 +127,9 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 - **Pitch da saída** (slider no Painel): muda tom e timbre da sua voz depois do preset, em semitons, como o "Custom pitch" do Clownfish. Exemplos medidos no Clownfish: voz de mulher **1,85**; voz grossa **-4,5**. Duplo clique ou "Zerar" volta a 0 (desligado, sem atraso). Faixa -12 a +12.
 - **Ouvir minha voz no fone (retorno)**: toca a sua voz já com os efeitos no fone escolhido em Configurações > "Fone do teste". Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~50 ms).
 - **Usados recentemente**: os últimos 8 presets que você aplicou, com um clique para voltar.
+
+## Bandeja, atalhos por voz e Ouvir (novidades)
+- **Bandeja do sistema**: o ícone azul (microfone) fica perto do relógio. Clique abre a janela; botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela (X) só esconde** o app e a voz continua funcionando; para fechar de verdade use "Sair" no menu da bandeja (ou desligue a opção em Configurações). "Iniciar com o Windows" abre já escondido na bandeja. Abrir o VoiceChanger de novo traz a janela que já está aberta.
+- **Vozes favoritas por tecla**: Ctrl + Shift + 1 a 9 aplicam o 1º a 9º favorito (ordem da Biblioteca). A aba Atalhos mostra qual voz cada tecla chama agora.
+- **Biblioteca > ▶ Ouvir**: toca o preset selecionado com a sua voz (gravada 4 s na primeira vez; Shift+clique grava outra) só no fone, sem trocar a voz atual e sem ir para o Discord.
+- **Painel**: botões "Mulher 1,85", "Grossa −4,5" e "Zerar" ao lado do pitch.

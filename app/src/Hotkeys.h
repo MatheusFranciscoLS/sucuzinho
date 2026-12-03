@@ -23,7 +23,8 @@ public:
 
     static constexpr int kCount = static_cast<int>(HotAction::Count);
     static constexpr int kPads = Soundboard::kSlots;   // um atalho opcional por posição do soundboard
-    static constexpr int kTotal = kCount + kPads;      // índices 0..kCount-1 = ações; depois, os sons
+    static constexpr int kVoices = 9;                  // Ctrl+Shift+1..9 = 1º..9º favorito
+    static constexpr int kTotal = kCount + kPads + kVoices; // índices 0..kCount-1 = ações; depois os sons; depois as vozes favoritas
     static juce::String actionName(HotAction);
     static juce::String actionHelp(HotAction);
     static Combo defaultCombo(HotAction);
@@ -31,7 +32,7 @@ public:
 
     Combo combo(HotAction a) const { return combos_[static_cast<std::size_t>(a)]; }
     Combo combo(int index) const { return combos_[static_cast<std::size_t>(index)]; }
-    static Combo defaultCombo(int index) { return index < kCount ? defaultCombo(static_cast<HotAction>(index)) : Combo{}; }
+    static Combo defaultCombo(int index);
     juce::String nameOf(int index) const; // nome da ação ou do som
     // false (com mensagem) se a combinação é inválida ou já usada por outra ação.
     bool setCombo(HotAction a, Combo c, juce::String& error) { return setCombo(static_cast<int>(a), c, error); }

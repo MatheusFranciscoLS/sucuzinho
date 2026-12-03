@@ -15,6 +15,8 @@ HotkeysPage::HotkeysPage(AppState& state, Hotkeys& hotkeys) : s_(state), hk_(hot
           13.0f, false, ui::kMuted);
     intro_.setJustificationType(juce::Justification::topLeft);
     setup(state_, {}, 15.0f, true, ui::kGood);
+    setup(voices_, {}, 12.0f, false, ui::kMuted);
+    voices_.setJustificationType(juce::Justification::topLeft);
     setup(listTitle_, txt("Atalhos"), 16.0f, true, juce::Colours::white);
     setup(status_, txt("Clique num atalho e aperte a nova combinação. Esc cancela; Delete remove o atalho."), 12.0f,
           false, ui::kMuted);
@@ -89,6 +91,17 @@ void HotkeysPage::timerCallback() {
     }
     state_.setText(t, juce::dontSendNotification);
     state_.setColour(juce::Label::textColourId, c);
+    {   // quais vozes cada Ctrl+Shift+número chama agora (os favoritos, na ordem da Biblioteca)
+        juce::String v = txt("Vozes favoritas por tecla: ");
+        int n = 0;
+        for (const auto& e : s_.lib().presets())
+            if (e.preset.favorite && n < Hotkeys::kVoices)
+                v << (n++ ? "  ·  " : "") << Hotkeys::describe(hk_.combo(Hotkeys::kCount + Hotkeys::kPads + n - 1))
+                  << " = " << AppState::fromUtf8(e.preset.name);
+        if (n == 0)
+            v << txt("marque favoritos (★) na Biblioteca: o 1º vira Ctrl + Shift + 1, o 2º Ctrl + Shift + 2... (até 9).");
+        voices_.setText(v, juce::dontSendNotification);
+    }
     if (enabled_.getToggleState() != hk_.enabled())
         enabled_.setToggleState(hk_.enabled(), juce::dontSendNotification);
 }
@@ -108,10 +121,11 @@ void HotkeysPage::resized() {
         r.removeFromTop(12);
         return c.reduced(14, 10);
     };
-    auto a = card(28 + 62 + 32 + 20);
+    auto a = card(28 + 62 + 32 + 44 + 20);
     title_.setBounds(a.removeFromTop(28));
     intro_.setBounds(a.removeFromTop(62));
     state_.setBounds(a.removeFromTop(32));
+    voices_.setBounds(a.removeFromTop(44));
 
     auto l = card(28 + Hotkeys::kCount * 48 + 26 + 20);
     listTitle_.setBounds(l.removeFromTop(28));
