@@ -76,7 +76,9 @@ public:
     ImportReport importZip(const std::filesystem::path& zipFile, std::string_view targetFolder);
 
     // ---- presets de fábrica e backup
-    Status installFactory(bool overwriteExisting); // pasta "Fábrica/<categoria>"
+    // Pasta "Fábrica/<categoria>". `firstIndex` pula os primeiros da lista (usado ao atualizar: só instala os novos,
+    // sem recriar os que o usuário apagou de propósito).
+    Status installFactory(bool overwriteExisting, std::size_t firstIndex = 0);
     Status createBackup(const std::filesystem::path& backupDir, int keep); // zip da biblioteca inteira
     static bool hasRecentBackup(const std::filesystem::path& backupDir, std::chrono::hours within);
 

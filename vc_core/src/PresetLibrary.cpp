@@ -425,10 +425,12 @@ std::string PresetLibrary::readIconBytes(std::string_view iconRef) const {
 }
 
 // ---------------------------------------------------------------- fábrica e backup
-Status PresetLibrary::installFactory(bool overwriteExisting) {
+Status PresetLibrary::installFactory(bool overwriteExisting, std::size_t firstIndex) {
     if (auto st = scan(); !st)
         return st;
-    for (auto p : factoryPresets()) {
+    const auto& all = factoryPresets();
+    for (std::size_t i = firstIndex; i < all.size(); ++i) {
+        auto p = all[i];
         const auto folder = "Fábrica/" + p.category;
         std::error_code ec;
         fs::create_directories(abs(folder), ec);

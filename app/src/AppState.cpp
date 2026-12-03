@@ -1,4 +1,5 @@
 #include "AppState.h"
+#include <vc_core/FactoryPresets.h>
 
 namespace {
 constexpr const char* kUserFolder = "Meus presets";
@@ -13,10 +14,15 @@ AppState::AppState(AudioEngine& engine)
     : engine_(engine), player_(engine), lib_(toPath(dataDir().getChildFile("Presets"))),
       workingFile_(dataDir().getChildFile("current.json")) {
     // Primeira execução: instala os presets de fábrica uma vez (se o usuário apagar algum, não recriamos sozinhos).
+    // O marcador guarda a versão do conjunto de fábrica ("2" = 68 presets); vazio = versão 1 (25 presets).
     const auto marker = libraryDir().getChildFile(".fabrica-instalada");
     if (!marker.existsAsFile()) {
         if (lib_.installFactory(false))
-            marker.create();
+            marker.replaceWithText("2");
+    } else if (marker.loadFileAsString().trim() != "2") {
+        // Biblioteca antiga: instala só os presets novos (não recria os que o usuário apagou de propósito).
+        if (lib_.installFactory(false, vc::kFactoryV1Count))
+            marker.replaceWithText("2");
     } else {
         lib_.scan();
     }

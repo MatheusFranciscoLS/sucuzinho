@@ -115,6 +115,11 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **Guias do Discord e do OBS** foram escritos com o caminho técnico medido (cabo entrega a voz processada), mas os cliques de menu **não foram executados**:
   o OBS não está instalado e o Discord não foi operado por mim. Cada guia diz isso no topo.
 
+## 03/12/2026 — Rodada de melhorias (1/n): mais presets
+- Pedido do dono (editor de vídeo/áudio): app mais profissional e moderno, com mais presets. Esta fatia: **68 presets** em 8 categorias (pastas `Fábrica/<categoria>`).
+- O marcador `.fabrica-instalada` agora guarda a versão do conjunto ("2"). Biblioteca antiga (marcador vazio = versão 1, 25 presets) recebe **só os 43 novos** ao abrir o app; o que o usuário apagou de propósito não volta. "Restaurar fábrica" (Configurações) regrava os 68.
+- A lista de fábrica só cresce no fim (`kFactoryV1Count = 25`), para essa atualização funcionar.
+
 ## Pendências de polimento (registradas, não esquecidas)
 1. **Latência total:** driver 40 ms + Tom e formant 120 ms + VB-Cable ~120 ms. Tentar blocos menores no signalsmith (configure) e ouvir a diferença;
    investigar o ajuste do VB-Cable; modo de baixa latência do WASAPI (falha com este par por taxas diferentes).
@@ -131,3 +136,4 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 12. **Visual:** tema escuro simples da própria JUCE; sem ícones nos botões; falta revisar contraste/tamanhos de fonte e a janela em telas pequenas.
 13. **Instalador:** testado só em modo silencioso. Falta rodar a janela completa (textos, tela final sem VB-Cable, tarefa "iniciar com o Windows", pergunta de apagar dados) e testar em outro PC/usuário.
 14. **Guias Discord/OBS:** validar passo a passo com os programas abertos (e corrigir nomes de menus) e testar o jogo/anti-cheat que você usa.
+15. Volume entre presets varia de -11 a +9 dB (Distorção, Orc e Monstro mais altos; Alienígena e Subaquática mais baixos): normalizar por medição.

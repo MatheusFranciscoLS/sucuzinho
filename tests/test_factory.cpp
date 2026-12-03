@@ -4,6 +4,7 @@
 #include <vc_core/PresetApply.h>
 #include <vc_dsp/EffectChain.h>
 
+#include <map>
 #include <set>
 
 using namespace tu;
@@ -52,16 +53,15 @@ double estimateF0(const float* x, int n) {
 }
 } // namespace
 
-TEST_CASE("Fabrica: 25 presets (13 vozes e 12 efeitos) com ids unicos e validos") {
+TEST_CASE("Fabrica: 68 presets em 8 categorias com ids unicos e validos") {
     const auto& list = vc::factoryPresets();
-    REQUIRE(list.size() == 25);
+    REQUIRE(list.size() == 68);
     std::set<std::string> ids, names;
-    int voices = 0, effects = 0;
+    std::map<std::string, int> perCategory;
     for (const auto& p : list) {
         REQUIRE(ids.insert(p.id).second);
         REQUIRE(names.insert(p.name).second);
-        voices += p.category == "Vozes";
-        effects += p.category == "Efeitos";
+        ++perCategory[p.category];
         REQUIRE(p.factory);
         REQUIRE_FALSE(p.description.empty());
         // passa pela mesma validacao de qualquer preset, sem nenhum valor corrigido (nada fora da faixa)
@@ -72,8 +72,9 @@ TEST_CASE("Fabrica: 25 presets (13 vozes e 12 efeitos) com ids unicos e validos"
         REQUIRE(warnings.empty());
         REQUIRE(vc::parsePreset(vc::serializePreset(p)));
     }
-    REQUIRE(voices == 13);
-    REQUIRE(effects == 12);
+    const std::map<std::string, int> expected = {{"Vozes", 17},     {"Efeitos", 12}, {"Streaming", 6}, {"Cinema", 6},
+                                                 {"Jogos", 9},     {"Diversão", 6}, {"Ambientes", 7}, {"Retrô", 5}};
+    REQUIRE(perCategory == expected);
 }
 
 TEST_CASE("Fabrica: todo preset gera audio finito, audivel e sem estourar") {
@@ -143,5 +144,24 @@ TEST_CASE("Fabrica: filtros de banda (telefone, radio) cortam graves e agudos de
         INFO(preset->name);
         REQUIRE(level(1000) > 3.0 * level(80));    // graves cortados
         REQUIRE(level(1000) > 3.0 * level(9000));  // agudos cortados
+    }
+}
+
+// Medicao (nao roda por padrao): vc_tests "[.medicao]" imprime o ganho de cada preset com a vogal sintetica.
+TEST_CASE("Fabrica: tabela de ganho por preset", "[.medicao]") {
+    const auto in = vowel(125.0, 48000 * 2);
+    const double inRms = rms(in.data() + 48000, 48000);
+    for (const auto& p : vc::factoryPresets()) {
+        vc::EffectChain chain;
+        chain.prepare({kSr, 480, 1});
+        vc::applyPreset(p, chain);
+        auto x = in;
+        process(chain, x);
+        float peak = 0;
+        for (size_t i = 48000; i < x.size(); ++i)
+            peak = std::max(peak, std::abs(x[i]));
+        const double out = rms(x.data() + 48000, 48000);
+        std::printf("%-12s %-28s ganho %+6.1f dB  pico %+6.1f dBFS\n", p.category.c_str(), p.name.c_str(),
+                    20.0 * std::log10(out / inRms), 20.0 * std::log10(std::max(peak, 1e-6f)));
     }
 }

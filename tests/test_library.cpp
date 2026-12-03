@@ -253,7 +253,7 @@ TEST_CASE("Biblioteca: presets de fabrica instalados, restauraveis e sem duplica
     REQUIRE(lib.installFactory(false));
     REQUIRE(lib.presets().size() == factoryPresets().size());
     REQUIRE(lib.installFactory(false)); // segunda vez nao duplica
-    REQUIRE(lib.presets().size() == 25);
+    REQUIRE(lib.presets().size() == factoryPresets().size());
     REQUIRE(lib.find("factory.voz.robotica")->folder == "Fábrica/Vozes");
     REQUIRE(lib.find("factory.efeito.telefone")->folder == "Fábrica/Efeitos");
 
@@ -266,5 +266,16 @@ TEST_CASE("Biblioteca: presets de fabrica instalados, restauraveis e sem duplica
     const auto* e = lib.find("factory.efeito.eco");
     REQUIRE(e->preset.effects[0].params[0].second == 380.0f);
     REQUIRE(e->preset.favorite);
-    REQUIRE(lib.presets().size() == 25);
+    REQUIRE(lib.presets().size() == factoryPresets().size());
+}
+
+TEST_CASE("Biblioteca: atualizacao instala so os presets novos e respeita os apagados") {
+    TempDir t;
+    PresetLibrary lib(t.path);
+    REQUIRE(lib.installFactory(false));
+    REQUIRE(lib.deletePreset("factory.voz.robotica")); // usuario apagou de proposito
+    REQUIRE(lib.deletePreset("factory.cinema.heroi"));  // e um novo que ele ainda nao tinha recebido
+    REQUIRE(lib.installFactory(false, kFactoryV1Count));
+    REQUIRE(lib.find("factory.voz.robotica") == nullptr);  // antigo apagado nao volta
+    REQUIRE(lib.find("factory.cinema.heroi") != nullptr);  // novo e instalado
 }

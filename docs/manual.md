@@ -72,7 +72,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 | Reverberação | Som de sala (pequena ou igreja). |
 | Volume | Ganho final. |
 
-O app vem com **25 presets de fábrica** (13 vozes e 12 efeitos). Os de fábrica foram ajustados por medição, não de ouvido: duplique e afine ao seu gosto.
+O app vem com **68 presets de fábrica** em 8 categorias (Vozes, Efeitos, Streaming, Cinema, Jogos, Diversão, Ambientes e Retrô). Os de fábrica foram ajustados por medição, não de ouvido: duplique e afine ao seu gosto.
 
 ## 5. Onde ficam seus arquivos
 

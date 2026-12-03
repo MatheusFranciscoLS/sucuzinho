@@ -99,3 +99,10 @@ Build Release; `ctest`: 109/109 (a lógica de presets não mudou nesta etapa). A
 - **Desinstalação silenciosa:** código 0; removeu a pasta do programa e o atalho; os **presets continuaram** em `%APPDATA%\VoiceChanger\Presets` (conferido: 25 de fábrica + a cópia apagada na lixeira).
 - **Não testado:** o assistente com janelas (textos em português, tela final sem VB-Cable, pergunta de apagar dados), a tarefa "iniciar com o Windows" pelo instalador,
   instalação "para todos" (administrador), aviso do SmartScreen em outro PC, Discord e OBS de verdade.
+
+## 03/12/2026 — Rodada de melhorias (1/n): 68 presets de fábrica
+- Vozes 13 → 17 e **6 categorias novas**: Streaming (6), Cinema (6), Jogos (9), Diversão (6), Ambientes (7), Retrô (5). Total **68** (25 antigos + 43 novos).
+- Testes: **110/110**. Cada preset novo passa na mesma validação (nenhum valor corrigido), ids e nomes únicos, saída finita, audível (rms > 0,003) e sem estourar. Novo teste: atualizar uma biblioteca antiga instala só os novos e **não recria** os que o usuário apagou.
+- **Medição real** (vogal sintética de 125 Hz, `vc_tests "[.medicao]"`, última 1 s): ganho entre **-11,3 dB** (Alienígena) e **+8,8 dB** (Distorção); pico mais alto **-3,6 dBFS** (Streamer energético); nenhum acima de 0 dBFS.
+  Presets mais altos que a voz original: Distorção, Orc, Monstro (+8,6 a +8,8 dB, vêm da distorção); mais baixos: Alienígena, Subaquática (-11 dB). Ajuste fino de volume entre presets fica como pendência.
+- **Não verificado:** como cada preset soa de verdade (ouvido humano); só números e limites de segurança.
