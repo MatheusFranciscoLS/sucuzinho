@@ -10,9 +10,13 @@ if (-not (Test-Path $iscc)) { throw 'Inno Setup 6 nao encontrado.' }
 $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(VoiceChanger VERSION ([0-9.]+)').Matches[0].Groups[1].Value
 "Versao: $version"
 
-& cmake -S . -B build | Out-Null
+# o cmake escreve avisos no stderr; no PowerShell 5.1 isso viraria erro com 'Stop'
+$ErrorActionPreference = 'Continue'
+& cmake -S . -B build 2>&1 | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'cmake falhou.' }
 & cmake --build build --config Release --target VoiceChangerApp -j 8
 if ($LASTEXITCODE -ne 0) { throw 'Build falhou.' }
+$ErrorActionPreference = 'Stop'
 $exeDir = Join-Path $repo 'build\app\VoiceChangerApp_artefacts\Release'
 
 # Código-fonte do último commit (a AGPL exige oferecer o código junto com o programa).
