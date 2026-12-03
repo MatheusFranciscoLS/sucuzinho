@@ -1,12 +1,14 @@
 #pragma once
+#include "AppState.h"
 #include "AudioEngine.h"
-#include "EffectsPanel.h"
-#include "LevelMeterView.h"
-#include "PresetBar.h"
+#include "DashboardPage.h"
+#include "EditorPage.h"
+#include "LibraryPage.h"
+#include "SettingsPage.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-class MainComponent final : public juce::Component, private juce::Timer {
+class MainComponent final : public juce::Component {
 public:
     MainComponent();
     ~MainComponent() override;
@@ -14,23 +16,13 @@ public:
     void resized() override;
 
 private:
-    void timerCallback() override;
-    void refreshDeviceLists();
-    void refreshFormatLists();
-    void applyChoice();
-
     AudioEngine engine_;
-
-    juce::Label title_, modeLabel_, inLabel_, outLabel_, rateLabel_, bufLabel_;
-    juce::ComboBox modeBox_, inBox_, outBox_, rateBox_, bufBox_;
-    juce::Label status_, latency_, load_, channels_;
-    LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};
-    juce::Label effectsTitle_;
-    EffectsPanel effects_{engine_.chain()};
-    juce::Viewport effectsView_;
-    PresetBar presetBar_{engine_.chain(), effects_};
-    bool updating_ = false;
-    int timerTicks_ = 0;
+    AppState state_{engine_};
+    DashboardPage dashboard_{state_};
+    LibraryPage library_{state_};
+    EditorPage editor_{state_};
+    SettingsPage settings_{state_};
+    juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

@@ -253,6 +253,13 @@ void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device) {
     sampleRate_.store(device->getCurrentSampleRate());
     const int block = std::max(64, device->getCurrentBufferSizeSamples());
     mono_.assign(static_cast<size_t>(block), 0.0f);
+    dry_.assign(static_cast<size_t>(block), 0.0f);
+    const auto recSamples = static_cast<size_t>(kMaxTestSeconds * device->getCurrentSampleRate()) + 1;
+    recOrig_.assign(recSamples, 0.0f);
+    recProc_.assign(recSamples, 0.0f);
+    recState_.store(0);
+    wetGain_ = effectsOn_.load() ? 1.0f : 0.0f;
+    muteGain_ = muted_.load() ? 0.0f : 1.0f;
     chain_.prepare({device->getCurrentSampleRate(), block, 1}); // microfone em mono
 }
 
@@ -273,17 +280,48 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
     const int cap = static_cast<int>(mono_.size());
     const bool pass = passAudio_.load(std::memory_order_acquire) && numIn > 0 && cap > 0;
     if (pass) {
+        const float wetTarget = effectsOn_.load(std::memory_order_relaxed) ? 1.0f : 0.0f;
+        const float muteTarget = muted_.load(std::memory_order_relaxed) ? 0.0f : 1.0f;
+        const bool recording = recState_.load(std::memory_order_acquire) == 1;
         for (int pos = 0; pos < numSamples; pos += cap) {
             const int m = std::min(cap, numSamples - pos);
             float* mono = mono_.data();
+            float* dry = dry_.data();
             for (int i = 0; i < m; ++i) {
                 float sum = 0.0f;
                 for (int c = 0; c < numIn; ++c)
                     sum += in[c][pos + i];
                 mono[i] = sum / static_cast<float>(numIn);
+                dry[i] = mono[i];
             }
             float* chans[1] = {mono};
-            chain_.process(chans, 1, m);
+            chain_.process(chans, 1, m); // a cadeia roda sempre (mantém o estado interno); a mistura abaixo decide o que sai
+
+            // rampa linear dentro do bloco: ligar/desligar efeitos e mudo sem estalo
+            const float dWet = (wetTarget - wetGain_) / static_cast<float>(m);
+            const float dMute = (muteTarget - muteGain_) / static_cast<float>(m);
+            const int recPos = recording ? recPos_.load(std::memory_order_relaxed) : 0;
+            const int recLen = recording ? recLen_.load(std::memory_order_relaxed) : 0;
+            int written = 0;
+            for (int i = 0; i < m; ++i) {
+                wetGain_ += dWet;
+                muteGain_ += dMute;
+                const float mix = dry[i] + (mono[i] - dry[i]) * wetGain_;
+                if (recording && recPos + i < recLen) {
+                    recOrig_[static_cast<size_t>(recPos + i)] = dry[i];
+                    recProc_[static_cast<size_t>(recPos + i)] = mix;
+                    written = i + 1;
+                }
+                mono[i] = mix * muteGain_;
+            }
+            wetGain_ = wetTarget;
+            muteGain_ = muteTarget;
+            if (recording && written > 0) {
+                const int newPos = recPos + written;
+                recPos_.store(newPos, std::memory_order_relaxed);
+                if (newPos >= recLen)
+                    recState_.store(2, std::memory_order_release);
+            }
             for (int c = 0; c < numOut; ++c)
                 if (out[c] != nullptr)
                     std::memcpy(out[c] + pos, mono, sizeof(float) * static_cast<size_t>(m));
@@ -297,4 +335,35 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
     outMeter_.push(out, numOut, numSamples);
     const auto t1 = juce::Time::getHighResolutionTicks();
     load_.record(juce::Time::highResolutionTicksToSeconds(t1 - t0), numSamples, sampleRate_.load());
+}
+
+// ---------------- gravação de teste (thread de mensagens) ----------------
+
+bool AudioEngine::startTestRecording(double seconds) {
+    if (!passAudio_.load(std::memory_order_acquire) || recOrig_.empty())
+        return false;
+    const double sr = sampleRate_.load();
+    const int len = std::min(static_cast<int>(recOrig_.size()) - 1,
+                             static_cast<int>(std::clamp(seconds, 0.5, kMaxTestSeconds) * sr));
+    recPos_.store(0, std::memory_order_relaxed);
+    recLen_.store(len, std::memory_order_relaxed);
+    recState_.store(1, std::memory_order_release);
+    return true;
+}
+
+double AudioEngine::testRecordingProgress() const noexcept {
+    const int len = recLen_.load(std::memory_order_relaxed);
+    return len > 0 ? std::min(1.0, static_cast<double>(recPos_.load(std::memory_order_relaxed)) / len) : 0.0;
+}
+
+bool AudioEngine::takeTestClip(TestClip& out) const {
+    if (recState_.load(std::memory_order_acquire) != 2)
+        return false;
+    const int n = recLen_.load(std::memory_order_relaxed);
+    out.sampleRate = sampleRate_.load();
+    out.original.setSize(1, n);
+    out.processed.setSize(1, n);
+    std::memcpy(out.original.getWritePointer(0), recOrig_.data(), sizeof(float) * static_cast<size_t>(n));
+    std::memcpy(out.processed.getWritePointer(0), recProc_.data(), sizeof(float) * static_cast<size_t>(n));
+    return true;
 }

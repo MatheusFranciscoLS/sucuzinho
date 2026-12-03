@@ -16,6 +16,8 @@ public:
     int contentHeight() const noexcept { return contentHeight_; }
     // Relê da cadeia o liga/desliga e os valores (depois de aplicar um preset).
     void syncFromChain();
+    // Reordena as seções conforme a ordem de processamento da cadeia.
+    void refreshOrder();
 
 private:
     struct Row {
@@ -25,9 +27,11 @@ private:
     struct Section {
         int id = 0;
         std::unique_ptr<juce::ToggleButton> toggle;
-        std::unique_ptr<juce::TextButton> reset;
+        std::unique_ptr<juce::TextButton> reset, up, down;
         std::vector<Row> rows;
     };
+
+    void move(int id, int direction);
 
     vc::EffectChain& chain_;
     std::vector<Section> sections_;

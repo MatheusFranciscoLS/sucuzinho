@@ -1,0 +1,162 @@
+#include "AppState.h"
+
+namespace {
+constexpr const char* kUserFolder = "Meus presets";
+constexpr const char* kWorkingId = "working-state";
+} // namespace
+
+juce::File AppState::dataDir() {
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("VoiceChanger");
+}
+
+AppState::AppState(AudioEngine& engine)
+    : engine_(engine), player_(engine), lib_(toPath(dataDir().getChildFile("Presets"))),
+      workingFile_(dataDir().getChildFile("current.json")) {
+    // Primeira execução: instala os presets de fábrica uma vez (se o usuário apagar algum, não recriamos sozinhos).
+    const auto marker = libraryDir().getChildFile(".fabrica-instalada");
+    if (!marker.existsAsFile()) {
+        if (lib_.installFactory(false))
+            marker.create();
+    } else {
+        lib_.scan();
+    }
+    // Backup automático da biblioteca inteira: no máximo um por dia, guardando os 10 últimos.
+    std::error_code ec;
+    std::filesystem::create_directories(toPath(backupsDir()), ec);
+    if (!vc::PresetLibrary::hasRecentBackup(toPath(backupsDir()), std::chrono::hours(24)))
+        lib_.createBackup(toPath(backupsDir()), 10);
+
+    restoreWorkingState();
+    startTimerHz(1);
+}
+
+AppState::~AppState() {
+    stopTimer();
+    saveWorkingState();
+}
+
+bool AppState::apply(const std::string& id) {
+    const auto* e = lib_.find(id);
+    if (!e)
+        return false;
+    vc::applyPreset(e->preset, engine_.chain());
+    currentId_ = id;
+    ++applied_;
+    saveWorkingState();
+    sendChangeMessage();
+    return true;
+}
+
+bool AppState::isModified() const {
+    const auto* e = current();
+    if (!e)
+        return false;
+    auto& scratch = const_cast<vc::EffectChain&>(scratch_);
+    vc::applyPreset(e->preset, scratch);
+    const auto want = vc::captureState(scratch);
+    const auto have = vc::captureState(engine_.chain());
+    if (want.effects.size() != have.effects.size())
+        return true;
+    for (std::size_t i = 0; i < want.effects.size(); ++i)
+        if (want.effects[i].effect != have.effects[i].effect || want.effects[i].enabled != have.effects[i].enabled ||
+            want.effects[i].params != have.effects[i].params)
+            return true;
+    return false;
+}
+
+vc::Status AppState::saveAsNew(const juce::String& name, const std::string& folder) {
+    vc::Preset p = vc::captureState(engine_.chain());
+    p.name = toUtf8(name.trim());
+    p.category = toUtf8(fromUtf8(folder.empty() ? std::string(kUserFolder) : folder.substr(folder.rfind('/') == std::string::npos ? 0 : folder.rfind('/') + 1)).substring(0, vc::kMaxCategoryChars));
+    if (const auto* base = current()) {
+        p.icon = base->preset.icon;
+        p.description = base->preset.description;
+    }
+    std::string newId;
+    const auto st = lib_.saveAsNew(std::move(p), folder.empty() ? kUserFolder : folder, &newId);
+    if (st) {
+        currentId_ = newId;
+        saveWorkingState();
+        changed();
+    }
+    return st;
+}
+
+vc::Status AppState::overwriteCurrent() {
+    const auto* e = current();
+    if (!e)
+        return vc::Status::fail("Nenhum preset escolhido.");
+    if (e->preset.factory)
+        return vc::Status::fail("Presets de fábrica não são sobrescritos. Use \"Salvar como novo\".");
+    vc::Preset p = vc::captureState(engine_.chain());
+    p.id = e->preset.id;
+    p.name = e->preset.name;
+    p.description = e->preset.description;
+    p.category = e->preset.category;
+    p.icon = e->preset.icon;
+    const auto st = lib_.overwrite(std::move(p));
+    if (st)
+        changed();
+    return st;
+}
+
+vc::Status AppState::restoreFactory() {
+    const auto st = lib_.installFactory(true);
+    if (st) {
+        if (const auto* e = current(); e && e->preset.factory)
+            vc::applyPreset(e->preset, engine_.chain()), ++applied_;
+        changed();
+    }
+    return st;
+}
+
+vc::Status AppState::backupNow() { return lib_.createBackup(toPath(backupsDir()), 10); }
+
+vc::Status AppState::setIcon(const std::string& id, const std::string& iconRef) {
+    const auto* e = lib_.find(id);
+    if (!e)
+        return vc::Status::fail("Preset não encontrado.");
+    vc::Preset p = e->preset;
+    p.icon = iconRef;
+    const auto st = lib_.overwrite(std::move(p));
+    if (st)
+        changed();
+    return st;
+}
+
+void AppState::changed() {
+    if (!currentId_.empty() && !lib_.find(currentId_))
+        currentId_.clear();
+    sendChangeMessage();
+}
+
+// ---- estado de trabalho (current.json): o que estava na tela volta quando o app abre
+void AppState::saveWorkingState() {
+    vc::Preset p = vc::captureState(engine_.chain());
+    p.id = kWorkingId;
+    p.name = "Estado atual";
+    p.category = "Sistema";
+    p.description = currentId_; // "baseado em": id do preset escolhido por último
+    const auto text = vc::serializePreset(p);
+    if (text == lastSavedState_)
+        return;
+    dataDir().createDirectory();
+    if (vc::writeFileAtomic(toPath(workingFile_), text))
+        lastSavedState_ = text;
+}
+
+void AppState::restoreWorkingState() {
+    const auto text = vc::readFile(toPath(workingFile_), vc::kMaxPresetBytes);
+    if (!text)
+        return;
+    const auto r = vc::parsePreset(*text);
+    if (!r || r.preset->id != kWorkingId)
+        return;
+    vc::applyPreset(*r.preset, engine_.chain());
+    ++applied_;
+    lastSavedState_ = *text;
+    if (!r.preset->description.empty() && lib_.find(r.preset->description))
+        currentId_ = r.preset->description;
+}
+
+void AppState::timerCallback() { saveWorkingState(); } // só grava se algo mudou

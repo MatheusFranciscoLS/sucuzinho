@@ -1,5 +1,6 @@
 #include "EffectsPanel.h"
 
+#include <algorithm>
 #include <cmath>
 
 EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
@@ -23,6 +24,15 @@ EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
                                                                           juce::dontSendNotification);
         };
         addAndMakeVisible(*s.reset);
+
+        s.up = std::make_unique<juce::TextButton>(txt("▲"));
+        s.up->setTooltip(txt("Processar antes (sobe na ordem dos efeitos)"));
+        s.up->onClick = [this, id] { move(id, -1); };
+        addAndMakeVisible(*s.up);
+        s.down = std::make_unique<juce::TextButton>(txt("▼"));
+        s.down->setTooltip(txt("Processar depois (desce na ordem dos efeitos)"));
+        s.down->onClick = [this, id] { move(id, +1); };
+        addAndMakeVisible(*s.down);
 
         for (int p = 0; p < fx.numParams(); ++p) {
             const auto& info = fx.paramInfo(p);
@@ -52,6 +62,7 @@ EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
         sections_.push_back(std::move(s));
     }
 
+    refreshOrder();
     int h = 0;
     for (auto& s : sections_)
         h += kHeadH + static_cast<int>(s.rows.size()) * kRowH + kSectionGap;
@@ -63,6 +74,9 @@ void EffectsPanel::resized() {
     for (auto& s : sections_) {
         auto head = r.removeFromTop(kHeadH);
         s.reset->setBounds(head.removeFromRight(70).reduced(0, 3));
+        head.removeFromRight(4);
+        s.down->setBounds(head.removeFromRight(30).reduced(0, 3));
+        s.up->setBounds(head.removeFromRight(30).reduced(0, 3));
         s.toggle->setBounds(head);
         for (auto& row : s.rows) {
             auto line = r.removeFromTop(kRowH);
@@ -75,9 +89,33 @@ void EffectsPanel::resized() {
 }
 
 void EffectsPanel::syncFromChain() {
+    refreshOrder();
     for (auto& s : sections_) {
         s.toggle->setToggleState(chain_.isEnabled(s.id), juce::dontSendNotification);
         for (std::size_t p = 0; p < s.rows.size(); ++p)
             s.rows[p].slider->setValue(chain_.effect(s.id).getParam(static_cast<int>(p)), juce::dontSendNotification);
     }
+}
+
+void EffectsPanel::move(int id, int direction) {
+    auto order = chain_.order();
+    const auto it = std::find(order.begin(), order.end(), id);
+    const auto other = it + direction;
+    if (it == order.end() || other < order.begin() || other >= order.end())
+        return;
+    std::iter_swap(it, other);
+    chain_.setOrder(order);
+    refreshOrder();
+}
+
+void EffectsPanel::refreshOrder() {
+    const auto order = chain_.order();
+    std::stable_sort(sections_.begin(), sections_.end(), [&](const Section& a, const Section& b) {
+        return std::find(order.begin(), order.end(), a.id) < std::find(order.begin(), order.end(), b.id);
+    });
+    for (std::size_t i = 0; i < sections_.size(); ++i) {
+        sections_[i].up->setEnabled(i > 0);
+        sections_[i].down->setEnabled(i + 1 < sections_.size());
+    }
+    resized();
 }

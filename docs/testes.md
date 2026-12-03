@@ -77,3 +77,16 @@ Build **Release**. `ctest --test-dir build -C Release`: **108/108 passaram** (41
   muda os efeitos e grava `current.json` com o id do preset; o estado volta ao reabrir; "Salvar como novo" abre o diálogo e grava o arquivo em `Meus presets`
   com a categoria certa. **Não verificado:** digitar o nome pela automação saiu truncado ("aaaaTe" em vez do texto completo), problema da ferramenta de teste de
   teclado, não confirmado como problema do app; a gravação do nome pelo diálogo precisa de um teste manual seu.
+
+## 03/12/2026 — Etapa 5 (interface)
+Build Release; `ctest`: 109/109 (a lógica de presets não mudou nesta etapa). A interface foi testada **no app real** por automação do Windows (UI Automation) e capturas da janela:
+- **Telas:** as 4 abas abrem e foram conferidas por captura (Painel, Biblioteca com 25 presets e pastas Fábrica/Efeitos/Vozes, Editor com sliders e ▲▼, Configurações).
+- **Chave geral, ponta a ponta** (microfone -> app -> CABLE Output, medido com `vc_probe level`, preset com Volume em -60 dB): efeitos ligados **-100,0 dBFS**;
+  efeitos desligados (voz original) **-25,2 dBFS** de pico; mudo **rms -100,0 dBFS** (pico -84,3 dBFS numa janela de 3 s, resíduo do cabo na troca); tudo de volta **-100,0 dBFS**.
+- **Teste de voz:** "Gravar teste" gravou 5 s e habilitou os botões; "Ouvir original" tocou (e "Parar" parou); "Ouvir com efeito" tocou até o fim ("Fim da reprodução").
+  **Não verificado:** a qualidade do que sai no fone (eu não ouço) e o conteúdo gravado.
+- **Biblioteca:** favoritar grava `"favorite": true` no arquivo; duplicar cria "Eco (cópia)"; aplicar muda o preset atual; apagar pede confirmação e move para `.lixeira`; desfavoritar volta ao original.
+- **Editor:** ▼ no primeiro efeito troca a ordem (echo > gate > ... virou gate > echo > ...) e a nova ordem fica salva em `current.json`.
+- **Iniciar com o Windows:** ligar grava a chave Run com o caminho do app; desligar apaga a chave (conferido no registro).
+- **Não verificado:** digitar nomes nos diálogos (a automação de teclado do teste digita errado), importar/exportar zip pela interface (a lógica de zip está nos 10 testes da etapa 4),
+  escolher imagem de ícone, mover pasta, tela em outros tamanhos/DPIs, e o app em outro PC.

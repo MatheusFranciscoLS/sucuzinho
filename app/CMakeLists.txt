@@ -8,7 +8,13 @@ target_sources(VoiceChangerApp PRIVATE
     src/MainComponent.cpp
     src/AudioEngine.cpp
     src/EffectsPanel.cpp
-    src/PresetBar.cpp)
+    src/AppState.cpp
+    src/TestPlayer.cpp
+    src/Ui.cpp
+    src/DashboardPage.cpp
+    src/LibraryPage.cpp
+    src/EditorPage.cpp
+    src/SettingsPage.cpp)
 
 target_compile_definitions(VoiceChangerApp PRIVATE
     JUCE_WEB_BROWSER=0

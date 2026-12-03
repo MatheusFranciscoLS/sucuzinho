@@ -90,6 +90,19 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
   (pastas, busca, favoritos, ícones, importar/exportar) é a etapa 5; a lógica já existe e está testada em `vc_core`.
 - **Trocar de preset em pleno áudio não estala:** os parâmetros são suavizados e o liga/desliga cruza um bloco (testado: degrau máximo < 0,05 num seno de 0,4).
 
+## 03/12/2026 — Etapa 5: interface
+- **4 telas** (abas): **Painel** (preset ativo com ◀ ▶ e favorito, chave geral, favoritos de um clique, medidores, estado do áudio),
+  **Biblioteca** (pastas, busca sem acento, só favoritos, categoria, ícones, mover/duplicar/renomear/apagar, importar/exportar zip),
+  **Editor** (efeitos do preset atual: liga/desliga, slider com campo numérico, padrão, ▲▼ para a ordem; salvar como novo, sobrescrever, desfazer; teste de voz),
+  **Configurações** (dispositivos, fone do teste, iniciar com o Windows, pastas, backup agora, restaurar fábrica).
+- **`AppState`** guarda a biblioteca, o preset atual, o salvamento automático e o backup diário; as telas só escutam `ChangeBroadcaster`. Um preset "em uso" é
+  marcado como **modificado** quando a cadeia difere dele (comparação com uma cadeia de rascunho).
+- **Chave geral do Painel**: "Microfone mudo" e "Efeitos ligados". A cadeia roda sempre; a mistura original/efeito e o mudo usam rampa de um bloco (sem estalo).
+- **Teste de voz** (Editor): grava até 10 s da voz original e da processada dentro do callback (buffers alocados antes, sem alocação no áudio) e toca no **fone**
+  por um segundo dispositivo (`TestPlayer`). Recusa o CABLE Input e a saída do motor, para o teste nunca ir para o Discord/OBS.
+- **Iniciar com o Windows**: chave `HKCU\...\Run` (sem administrador); desligar remove a chave. **Apagar** (preset ou pasta) sempre vai para `.lixeira` da biblioteca.
+- **Ícones internos** são emoji do Windows desenhados em quadrado colorido (30 opções); imagens importadas são PNG/JPEG recortadas em quadrado.
+
 ## Pendências de polimento (registradas, não esquecidas)
 1. **Latência total:** driver 40 ms + Tom e formant 120 ms + VB-Cable ~120 ms. Tentar blocos menores no signalsmith (configure) e ouvir a diferença;
    investigar o ajuste do VB-Cable; modo de baixa latência do WASAPI (falha com este par por taxas diferentes).
@@ -100,3 +113,7 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 6. **Presets de fábrica:** só foram checados por medição (nível, tom, filtros), não "de ouvido". Afinar valores depois de você ouvir cada um.
 7. **Biblioteca (etapa 5):** falta a tela com pastas, busca, ícones, importar/exportar zip e "salvar nome" com validação visual; a lógica já está pronta.
 8. **"Restaurar fábrica"** não pede confirmação ainda; "Salvar como novo" só aceita nome (sem escolher pasta/categoria).
+9. **Monitoração ao vivo** (ouvir a própria voz com efeito enquanto fala): não existe; só o teste gravado. Exige 2º dispositivo com buffer entre relógios + proteção contra microfonia.
+10. **Atalhos globais** (ligar/desligar de dentro de um jogo) e **bandeja do sistema**: não feitos.
+11. **Biblioteca:** sem arrastar e soltar (mover é por menu), sem pré-visualização do som e sem desfazer apagar (a lixeira é uma pasta; restaurar é à mão).
+12. **Visual:** tema escuro simples da própria JUCE; sem ícones nos botões; falta revisar contraste/tamanhos de fonte e a janela em telas pequenas.

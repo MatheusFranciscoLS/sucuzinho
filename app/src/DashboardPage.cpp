@@ -1,0 +1,214 @@
+#include "DashboardPage.h"
+
+namespace {
+juce::String ms(int samples, double sr) { return sr > 0 ? juce::String(samples * 1000.0 / sr, 1) + " ms" : "-"; }
+constexpr int kTileW = 150, kTileH = 56, kGap = 8;
+} // namespace
+
+DashboardPage::DashboardPage(AppState& state) : s_(state) {
+    presetName_.setFont(juce::FontOptions(22.0f, juce::Font::bold));
+    presetDesc_.setFont(juce::FontOptions(13.0f));
+    presetDesc_.setColour(juce::Label::textColourId, ui::kMuted);
+    presetDesc_.setJustificationType(juce::Justification::topLeft);
+    for (auto* l : {&status_, &latency_, &load_, &channels_})
+        l->setFont(juce::FontOptions(13.0f));
+    status_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
+    favTitle_.setText("Favoritos", juce::dontSendNotification);
+    favTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+    favEmpty_.setText(txt("Nenhum favorito ainda. Na Biblioteca, marque a estrela dos presets que você mais usa."),
+                      juce::dontSendNotification);
+    favEmpty_.setFont(juce::FontOptions(13.0f));
+    favEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
+
+    for (auto* c : std::initializer_list<juce::Component*>{&presetName_, &presetDesc_, &status_, &latency_, &load_,
+                                                           &channels_, &favTitle_, &favEmpty_, &prev_, &next_,
+                                                           &favorite_, &mute_, &effects_, &inMeter_, &outMeter_})
+        addAndMakeVisible(*c);
+    effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
+    mute_.onClick = [this] { s_.engine().setMuted(mute_.getToggleState()); };
+    effects_.onClick = [this] { s_.engine().setEffectsEnabled(effects_.getToggleState()); };
+    prev_.onClick = [this] { step(-1); };
+    next_.onClick = [this] { step(+1); };
+    favorite_.onClick = [this] {
+        if (const auto* e = s_.current()) {
+            s_.lib().setFavorite(e->preset.id, !e->preset.favorite);
+            s_.changed();
+        }
+    };
+
+    s_.addChangeListener(this);
+    refresh();
+    startTimerHz(30);
+}
+
+DashboardPage::~DashboardPage() {
+    stopTimer();
+    s_.removeChangeListener(this);
+}
+
+std::vector<std::string> DashboardPage::cycleIds() const {
+    std::vector<std::string> favs, all;
+    for (const auto& e : s_.lib().presets()) {
+        all.push_back(e.preset.id);
+        if (e.preset.favorite)
+            favs.push_back(e.preset.id);
+    }
+    return favs.empty() ? all : favs;
+}
+
+void DashboardPage::step(int direction) {
+    const auto ids = cycleIds();
+    if (ids.empty())
+        return;
+    const auto it = std::find(ids.begin(), ids.end(), s_.currentId());
+    int idx = it == ids.end() ? (direction > 0 ? 0 : static_cast<int>(ids.size()) - 1)
+                              : static_cast<int>(it - ids.begin()) + direction;
+    idx = (idx + static_cast<int>(ids.size())) % static_cast<int>(ids.size());
+    s_.apply(ids[static_cast<std::size_t>(idx)]);
+}
+
+void DashboardPage::refresh() {
+    const auto* e = s_.current();
+    presetName_.setText(e ? AppState::fromUtf8(e->preset.name) : txt("Nenhum preset escolhido"),
+                        juce::dontSendNotification);
+    juce::String desc = e ? AppState::fromUtf8(e->preset.description) : txt("Escolha um preset abaixo ou na Biblioteca.");
+    if (e && s_.isModified())
+        desc = txt("(modificado no Editor, ainda não salvo)  ") + desc;
+    presetDesc_.setText(desc, juce::dontSendNotification);
+    favorite_.setButtonText(e && e->preset.favorite ? txt("★ Favorito") : txt("☆ Favorito"));
+    favorite_.setEnabled(e != nullptr);
+
+    tiles_.clear();
+    for (const auto& p : s_.lib().presets())
+        if (p.preset.favorite)
+            tiles_.push_back({p.preset.id, {}});
+    favEmpty_.setVisible(tiles_.empty());
+    resized();
+    repaint();
+}
+
+void DashboardPage::timerCallback() {
+    if (!isShowing())
+        return;
+    inMeter_.update(s_.engine().inputMeter().read());
+    outMeter_.update(s_.engine().outputMeter().read());
+    if (++ticks_ % 8 != 0)
+        return;
+
+    const auto st = s_.engine().status();
+    if (st.running) {
+        status_.setText("Ligado: " + s_.engine().choice().input + "  ->  " + s_.engine().choice().output,
+                        juce::dontSendNotification);
+        status_.setColour(juce::Label::textColourId, ui::kGood);
+    } else {
+        status_.setText(st.message.isNotEmpty() ? st.message : "Parado", juce::dontSendNotification);
+        status_.setColour(juce::Label::textColourId, ui::kWarn);
+    }
+    const auto lm = s_.engine().loadMeter().read();
+    load_.setText("Processamento: pior bloco " + juce::String(lm.maxProcessMs, 3) + txt(" ms, carga média ") +
+                      juce::String(lm.avgLoad * 100.0, 1) + "% (pior " + juce::String(lm.maxLoad * 100.0, 1) + "%)",
+                  juce::dontSendNotification);
+    if (st.sampleRate > 0) {
+        latency_.setText(txt("Latência: entrada ") + ms(st.inputLatency, st.sampleRate) + txt(" + saída ") +
+                             ms(st.outputLatency, st.sampleRate) + " + efeitos " + ms(st.effectsLatency, st.sampleRate) +
+                             " = " + ms(st.inputLatency + st.outputLatency + st.effectsLatency, st.sampleRate) +
+                             txt(" (o VB-Cable soma mais)"),
+                         juce::dontSendNotification);
+        channels_.setText(txt("Canais ") + juce::String(st.numInputChannels) + " -> " +
+                              juce::String(st.numOutputChannels) + "   |   falhas de buffer: " +
+                              (st.xruns >= 0 ? juce::String(st.xruns) : "-"),
+                          juce::dontSendNotification);
+    } else {
+        latency_.setText({}, juce::dontSendNotification);
+        channels_.setText({}, juce::dontSendNotification);
+    }
+    if (ticks_ % 16 == 0 && s_.current()) { // "modificado" pode mudar com os sliders do Editor
+        const auto* e = s_.current();
+        juce::String desc = AppState::fromUtf8(e->preset.description);
+        if (s_.isModified())
+            desc = txt("(modificado no Editor, ainda não salvo)  ") + desc;
+        presetDesc_.setText(desc, juce::dontSendNotification);
+    }
+}
+
+void DashboardPage::mouseUp(const juce::MouseEvent& ev) {
+    for (const auto& t : tiles_)
+        if (t.bounds.contains(ev.getPosition())) {
+            s_.apply(t.id);
+            return;
+        }
+}
+
+void DashboardPage::paint(juce::Graphics& g) {
+    g.fillAll(ui::kBg);
+    for (const auto& c : {presetCard_, switchCard_, favCard_, signalCard_})
+        ui::drawCard(g, c.toFloat());
+    if (const auto* e = s_.current())
+        ui::drawIcon(g, juce::Rectangle<float>(static_cast<float>(presetCard_.getX() + 14),
+                                               static_cast<float>(presetCard_.getY() + 14), 64.0f, 64.0f),
+                     e->preset.icon, s_.lib());
+    for (const auto& t : tiles_) {
+        const auto* e = s_.lib().find(t.id);
+        if (!e || t.bounds.isEmpty())
+            continue;
+        const bool active = t.id == s_.currentId();
+        g.setColour(active ? ui::kAccent.withAlpha(0.35f) : juce::Colour(0xff262c32));
+        g.fillRoundedRectangle(t.bounds.toFloat(), 8.0f);
+        if (active) {
+            g.setColour(ui::kAccent);
+            g.drawRoundedRectangle(t.bounds.toFloat().reduced(0.5f), 8.0f, 1.5f);
+        }
+        auto b = t.bounds.reduced(8);
+        ui::drawIcon(g, b.removeFromLeft(40).toFloat(), e->preset.icon, s_.lib());
+        b.removeFromLeft(8);
+        g.setColour(juce::Colours::white);
+        g.setFont(juce::FontOptions(13.0f));
+        g.drawFittedText(AppState::fromUtf8(e->preset.name), b, juce::Justification::centredLeft, 2);
+    }
+}
+
+void DashboardPage::resized() {
+    auto r = getLocalBounds().reduced(14);
+    presetCard_ = r.removeFromTop(96);
+    auto p = presetCard_.reduced(14);
+    p.removeFromLeft(78);
+    auto btns = p.removeFromRight(150);
+    favorite_.setBounds(btns.removeFromTop(30));
+    btns.removeFromTop(6);
+    auto nav = btns.removeFromTop(30);
+    prev_.setBounds(nav.removeFromLeft(72));
+    next_.setBounds(nav.removeFromRight(72));
+    presetName_.setBounds(p.removeFromTop(32));
+    presetDesc_.setBounds(p);
+    r.removeFromTop(12);
+
+    switchCard_ = r.removeFromTop(78);
+    auto s = switchCard_.reduced(14, 10);
+    mute_.setBounds(s.removeFromTop(28));
+    effects_.setBounds(s.removeFromTop(28));
+    r.removeFromTop(12);
+
+    signalCard_ = r.removeFromBottom(176);
+    r.removeFromBottom(12);
+    auto sg = signalCard_.reduced(14, 10);
+    status_.setBounds(sg.removeFromTop(40));
+    inMeter_.setBounds(sg.removeFromTop(22));
+    sg.removeFromTop(4);
+    outMeter_.setBounds(sg.removeFromTop(22));
+    sg.removeFromTop(6);
+    load_.setBounds(sg.removeFromTop(20));
+    latency_.setBounds(sg.removeFromTop(20));
+    channels_.setBounds(sg.removeFromTop(20));
+
+    favCard_ = r;
+    auto f = favCard_.reduced(14, 10);
+    favTitle_.setBounds(f.removeFromTop(26));
+    favEmpty_.setBounds(f.removeFromTop(40));
+    const int perRow = std::max(1, (f.getWidth() + kGap) / (kTileW + kGap));
+    for (std::size_t i = 0; i < tiles_.size(); ++i) {
+        const int col = static_cast<int>(i) % perRow, row = static_cast<int>(i) / perRow;
+        tiles_[i].bounds = {f.getX() + col * (kTileW + kGap), f.getY() + row * (kTileH + kGap), kTileW, kTileH};
+        if (tiles_[i].bounds.getBottom() > favCard_.getBottom() - 6)
+            tiles_[i].bounds = {};
+    }
+}

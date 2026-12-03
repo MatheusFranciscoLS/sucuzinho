@@ -64,6 +64,25 @@ public:
     vc::LoadMeter& loadMeter() noexcept { return load_; }
     vc::EffectChain& chain() noexcept { return chain_; }
 
+    // ---- chave geral (Painel): mudo e "efeitos ligados/desligados", ambos com rampa curta (sem estalo)
+    void setMuted(bool m) noexcept { muted_.store(m, std::memory_order_relaxed); }
+    bool muted() const noexcept { return muted_.load(std::memory_order_relaxed); }
+    void setEffectsEnabled(bool on) noexcept { effectsOn_.store(on, std::memory_order_relaxed); }
+    bool effectsEnabled() const noexcept { return effectsOn_.load(std::memory_order_relaxed); }
+
+    // ---- gravação de teste (Editor): guarda até 10 s da voz original e da processada
+    struct TestClip {
+        juce::AudioBuffer<float> original, processed; // mono
+        double sampleRate = 0.0;
+    };
+    static constexpr double kMaxTestSeconds = 10.0;
+    bool startTestRecording(double seconds); // false se o áudio não está passando
+    bool testRecording() const noexcept { return recState_.load(std::memory_order_acquire) == 1; }
+    double testRecordingProgress() const noexcept; // 0..1
+    bool takeTestClip(TestClip& out) const;        // false se não há gravação pronta
+
+    juce::PropertiesFile& settings() { return *settings_; }
+
     std::function<void()> onStateChanged; // sempre na thread de mensagens
 
 private:
@@ -99,6 +118,12 @@ private:
     std::atomic<bool> deviceError_{false};
     vc::EffectChain chain_;
     std::vector<float> mono_; // microfone em mono, processado pela cadeia
+    std::vector<float> dry_;  // cópia do microfone em mono antes dos efeitos
+    std::atomic<bool> muted_{false}, effectsOn_{true};
+    float wetGain_ = 1.0f, muteGain_ = 1.0f; // só a thread de áudio mexe
+    std::vector<float> recOrig_, recProc_;   // alocados em audioDeviceAboutToStart
+    std::atomic<int> recState_{0};           // 0 parado, 1 gravando, 2 pronto
+    std::atomic<int> recPos_{0}, recLen_{0}; // posição atual e alvo, em amostras
     vc::LevelMeter inMeter_, outMeter_;
     vc::LoadMeter load_;
 
