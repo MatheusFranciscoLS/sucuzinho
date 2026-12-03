@@ -8,7 +8,27 @@ const std::vector<Preset>& factoryPresets();
 // A lista só cresce no fim: os 25 primeiros são da versão 1 do app. Quem já tem a biblioteca recebe só os novos.
 inline constexpr std::size_t kFactoryV1Count = 25;
 // Presets de fábrica cujos valores foram revisados depois de publicados (o app reescreve só estes em bibliotecas antigas).
-// Revisão 3: "Demônio" estava ininteligível (distorção, reverb e formant demais).
-inline constexpr const char* kFactoryRevision3[] = {"factory.jogo.demonio"};
+// Revisão 3: "Demônio" estava ininteligível. Revisão 4: ajuste por reconhecimento de fala (Whisper) dos presets com muito
+// eco/reverb/flanger ou timbre extremo (docs/testes.md). O marcador de versão da biblioteca é "4".
+inline constexpr const char* kFactoryRevised[] = {
+    "factory.jogo.demonio",
+    "factory.ambiente.catedral",
+    "factory.efeito.espacial",
+    "factory.efeito.terror",
+    "factory.jogo.fantasma",
+    "factory.ambiente.caverna",
+    "factory.ambiente.estadio",
+    "factory.efeito.reverberacao",
+    "factory.cinema.trailer-epico",
+    "factory.efeito.subaquatica",
+    "factory.cinema.sussurro",
+    "factory.efeito.metalica",
+    "factory.jogo.mago-antigo",
+    "factory.efeito.eco",
+    "factory.cinema.vilao-sombrio",
+    "factory.ambiente.corredor",
+    "factory.voz.alienigena",
+    "factory.voz.gigante",
+    "factory.voz.monstro"};
 inline constexpr const char* kFactoryFolder = "Fábrica";
 } // namespace vc

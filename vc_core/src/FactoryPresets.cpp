@@ -61,19 +61,19 @@ const std::vector<Preset>& factoryPresets() {
                           {"equalizer", {{"highcut", 6000}}},
                           {"echo", {{"time", 25}, {"feedback", 0.35f}, {"mix", 0.3f}, {"tone", 6000}}}}));
         v.push_back(make("voz.alienigena", "Alienígena", V, "alien", "Voz ondulante de outro mundo.",
-                         {{"pitch", {{"pitch", 5}, {"formant", -5}}},
-                          {"flanger", {{"rate", 0.4f}, {"depth", 0.8f}, {"feedback", 0.5f}, {"mix", 0.5f}}},
-                          {"reverb", {{"size", 0.6f}, {"damping", 0.5f}, {"mix", 0.25f}}}}));
+                         {{"pitch", {{"pitch", 3}, {"formant", -3}}},
+                          {"flanger", {{"rate", 0.4f}, {"depth", 0.8f}, {"feedback", 0.3f}, {"mix", 0.3f}}},
+                          {"reverb", {{"size", 0.6f}, {"damping", 0.5f}, {"mix", 0.15f}}}}));
         v.push_back(make("voz.monstro", "Monstro", V, "monster", "Voz rouca, grave e ameaçadora.",
-                         {{"pitch", {{"pitch", -8}, {"formant", -6}}},
-                          {"distortion", {{"drive", 14}, {"tone", 3000}, {"level", -6}, {"type", 0}}},
+                         {{"pitch", {{"pitch", -6}, {"formant", -4}}},
+                          {"distortion", {{"drive", 8}, {"tone", 5000}, {"level", -6}, {"type", 0}}},
                           {"equalizer", {{"low", 6}, {"highcut", 6000}}},
                           {"reverb", {{"size", 0.5f}, {"damping", 0.5f}, {"mix", 0.2f}}}}));
         v.push_back(make("voz.gigante", "Gigante", V, "giant", "Voz enorme, lenta e com eco de caverna.",
-                         {{"pitch", {{"pitch", -10}, {"formant", -7}}},
+                         {{"pitch", {{"pitch", -6}, {"formant", -4.2f}}},
                           {"equalizer", {{"low", 6}}},
-                          {"echo", {{"time", 120}, {"feedback", 0.3f}, {"mix", 0.25f}, {"tone", 4000}}},
-                          {"reverb", {{"size", 0.8f}, {"damping", 0.6f}, {"mix", 0.3f}}}}));
+                          {"echo", {{"time", 120}, {"feedback", 0.15f}, {"mix", 0.125f}, {"tone", 4000}}},
+                          {"reverb", {{"size", 0.8f}, {"damping", 0.6f}, {"mix", 0.15f}}}}));
         v.push_back(make("voz.desenho", "Personagem de desenho", V, "cartoon", "Voz animada e brilhante, de desenho.",
                          {{"pitch", {{"pitch", 5}, {"formant", 2}}},
                           {"equalizer", {{"high", 3}}},
@@ -106,24 +106,24 @@ const std::vector<Preset>& factoryPresets() {
                          {{"equalizer", {{"mid", 4}, {"lowcut", 300}, {"highcut", 3400}}},
                           {"compressor", {{"threshold", -24}, {"ratio", 4}, {"makeup", 4}}}}));
         v.push_back(make("efeito.eco", "Eco", E, "echo", "Ecos que se repetem e vão sumindo.",
-                         {{"echo", {{"time", 380}, {"feedback", 0.5f}, {"mix", 0.45f}, {"tone", 5000}}}}));
+                         {{"echo", {{"time", 380}, {"feedback", 0.325f}, {"mix", 0.293f}, {"tone", 5000}}}}));
         v.push_back(make("efeito.reverberacao", "Reverberação", E, "reverb", "Ambiente grande, como uma igreja ou ginásio.",
-                         {{"reverb", {{"size", 0.85f}, {"damping", 0.4f}, {"mix", 0.45f}}}}));
+                         {{"reverb", {{"size", 0.85f}, {"damping", 0.4f}, {"mix", 0.225f}}}}));
         v.push_back(make("efeito.distorcao", "Distorção", E, "distortion", "Distorção de guitarra na voz.",
                          {{"distortion", {{"drive", 25}, {"tone", 5000}, {"level", -9}, {"type", 0}}}}));
         v.push_back(make("efeito.subaquatica", "Subaquática", E, "water", "Voz abafada e ondulante, como debaixo d'água.",
                          {{"equalizer", {{"low", 4}, {"highcut", 2000}}},
-                          {"chorus", {{"rate", 0.5f}, {"depth", 6}, {"mix", 0.6f}}},
-                          {"flanger", {{"rate", 0.15f}, {"depth", 0.8f}, {"feedback", 0.6f}, {"mix", 0.4f}}},
-                          {"reverb", {{"size", 0.5f}, {"damping", 0.8f}, {"mix", 0.3f}}}}));
+                          {"chorus", {{"rate", 0.5f}, {"depth", 6}, {"mix", 0.3f}}},
+                          {"flanger", {{"rate", 0.15f}, {"depth", 0.8f}, {"feedback", 0.3f}, {"mix", 0.2f}}},
+                          {"reverb", {{"size", 0.5f}, {"damping", 0.8f}, {"mix", 0.15f}}}}));
         v.push_back(make("efeito.espacial", "Espacial", E, "space", "Voz flutuando no espaço, com ecos longos.",
-                         {{"flanger", {{"rate", 0.1f}, {"depth", 0.6f}, {"feedback", 0.3f}, {"mix", 0.3f}}},
-                          {"echo", {{"time", 500}, {"feedback", 0.55f}, {"mix", 0.35f}, {"tone", 4000}}},
-                          {"reverb", {{"size", 0.95f}, {"damping", 0.3f}, {"mix", 0.5f}}}}));
+                         {{"flanger", {{"rate", 0.1f}, {"depth", 0.6f}, {"feedback", 0.12f}, {"mix", 0.12f}}},
+                          {"echo", {{"time", 500}, {"feedback", 0.22f}, {"mix", 0.14f}, {"tone", 4000}}},
+                          {"reverb", {{"size", 0.95f}, {"damping", 0.3f}, {"mix", 0.2f}}}}));
         v.push_back(make("efeito.metalica", "Metálica", E, "metal", "Timbre de lata, brilhante e cortante.",
-                         {{"modulation", {{"type", 0}, {"freq", 400}, {"depth", 0.6f}}},
+                         {{"modulation", {{"type", 0}, {"freq", 400}, {"depth", 0.39f}}},
                           {"equalizer", {{"high", 4}}},
-                          {"flanger", {{"rate", 0.3f}, {"depth", 0.6f}, {"feedback", 0.7f}, {"mix", 0.5f}}}}));
+                          {"flanger", {{"rate", 0.3f}, {"depth", 0.6f}, {"feedback", 0.455f}, {"mix", 0.325f}}}}));
         v.push_back(make("efeito.criatura", "Criatura", E, "creature", "Rosnado grave e trêmulo de criatura.",
                          {{"pitch", {{"pitch", -5}, {"formant", -3}}},
                           {"distortion", {{"drive", 10}, {"tone", 3500}, {"level", -6}, {"type", 0}}},
@@ -137,9 +137,9 @@ const std::vector<Preset>& factoryPresets() {
                           {"compressor", {{"threshold", -24}, {"ratio", 4}, {"makeup", 4}}}}));
         v.push_back(make("efeito.terror", "Terror", E, "ghost", "Voz sombria com eco e sala vazia.",
                          {{"pitch", {{"pitch", -4}, {"formant", -3}}},
-                          {"chorus", {{"rate", 0.3f}, {"depth", 5}, {"mix", 0.4f}}},
-                          {"echo", {{"time", 260}, {"feedback", 0.5f}, {"mix", 0.35f}, {"tone", 4000}}},
-                          {"reverb", {{"size", 0.9f}, {"damping", 0.5f}, {"mix", 0.45f}}}}));
+                          {"chorus", {{"rate", 0.3f}, {"depth", 5}, {"mix", 0.16f}}},
+                          {"echo", {{"time", 260}, {"feedback", 0.2f}, {"mix", 0.14f}, {"tone", 4000}}},
+                          {"reverb", {{"size", 0.9f}, {"damping", 0.5f}, {"mix", 0.18f}}}}));
 
         // ------------------------------------------------------------ vozes (extras)
         v.push_back(make("voz.idoso", "Idoso", V, "narrator", "Voz de senhor de idade: trêmula, um pouco abafada.",
@@ -198,14 +198,14 @@ const std::vector<Preset>& factoryPresets() {
                          {{"pitch", {{"pitch", -5}, {"formant", -4}}},
                           {"equalizer", {{"low", 7}, {"high", 1}, {"lowcut", 50}}},
                           {"compressor", {{"threshold", -24}, {"ratio", 4}, {"attack", 10}, {"release", 150}, {"makeup", 5}}},
-                          {"echo", {{"time", 180}, {"feedback", 0.25f}, {"mix", 0.2f}, {"tone", 5000}}},
-                          {"reverb", {{"size", 0.8f}, {"damping", 0.5f}, {"mix", 0.35f}}}}));
+                          {"echo", {{"time", 180}, {"feedback", 0.163f}, {"mix", 0.13f}, {"tone", 5000}}},
+                          {"reverb", {{"size", 0.8f}, {"damping", 0.5f}, {"mix", 0.227f}}}}));
         v.push_back(make("cinema.vilao-sombrio", "Vilão sombrio", C, "skull", "Voz baixa, rouca e ameaçadora, com eco de salão.",
                          {{"pitch", {{"pitch", -7}, {"formant", -5}}},
                           {"distortion", {{"drive", 6}, {"tone", 3500}, {"level", -3}, {"type", 0}}},
                           {"equalizer", {{"low", 5}}},
-                          {"echo", {{"time", 240}, {"feedback", 0.3f}, {"mix", 0.15f}, {"tone", 4500}}},
-                          {"reverb", {{"size", 0.6f}, {"damping", 0.6f}, {"mix", 0.25f}}}}));
+                          {"echo", {{"time", 240}, {"feedback", 0.195f}, {"mix", 0.098f}, {"tone", 4500}}},
+                          {"reverb", {{"size", 0.6f}, {"damping", 0.6f}, {"mix", 0.163f}}}}));
         v.push_back(make("cinema.heroi", "Herói", C, "star", "Voz firme e confiante, com um pouco de brilho.",
                          {{"pitch", {{"pitch", -2}, {"formant", -1}}},
                           {"equalizer", {{"low", 3}, {"mid", 2}, {"high", 2}}},
@@ -222,8 +222,8 @@ const std::vector<Preset>& factoryPresets() {
                          {{"pitch", {{"pitch", -2}, {"formant", 0}}},
                           {"equalizer", {{"high", 4}, {"lowcut", 200}}},
                           {"compressor", {{"threshold", -34}, {"ratio", 5}, {"attack", 5}, {"release", 100}, {"makeup", 12}}},
-                          {"echo", {{"time", 320}, {"feedback", 0.4f}, {"mix", 0.25f}, {"tone", 4000}}},
-                          {"reverb", {{"size", 0.7f}, {"damping", 0.6f}, {"mix", 0.35f}}}}));
+                          {"echo", {{"time", 320}, {"feedback", 0.2f}, {"mix", 0.125f}, {"tone", 4000}}},
+                          {"reverb", {{"size", 0.7f}, {"damping", 0.6f}, {"mix", 0.175f}}}}));
         v.push_back(make("cinema.documentario", "Documentário", C, "narrator", "Narração calma e grave, estilo natureza/história.",
                          {{"pitch", {{"pitch", -1}, {"formant", -1}}},
                           {"equalizer", {{"low", 3}, {"mid", 1}, {"lowcut", 70}}},
@@ -270,14 +270,14 @@ const std::vector<Preset>& factoryPresets() {
         v.push_back(make("jogo.mago-antigo", "Mago antigo", G, "music", "Voz sábia e antiga, com eco de torre.",
                          {{"pitch", {{"pitch", -2}, {"formant", -1}}},
                           {"equalizer", {{"high", 2}, {"lowcut", 100}}},
-                          {"echo", {{"time", 280}, {"feedback", 0.35f}, {"mix", 0.25f}, {"tone", 5000}}},
-                          {"reverb", {{"size", 0.8f}, {"damping", 0.4f}, {"mix", 0.35f}}}}));
+                          {"echo", {{"time", 280}, {"feedback", 0.227f}, {"mix", 0.163f}, {"tone", 5000}}},
+                          {"reverb", {{"size", 0.8f}, {"damping", 0.4f}, {"mix", 0.227f}}}}));
         v.push_back(make("jogo.fantasma", "Fantasma", G, "ghost", "Voz etérea e ondulante, de outro plano.",
                          {{"pitch", {{"pitch", -3}, {"formant", 0}}},
                           {"equalizer", {{"lowcut", 250}}},
-                          {"flanger", {{"rate", 0.2f}, {"depth", 0.7f}, {"feedback", 0.5f}, {"mix", 0.5f}}},
-                          {"echo", {{"time", 400}, {"feedback", 0.5f}, {"mix", 0.35f}, {"tone", 4000}}},
-                          {"reverb", {{"size", 0.9f}, {"damping", 0.3f}, {"mix", 0.5f}}}}));
+                          {"flanger", {{"rate", 0.2f}, {"depth", 0.7f}, {"feedback", 0.15f}, {"mix", 0.15f}}},
+                          {"echo", {{"time", 400}, {"feedback", 0.15f}, {"mix", 0.105f}, {"tone", 4000}}},
+                          {"reverb", {{"size", 0.9f}, {"damping", 0.3f}, {"mix", 0.15f}}}}));
 
         // ------------------------------------------------------------ diversão
         const char* D = "Diversão";
@@ -309,19 +309,19 @@ const std::vector<Preset>& factoryPresets() {
                           {"echo", {{"time", 28}, {"feedback", 0.5f}, {"mix", 0.3f}, {"tone", 8000}}},
                           {"reverb", {{"size", 0.25f}, {"damping", 0.2f}, {"mix", 0.35f}}}}));
         v.push_back(make("ambiente.catedral", "Catedral", A, "reverb", "Nave enorme: cauda longa e solene.",
-                         {{"echo", {{"time", 160}, {"feedback", 0.3f}, {"mix", 0.15f}, {"tone", 5000}}},
-                          {"reverb", {{"size", 0.98f}, {"damping", 0.3f}, {"mix", 0.55f}}}}));
+                         {{"echo", {{"time", 160}, {"feedback", 0.12f}, {"mix", 0.06f}, {"tone", 5000}}},
+                          {"reverb", {{"size", 0.98f}, {"damping", 0.3f}, {"mix", 0.22f}}}}));
         v.push_back(make("ambiente.caverna", "Caverna", A, "echo", "Ecos longos e abafados de caverna.",
                          {{"equalizer", {{"highcut", 6000}}},
-                          {"echo", {{"time", 420}, {"feedback", 0.55f}, {"mix", 0.4f}, {"tone", 3500}}},
-                          {"reverb", {{"size", 0.9f}, {"damping", 0.5f}, {"mix", 0.4f}}}}));
+                          {"echo", {{"time", 420}, {"feedback", 0.275f}, {"mix", 0.2f}, {"tone", 3500}}},
+                          {"reverb", {{"size", 0.9f}, {"damping", 0.5f}, {"mix", 0.2f}}}}));
         v.push_back(make("ambiente.estadio", "Estádio", A, "megaphone", "Voz de alto-falante em arena aberta.",
                          {{"equalizer", {{"mid", 2}, {"lowcut", 150}}},
-                          {"echo", {{"time", 520}, {"feedback", 0.3f}, {"mix", 0.3f}, {"tone", 3500}}},
-                          {"reverb", {{"size", 0.95f}, {"damping", 0.35f}, {"mix", 0.3f}}}}));
+                          {"echo", {{"time", 520}, {"feedback", 0.195f}, {"mix", 0.195f}, {"tone", 3500}}},
+                          {"reverb", {{"size", 0.95f}, {"damping", 0.35f}, {"mix", 0.195f}}}}));
         v.push_back(make("ambiente.corredor", "Corredor", A, "echo", "Repetições rápidas, como num corredor de concreto.",
-                         {{"echo", {{"time", 60}, {"feedback", 0.6f}, {"mix", 0.35f}, {"tone", 4000}}},
-                          {"reverb", {{"size", 0.4f}, {"damping", 0.5f}, {"mix", 0.2f}}}}));
+                         {{"echo", {{"time", 60}, {"feedback", 0.48f}, {"mix", 0.28f}, {"tone", 4000}}},
+                          {"reverb", {{"size", 0.4f}, {"damping", 0.5f}, {"mix", 0.16f}}}}));
         v.push_back(make("ambiente.quarto", "Quarto pequeno", A, "reverb", "Sala pequena e aconchegante.",
                          {{"equalizer", {{"low", 1}}},
                           {"reverb", {{"size", 0.15f}, {"damping", 0.7f}, {"mix", 0.25f}}}}));
@@ -363,23 +363,23 @@ const std::vector<Preset>& factoryPresets() {
             {"factory.voz.feminina", -0.5f},
             {"factory.voz.infantil", 0.5f},
             {"factory.voz.robotica", 4.5f},
-            {"factory.voz.alienigena", 12.0f},
-            {"factory.voz.monstro", -9.0f},
-            {"factory.voz.gigante", -2.5f},
+            {"factory.voz.alienigena", 7.33f},
+            {"factory.voz.monstro", -5.17f},
+            {"factory.voz.gigante", -4.04f},
             {"factory.voz.desenho", 5.5f},
             {"factory.voz.sintetica", 7.0f},
             {"factory.voz.distorcida", -6.5f},
             {"factory.efeito.radio-comunicador", -1.0f},
             {"factory.efeito.megafone", -2.5f},
             {"factory.efeito.telefone", 1.0f},
-            {"factory.efeito.reverberacao", 2.5f},
+            {"factory.efeito.reverberacao", 1.59f},
             {"factory.efeito.distorcao", -9.0f},
-            {"factory.efeito.subaquatica", 10.0f},
-            {"factory.efeito.espacial", 3.0f},
-            {"factory.efeito.metalica", 7.5f},
+            {"factory.efeito.subaquatica", 4.23f},
+            {"factory.efeito.espacial", 2.20f},
+            {"factory.efeito.metalica", 6.74f},
             {"factory.efeito.criatura", 1.0f},
             {"factory.efeito.transmissao-antiga", 1.0f},
-            {"factory.efeito.terror", 3.5f},
+            {"factory.efeito.terror", 2.86f},
             {"factory.voz.idoso", 4.0f},
             {"factory.voz.idosa", 2.5f},
             {"factory.voz.adolescente", -0.5f},
@@ -390,11 +390,11 @@ const std::vector<Preset>& factoryPresets() {
             {"factory.stream.asmr", -0.5f},
             {"factory.stream.reuniao-limpa", -1.0f},
             {"factory.stream.comercial", -1.5f},
-            {"factory.cinema.trailer-epico", 3.0f},
-            {"factory.cinema.vilao-sombrio", -3.0f},
+            {"factory.cinema.trailer-epico", 0.81f},
+            {"factory.cinema.vilao-sombrio", -4.04f},
             {"factory.cinema.heroi", -1.0f},
             {"factory.cinema.computador-de-bordo", 6.0f},
-            {"factory.cinema.sussurro", 4.0f},
+            {"factory.cinema.sussurro", 2.71f},
             {"factory.cinema.documentario", -1.0f},
             {"factory.jogo.orc", -8.5f},
             {"factory.jogo.anao", -3.0f},
@@ -404,7 +404,7 @@ const std::vector<Preset>& factoryPresets() {
             {"factory.jogo.soldado-no-radio", -2.0f},
             {"factory.jogo.demonio", -2.2f},
             {"factory.jogo.mago-antigo", 1.5f},
-            {"factory.jogo.fantasma", 2.0f},
+            {"factory.jogo.fantasma", 6.18f},
             {"factory.diversao.esquilo", 4.5f},
             {"factory.diversao.voz-de-lata", 4.0f},
             {"factory.diversao.helio", 2.5f},
@@ -412,8 +412,8 @@ const std::vector<Preset>& factoryPresets() {
             {"factory.diversao.coro", 8.0f},
             {"factory.diversao.robo-fofo", 5.0f},
             {"factory.ambiente.banheiro", 2.5f},
-            {"factory.ambiente.catedral", 0.5f},
-            {"factory.ambiente.caverna", 2.0f},
+            {"factory.ambiente.catedral", 1.16f},
+            {"factory.ambiente.caverna", 1.53f},
             {"factory.ambiente.estadio", 1.0f},
             {"factory.ambiente.corredor", 1.5f},
             {"factory.ambiente.quarto", 1.5f},

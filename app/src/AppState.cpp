@@ -15,18 +15,20 @@ AppState::AppState(AudioEngine& engine)
     : engine_(engine), player_(engine), lib_(toPath(dataDir().getChildFile("Presets"))),
       workingFile_(dataDir().getChildFile("current.json")) {
     // Primeira execução: instala os presets de fábrica uma vez (se o usuário apagar algum, não recriamos sozinhos).
-    // O marcador guarda a revisão do conjunto de fábrica: vazio = 1 (25 presets), "2" = 68 presets,
-    // "3" = 68 presets com "Demônio" refeito (só os revisados são reescritos; o resto do usuário fica como está).
+    // O marcador guarda a revisão do conjunto de fábrica: vazio = 1 (25 presets), "2" = 68 presets, "3" = Demônio refeito,
+    // "4" = ajuste de inteligibilidade de 19 presets. Só os presets revisados são reescritos (favorito mantido); o resto
+    // da biblioteca do usuário fica como está.
     const auto marker = libraryDir().getChildFile(".fabrica-instalada");
-    const std::vector<std::string> revised(std::begin(vc::kFactoryRevision3), std::end(vc::kFactoryRevision3));
+    const std::vector<std::string> revised(std::begin(vc::kFactoryRevised), std::end(vc::kFactoryRevised));
     if (!marker.existsAsFile()) {
         if (lib_.installFactory(false))
-            marker.replaceWithText("3");
-    } else if (marker.loadFileAsString().trim() != "3") {
-        const bool fromV1 = marker.loadFileAsString().trim() != "2";
+            marker.replaceWithText("4");
+    } else if (marker.loadFileAsString().trim() != "4") {
+        const auto old = marker.loadFileAsString().trim();
+        const bool fromV1 = old != "2" && old != "3";
         // Biblioteca antiga: instala só os presets novos (não recria os que o usuário apagou de propósito).
         if ((!fromV1 || lib_.installFactory(false, vc::kFactoryV1Count)) && lib_.refreshFactory(revised))
-            marker.replaceWithText("3");
+            marker.replaceWithText("4");
     } else {
         lib_.scan();
     }

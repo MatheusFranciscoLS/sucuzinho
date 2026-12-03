@@ -171,3 +171,8 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - Age **antes** da cadeia de efeitos. A gravação de teste do Editor continua usando o microfone cru como "original".
 - Atalho Ctrl+Shift+F7 (ligar/desligar); intensidade 0-100 % no Painel.
 - Pendência 20: em CPU, o RNNoise usa o caminho genérico em C (sem AVX2). Mede ~4 % de um núcleo; não otimizado.
+
+## Rodada 6 (03/12/2026): inteligibilidade de todos os presets
+- O dono pediu testar de verdade os demais presets. Em vez de adivinhar, medi com reconhecimento de fala offline (faster-whisper `base`, gratuito) sobre uma fala pt-BR sintética: ver `docs/testes.md` e `tools/medicao/`. Regra adotada para presets de fábrica: **nota limpa >= ~92** e, com ruído de 8 dB, não cair a ~0 sem motivo; dentro disso, manter o máximo de efeito.
+- 19 presets revisados (revisão "4" do marcador de fábrica): eco/reverb/flanger/coro reduzidos e pitch/formant menos extremos em Alienígena, Gigante e Monstro; Demônio já refeito na revisão 3.
+- Pendência 21: avaliar com **mais vozes** (só há uma voz pt-BR sintética instalada) e, sobretudo, com **ouvido humano**; o número do Whisper é só uma régua.
