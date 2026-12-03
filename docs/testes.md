@@ -150,3 +150,8 @@ Build Release; `vc_tests`: **119/119** passam. Novos testes: 4 do limitador (tet
 - CPU: **~3,9-4,1 %** de um núcleo (≈ 40 ms de processamento por segundo de áudio), sem otimização SIMD.
 - **No app real** (microfone do headset, quarto quieto, voz original): nível no `CABLE Output` **-65,6 dBFS (rms) desligado → -100 dBFS ligado** (ruído de ambiente eliminado); latência do painel **121,5 → 151,5 ms** (+30 ms); carga do processamento média 5,3 % (pior bloco 8,5 %, 1,7 ms). Clique no botão e **Ctrl+Shift+F7** ligam e desligam (conferido pelo estado do botão).
 - **Não verificado:** como a **minha voz** soa com o filtro (não falei durante o teste e não consigo ouvir); ruído de outras vozes/música; 44,1 kHz dentro do app (testado só em unidade); outros PCs.
+
+## 03/12/2026 — Instalador final desta rodada (Opus + Demônio novo + RNNoise)
+- `VoiceChanger-Setup-0.1.0.exe` = **6,8 MB** (commit da redução de ruído). Instalação silenciosa: código 0; exe idêntico ao do build (hash); **o app instalado abriu e ficou rodando**; desinstalação: código 0, pasta removida, presets preservados (70 arquivos).
+- Na biblioteca do dono, o app atualizou sozinho: marcador `3` e **Demônio** com os valores novos (pitch -6, formant -3, drive 7).
+- **Não verificado:** o assistente com janelas, instalar em outro PC.
