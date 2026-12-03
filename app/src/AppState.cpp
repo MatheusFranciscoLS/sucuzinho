@@ -15,15 +15,18 @@ AppState::AppState(AudioEngine& engine)
     : engine_(engine), player_(engine), lib_(toPath(dataDir().getChildFile("Presets"))),
       workingFile_(dataDir().getChildFile("current.json")) {
     // Primeira execução: instala os presets de fábrica uma vez (se o usuário apagar algum, não recriamos sozinhos).
-    // O marcador guarda a versão do conjunto de fábrica ("2" = 68 presets); vazio = versão 1 (25 presets).
+    // O marcador guarda a revisão do conjunto de fábrica: vazio = 1 (25 presets), "2" = 68 presets,
+    // "3" = 68 presets com "Demônio" refeito (só os revisados são reescritos; o resto do usuário fica como está).
     const auto marker = libraryDir().getChildFile(".fabrica-instalada");
+    const std::vector<std::string> revised(std::begin(vc::kFactoryRevision3), std::end(vc::kFactoryRevision3));
     if (!marker.existsAsFile()) {
         if (lib_.installFactory(false))
-            marker.replaceWithText("2");
-    } else if (marker.loadFileAsString().trim() != "2") {
+            marker.replaceWithText("3");
+    } else if (marker.loadFileAsString().trim() != "3") {
+        const bool fromV1 = marker.loadFileAsString().trim() != "2";
         // Biblioteca antiga: instala só os presets novos (não recria os que o usuário apagou de propósito).
-        if (lib_.installFactory(false, vc::kFactoryV1Count))
-            marker.replaceWithText("2");
+        if ((!fromV1 || lib_.installFactory(false, vc::kFactoryV1Count)) && lib_.refreshFactory(revised))
+            marker.replaceWithText("3");
     } else {
         lib_.scan();
     }

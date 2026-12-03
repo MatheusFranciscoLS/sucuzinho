@@ -79,6 +79,9 @@ public:
     // Pasta "Fábrica/<categoria>". `firstIndex` pula os primeiros da lista (usado ao atualizar: só instala os novos,
     // sem recriar os que o usuário apagou de propósito).
     Status installFactory(bool overwriteExisting, std::size_t firstIndex = 0);
+    // Reescreve com os valores atuais de fábrica só os presets de fábrica listados que já existem na biblioteca
+    // (mantém favorito e pasta; não recria os que o usuário apagou).
+    Status refreshFactory(const std::vector<std::string>& ids);
     Status createBackup(const std::filesystem::path& backupDir, int keep); // zip da biblioteca inteira
     static bool hasRecentBackup(const std::filesystem::path& backupDir, std::chrono::hours within);
 

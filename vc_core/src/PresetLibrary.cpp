@@ -452,6 +452,22 @@ Status PresetLibrary::installFactory(bool overwriteExisting, std::size_t firstIn
     return scan();
 }
 
+Status PresetLibrary::refreshFactory(const std::vector<std::string>& ids) {
+    if (auto st = scan(); !st)
+        return st;
+    for (const auto& p : factoryPresets()) {
+        if (std::find(ids.begin(), ids.end(), p.id) == ids.end())
+            continue;
+        if (const auto* e = find(p.id)) {
+            Preset updated = p;
+            updated.favorite = e->preset.favorite;
+            if (auto st = rewrite(*e, std::move(updated), true); !st)
+                return st;
+        }
+    }
+    return scan();
+}
+
 Status PresetLibrary::createBackup(const fs::path& backupDir, int keep) {
     std::string error;
     const auto bytes = buildZip("", error);

@@ -133,3 +133,11 @@ Build Release; `vc_tests`: **119/119** passam. Novos testes: 4 do limitador (tet
 - `VoiceChanger-Setup-0.1.0.exe` = **5,6 MB** (gerado do commit 1de6374). Instalação silenciosa em pasta temporária: código 0; copiou o `VoiceChanger.exe` (idêntico, byte a byte pelo hash, ao do build), `LICENSE`, `THIRD-PARTY-NOTICES.txt` (agora com o Opus), `codigo-fonte.zip`, manual e desinstalador.
 - Desinstalação silenciosa: código 0, pasta removida; **presets (69 arquivos) e sons do Soundboard continuaram** em `%APPDATA%\VoiceChanger`.
 - **Não verificado nesta rodada:** abrir o app *instalado* (havia outra cópia do app aberta, que impede uma segunda instância; o app instalado abriu normalmente na rodada anterior e o arquivo é idêntico ao do build), o assistente com janelas, instalar em outro PC.
+
+## 03/12/2026 — Preset "Demônio" refeito (estava ininteligível)
+- Relato do dono: não dava para entender nada. Causa provável (conferida na cadeia): pitch -9 st + formant -6 + distorção forte (drive 18, tom 3,5 kHz) + coro 50 % + reverb 30 % empurravam o som para o grave e borravam as consoantes.
+- Fontes consultadas (tutoriais de voz demoníaca/monstro: Audacity, Premiere, Krotos, VoxBooster, Instructables): pitch entre -4 e -8 st, **distorção leve depois do pitch**, formant moderado para não virar "fita lenta", camadas/dobra discreta, reverb moderado; nenhum diz como manter a fala clara, então a regra aplicada foi "recuar nos efeitos até as consoantes aparecerem".
+- Novo: pitch -6 / formant -3, distorção drive 7 (tom 5,5 kHz), EQ grave +4 / médio +2 / agudo +6, coro 30 %, reverb 15 %. Nível ajustado por medição (+0,19 → -0,01 dB).
+- **Medição objetiva** (ferramenta `vc_tests "[.inteligibilidade]"`, com uma fala real; compara o envelope de 5 faixas de frequência do original com o resultado; é só um indicador, **não** substitui ouvir): nota **0,861 → 0,950** (Masculina grave: 0,928; Monstro: 0,925; Orc: 0,942); energia das faixas de 2-4 kHz e 4-7 kHz (consoantes) vs original: -5,5/-11,1 dB → -3,4/-5,0 dB.
+- Bibliotecas já instaladas recebem a nova versão sozinhas (marcador de fábrica "3": só o Demônio é reescrito; favorito mantido). Teste novo: `refreshFactory` (122/122 testes passam).
+- **Não verificado:** como soa de verdade (não consigo ouvir); o dono precisa escutar e dizer se ainda está ruim.

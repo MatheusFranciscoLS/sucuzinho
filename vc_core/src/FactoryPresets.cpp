@@ -261,12 +261,12 @@ const std::vector<Preset>& factoryPresets() {
                           {"equalizer", {{"mid", 5}, {"lowcut", 350}, {"highcut", 3000}}},
                           {"distortion", {{"drive", 10}, {"tone", 3500}, {"level", -6}, {"type", 1}}},
                           {"compressor", {{"threshold", -24}, {"ratio", 10}, {"attack", 3}, {"release", 60}, {"makeup", 7}}}}));
-        v.push_back(make("jogo.demonio", "Demônio", G, "fire", "Voz infernal, dobrada e retumbante.",
-                         {{"pitch", {{"pitch", -9}, {"formant", -6}}},
-                          {"distortion", {{"drive", 18}, {"tone", 3500}, {"level", -7}, {"type", 0}}},
-                          {"equalizer", {{"low", 4}, {"high", 2}}},
-                          {"chorus", {{"rate", 0.6f}, {"depth", 4}, {"mix", 0.5f}}},
-                          {"reverb", {{"size", 0.7f}, {"damping", 0.4f}, {"mix", 0.3f}}}}));
+        v.push_back(make("jogo.demonio", "Demônio", G, "fire", "Voz infernal grave e rouca, ainda inteligível: dobrada de leve, com brilho para as consoantes.",
+                         {{"pitch", {{"pitch", -6}, {"formant", -3}}},
+                          {"distortion", {{"drive", 7}, {"tone", 5500}, {"level", -4}, {"type", 0}}},
+                          {"equalizer", {{"low", 4}, {"mid", 2}, {"high", 6}}},
+                          {"chorus", {{"rate", 0.5f}, {"depth", 3}, {"mix", 0.3f}}},
+                          {"reverb", {{"size", 0.4f}, {"damping", 0.5f}, {"mix", 0.15f}}}}));
         v.push_back(make("jogo.mago-antigo", "Mago antigo", G, "music", "Voz sábia e antiga, com eco de torre.",
                          {{"pitch", {{"pitch", -2}, {"formant", -1}}},
                           {"equalizer", {{"high", 2}, {"lowcut", 100}}},
@@ -402,7 +402,7 @@ const std::vector<Preset>& factoryPresets() {
             {"factory.jogo.goblin", 1.0f},
             {"factory.jogo.robo-de-guerra", 2.0f},
             {"factory.jogo.soldado-no-radio", -2.0f},
-            {"factory.jogo.demonio", -2.0f},
+            {"factory.jogo.demonio", -2.2f},
             {"factory.jogo.mago-antigo", 1.5f},
             {"factory.jogo.fantasma", 2.0f},
             {"factory.diversao.esquilo", 4.5f},

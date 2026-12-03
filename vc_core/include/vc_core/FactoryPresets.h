@@ -7,5 +7,8 @@ namespace vc {
 const std::vector<Preset>& factoryPresets();
 // A lista só cresce no fim: os 25 primeiros são da versão 1 do app. Quem já tem a biblioteca recebe só os novos.
 inline constexpr std::size_t kFactoryV1Count = 25;
+// Presets de fábrica cujos valores foram revisados depois de publicados (o app reescreve só estes em bibliotecas antigas).
+// Revisão 3: "Demônio" estava ininteligível (distorção, reverb e formant demais).
+inline constexpr const char* kFactoryRevision3[] = {"factory.jogo.demonio"};
 inline constexpr const char* kFactoryFolder = "Fábrica";
 } // namespace vc

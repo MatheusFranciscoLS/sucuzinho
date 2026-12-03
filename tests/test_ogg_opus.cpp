@@ -129,3 +129,91 @@ TEST_CASE("OggOpus: arquivo real informado em VC_OPUS_FILE", "[.arquivo]") {
                 audio.mono.size() / audio.sampleRate, audio.mono.empty() ? 0.0 : rms(audio.mono.data(), static_cast<int>(audio.mono.size())));
     REQUIRE(ok);
 }
+
+// ---- Medicao manual de inteligibilidade (nao roda por padrao) ----
+// VC_OPUS_FILE=fala.ogg [VC_PRESETS=id1,id2] vc_tests "[.inteligibilidade]"
+// Nota 0..1 parecida com STOI simplificado: correlacao entre os envelopes de 5 faixas de frequencia (200 Hz-7 kHz) da fala
+// original e do resultado do preset (alinhados pelo atraso). Perto de 1 = o ritmo/silabas de cada faixa se preservam.
+// NAO substitui ouvir: so compara presets entre si com a mesma fala.
+#include <vc_core/FactoryPresets.h>
+#include <vc_core/PresetApply.h>
+#include <vc_dsp/EffectChain.h>
+#include <sstream>
+
+namespace {
+struct Bq {
+    double b0, b1, b2, a1, a2, z1 = 0, z2 = 0;
+    Bq(double f, double q) {
+        const double w = 2 * std::numbers::pi * f / 48000.0, al = std::sin(w) / (2 * q), a0 = 1 + al;
+        b0 = al / a0; b1 = 0; b2 = -al / a0; a1 = -2 * std::cos(w) / a0; a2 = (1 - al) / a0;
+    }
+    double run(double x) { const double y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; }
+};
+std::vector<std::vector<double>> bandEnvelopes(const std::vector<float>& x) {
+    const double lo[] = {200, 500, 1000, 2000, 4000}, hi[] = {500, 1000, 2000, 4000, 7000};
+    std::vector<std::vector<double>> out;
+    for (int b = 0; b < 5; ++b) {
+        const double fc = std::sqrt(lo[b] * hi[b]), q = fc / (hi[b] - lo[b]);
+        Bq f1(fc, q), f2(fc, q);
+        std::vector<double> env;
+        double lp = 0;
+        const double k = 1.0 - std::exp(-2 * std::numbers::pi * 30.0 / 48000.0);
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            lp += k * (std::abs(f2.run(f1.run(x[i]))) - lp);
+            if (i % 48 == 0) env.push_back(lp);
+        }
+        out.push_back(std::move(env));
+    }
+    return out;
+}
+double corr(const std::vector<double>& a, const std::vector<double>& b, int lag, std::size_t from, std::size_t to) {
+    double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0; int n = 0;
+    for (std::size_t i = from; i < to; ++i) {
+        const long j = static_cast<long>(i) + lag;
+        if (j < 0 || j >= static_cast<long>(b.size())) continue;
+        const double x = a[i], y = b[static_cast<std::size_t>(j)];
+        sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y; ++n;
+    }
+    const double cov = sab - sa * sb / n, va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+    return cov / std::sqrt(va * vb + 1e-30);
+}
+}
+
+TEST_CASE("Inteligibilidade: nota por preset com a fala de VC_OPUS_FILE", "[.inteligibilidade]") {
+    const char* path = std::getenv("VC_OPUS_FILE");
+    REQUIRE(path != nullptr);
+    std::FILE* f = std::fopen(path, "rb");
+    REQUIRE(f != nullptr);
+    std::vector<std::uint8_t> bytes; std::uint8_t tmp[4096];
+    for (std::size_t n; (n = std::fread(tmp, 1, sizeof tmp, f)) > 0;) bytes.insert(bytes.end(), tmp, tmp + n);
+    std::fclose(f);
+    vc::DecodedAudio speech; std::string error;
+    REQUIRE(vc::decodeOggOpus(bytes.data(), bytes.size(), 30.0, speech, error));
+    auto in = speech.mono;
+    in.resize(in.size() + 48000, 0.0f); // cauda de silencio para pegar o atraso/eco
+    const auto envIn = bandEnvelopes(in);
+    std::string want = std::getenv("VC_PRESETS") ? std::getenv("VC_PRESETS") : "";
+    for (const auto& p : vc::factoryPresets()) {
+        if (!want.empty() && want.find(p.id) == std::string::npos) continue;
+        vc::EffectChain chain; chain.prepare({tu::kSr, 480, 1}); vc::applyPreset(p, chain);
+        auto x = in;
+        for (std::size_t pos = 0; pos < x.size(); pos += 480) {
+            const int n = static_cast<int>(std::min<std::size_t>(480, x.size() - pos));
+            float* ch[1] = {x.data() + pos}; chain.process(ch, 1, n);
+        }
+        const auto envOut = bandEnvelopes(x);
+        double best = -2; int bestLag = 0;
+        for (int lag = 0; lag <= 150; ++lag) { // em ms (1 ponto = 1 ms)
+            double s = 0; for (int b = 0; b < 5; ++b) s += corr(envIn[static_cast<std::size_t>(b)], envOut[static_cast<std::size_t>(b)], lag, 100, 2400);
+            if (s / 5 > best) { best = s / 5; bestLag = lag; }
+        }
+        std::printf("INTEL %-34s nota %.3f (atraso %d ms)  %s | faixas dB vs original:", p.id.c_str(), best, bestLag, p.name.c_str());
+        for (int b = 0; b < 5; ++b) {
+            double ei = 0, eo = 0;
+            for (double v : envIn[static_cast<std::size_t>(b)]) ei += v * v;
+            for (double v : envOut[static_cast<std::size_t>(b)]) eo += v * v;
+            std::printf(" %+.1f", 10 * std::log10((eo + 1e-12) / (ei + 1e-12)));
+        }
+        std::printf("\n");
+    }
+}
