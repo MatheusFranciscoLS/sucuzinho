@@ -90,12 +90,12 @@ TEST_CASE("Preset: cadeia de migracao roda passo a passo (v1 -> v2 -> v3 simulad
 TEST_CASE("Preset: valor fora da faixa e limitado com aviso") {
     auto p = sample();
     p.effects[0].params[0].second = 40.0f; // pitch max 12
-    p.effects[1].params[0].second = 5.0f;  // echo time min 20
+    p.effects[1].params[0].second = 0.2f;  // echo time min 1
     const auto r = parsePreset(serializePreset(p));
     REQUIRE(r);
     REQUIRE(r.warnings.size() == 2);
     REQUIRE(r.preset->effects[0].params[0].second == 12.0f);
-    REQUIRE(r.preset->effects[1].params[0].second == 20.0f);
+    REQUIRE(r.preset->effects[1].params[0].second == 1.0f);
 }
 
 TEST_CASE("Preset: efeito ou parametro desconhecido, duplicado, texto no lugar de numero") {

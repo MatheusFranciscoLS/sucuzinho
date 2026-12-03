@@ -8,7 +8,7 @@ namespace vc {
 
 namespace {
 constexpr ParamInfo kEchoParams[] = {
-    {"time", "Tempo", "ms", 20.0f, 1500.0f, 350.0f},
+    {"time", "Tempo", "ms", 1.0f, 1500.0f, 350.0f},
     {"feedback", "Repetições", "", 0.0f, 0.95f, 0.35f},
     {"mix", "Mistura", "", 0.0f, 1.0f, 0.35f},
     {"tone", "Tom dos ecos", "Hz", 1000.0f, 20000.0f, 6000.0f},

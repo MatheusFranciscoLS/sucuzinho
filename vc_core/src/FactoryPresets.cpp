@@ -353,6 +353,47 @@ const std::vector<Preset>& factoryPresets() {
                           {"equalizer", {{"mid", 5}, {"lowcut", 350}, {"highcut", 3200}}},
                           {"echo", {{"time", 22}, {"feedback", 0.3f}, {"mix", 0.2f}, {"tone", 4000}}}}));
 
+        // ------------------------------------------------------------ clássicos (medidos no Clownfish 2.15, 03/12/2026)
+        // Cada um reproduz o resultado sonoro medido de uma voz/efeito do Clownfish com a mesma frase de teste (docs/testes.md):
+        // os de tom e o robô batem com 0-1 dB de diferença de espectro; os de eco batem em tempo e nível dos ecos;
+        // "aprox." = só o tom/timbre médio (o original também exagera a entonação, que o app ainda não faz).
+        const char* K = "Clássicos";
+        v.push_back(make("classico.tom-menos-3", "Tom −3 (masculino)", K, "male", "Voz 3 semitons mais grave, timbre acompanha o tom.",
+                         {{"pitch", {{"pitch", -3}, {"formant", -3}}}}));
+        v.push_back(make("classico.tom-mais-4", "Tom +4 (feminino)", K, "female", "Voz 4 semitons mais aguda, timbre acompanha o tom.",
+                         {{"pitch", {{"pitch", 4}, {"formant", 4}}}}));
+        v.push_back(make("classico.tom-mais-8", "Tom +8 (hélio)", K, "child", "Voz 8 semitons mais aguda.",
+                         {{"pitch", {{"pitch", 8}, {"formant", 8}}}}));
+        v.push_back(make("classico.tom-mais-12", "Tom +12 (bebê)", K, "child", "Voz uma oitava acima.",
+                         {{"pitch", {{"pitch", 12}, {"formant", 12}}}}));
+        v.push_back(make("classico.robo-25", "Robô (anel 25 Hz)", K, "robot", "Modulação em anel de 25 Hz: voz de robô.",
+                         {{"modulation", {{"type", 0}, {"freq", 25}, {"depth", 1}}}}));
+        v.push_back(make("classico.salao", "Eco de salão", K, "echo", "Uma repetição curta, 62 ms depois, na metade do volume.",
+                         {{"echo", {{"time", 62.5f}, {"feedback", 0}, {"mix", 0.5f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.caverna", "Eco de caverna", K, "echo", "Uma repetição 250 ms depois, bem mais baixa.",
+                         {{"echo", {{"time", 250}, {"feedback", 0}, {"mix", 0.25f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.fantasma", "Eco de fantasma", K, "ghost", "Uma repetição 500 ms depois, na metade do volume.",
+                         {{"echo", {{"time", 500}, {"feedback", 0}, {"mix", 0.5f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.eco-longo", "Eco longo", K, "echo", "Repete a cada 250 ms e some devagar.",
+                         {{"echo", {{"time", 250}, {"feedback", 0.7f}, {"mix", 0.5f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.eco-forte", "Eco forte", K, "megaphone", "Repetições a cada 250 ms quase tão altas quanto a voz, com brilho.",
+                         {{"echo", {{"time", 250}, {"feedback", 0.7f}, {"mix", 1.0f}, {"tone", 20000}}},
+                          {"equalizer", {{"low", -6}, {"high", 12}}}}));
+        v.push_back(make("classico.voz-dobrada", "Voz dobrada (coro curto)", K, "music", "Cópia quase colada (2,5 ms): timbre mais cheio.",
+                         {{"echo", {{"time", 2.5f}, {"feedback", 0}, {"mix", 0.3f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.clone", "Clone", K, "music", "Cópia da voz 125 ms depois, no mesmo volume.",
+                         {{"echo", {{"time", 125}, {"feedback", 0}, {"mix", 1.0f}, {"tone", 20000}}}}));
+        v.push_back(make("classico.radio-velho", "Rádio velho", K, "radio", "Voz estourada, de rádio antigo.",
+                         {{"distortion", {{"drive", 10}, {"tone", 12000}, {"level", -6}, {"type", 1}}}}));
+        v.push_back(make("classico.mutacao", "Mutação (aprox.)", K, "wave", "Tom +4,6 semitons (aproximação: sem a oscilação de entonação).",
+                         {{"pitch", {{"pitch", 4.6f}, {"formant", 4.6f}}}}));
+        v.push_back(make("classico.mutacao-rapida", "Mutação rápida (aprox.)", K, "wave", "Tom +4,9 semitons (aproximação).",
+                         {{"pitch", {{"pitch", 4.9f}, {"formant", 4.9f}}}}));
+        v.push_back(make("classico.mutacao-lenta", "Mutação lenta (aprox.)", K, "wave", "Tom +10,4 semitons (aproximação).",
+                         {{"pitch", {{"pitch", 10.4f}, {"formant", 10.4f}}}}));
+        v.push_back(make("classico.atari", "Atari (aprox.)", K, "synth", "Tom +3,4 semitons (aproximação: sem a oscilação de entonação).",
+                         {{"pitch", {{"pitch", 3.4f}, {"formant", 3.4f}}}}));
+
         // Nivelamento: ganho final (efeito Volume no fim da cadeia) que deixa cada preset com o mesmo volume médio (RMS)
         // da voz de entrada, medido com duas vogais sintéticas (125 e 210 Hz). Gerado por `vc_tests "[.medicao]"`
         // (veja docs/decisoes.md); é uma aproximação, não substitui ouvir.
@@ -421,7 +462,16 @@ const std::vector<Preset>& factoryPresets() {
             {"factory.retro.gramofone", 4.5f},
             {"factory.retro.tv-antiga", 2.0f},
             {"factory.retro.walkie-talkie", -4.0f},
-            {"factory.retro.interfone", 0.5f}};
+            {"factory.retro.interfone", 0.5f},
+            {"factory.classico.robo-25", 3.01f},
+            {"factory.classico.salao", -1.65f},
+            {"factory.classico.caverna", 0.47f},
+            {"factory.classico.fantasma", -1.11f},
+            {"factory.classico.eco-longo", -1.24f},
+            {"factory.classico.eco-forte", -3.11f},
+            {"factory.classico.voz-dobrada", 0.72f},
+            {"factory.classico.clone", -1.55f},
+            {"factory.classico.radio-velho", -4.00f}};
         for (auto& p : v)
             for (const auto& t : kTrimDb)
                 if (p.id == t.first) {

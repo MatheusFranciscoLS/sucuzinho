@@ -1,4 +1,5 @@
 #include "dsp_test_utils.h"
+#include <catch2/catch_approx.hpp>
 
 #include <vc_core/FactoryPresets.h>
 #include <vc_core/PresetApply.h>
@@ -53,9 +54,9 @@ double estimateF0(const float* x, int n) {
 }
 } // namespace
 
-TEST_CASE("Fabrica: 68 presets em 8 categorias com ids unicos e validos") {
+TEST_CASE("Fabrica: 85 presets em 9 categorias com ids unicos e validos") {
     const auto& list = vc::factoryPresets();
-    REQUIRE(list.size() == 68);
+    REQUIRE(list.size() == 85);
     std::set<std::string> ids, names;
     std::map<std::string, int> perCategory;
     for (const auto& p : list) {
@@ -73,7 +74,7 @@ TEST_CASE("Fabrica: 68 presets em 8 categorias com ids unicos e validos") {
         REQUIRE(vc::parsePreset(vc::serializePreset(p)));
     }
     const std::map<std::string, int> expected = {{"Vozes", 17},     {"Efeitos", 12}, {"Streaming", 6}, {"Cinema", 6},
-                                                 {"Jogos", 9},     {"Diversão", 6}, {"Ambientes", 7}, {"Retrô", 5}};
+                                                 {"Jogos", 9},     {"Diversão", 6}, {"Ambientes", 7}, {"Retrô", 5},    {"Clássicos", 17}};
     REQUIRE(perCategory == expected);
 }
 
@@ -186,4 +187,68 @@ TEST_CASE("Fabrica: todos os presets ficam com o volume medio da entrada (+-0,6 
         INFO(p.name << " ganho medio " << sumDb / 2.0 << " dB");
         REQUIRE(std::abs(sumDb / 2.0) <= 0.6);
     }
+}
+
+TEST_CASE("Fabrica: classicos de eco repetem no tempo e no nivel medidos no Clownfish") {
+    struct Case {
+        const char* id;
+        double ms;       // atraso do primeiro eco
+        double ratio;    // altura do primeiro eco / som direto
+        double ratio2;   // segundo eco / primeiro (0 = nao tem)
+    };
+    const Case cases[] = {{"factory.classico.salao", 62.5, 0.5, 0},       {"factory.classico.caverna", 250, 0.25, 0},
+                          {"factory.classico.fantasma", 500, 0.5, 0},     {"factory.classico.eco-longo", 250, 0.5, 0.7}};
+    for (const auto& c : cases) {
+        INFO(c.id);
+        const vc::Preset* preset = nullptr;
+        for (const auto& p : vc::factoryPresets())
+            if (p.id == c.id)
+                preset = &p;
+        REQUIRE(preset != nullptr);
+        vc::EffectChain chain;
+        chain.prepare({kSr, 480, 1});
+        vc::applyPreset(*preset, chain);
+        std::vector<float> x(static_cast<size_t>(kSr * 2), 0.0f);
+        x[24000] = 0.5f;
+        process(chain, x);
+        const auto at = [&](double ms) { // maior valor absoluto perto de ms depois do impulso
+            const int center = 24000 + static_cast<int>(ms * kSr / 1000.0);
+            float m = 0;
+            for (int i = center - 8; i <= center + 8; ++i)
+                m = std::max(m, std::abs(x[static_cast<size_t>(i)]));
+            return static_cast<double>(m);
+        };
+        const double direct = at(0), first = at(c.ms);
+        REQUIRE(first / direct == Catch::Approx(c.ratio).epsilon(0.05));
+        if (c.ratio2 > 0)
+            REQUIRE(at(2 * c.ms) / first == Catch::Approx(c.ratio2).epsilon(0.05));
+    }
+}
+
+TEST_CASE("Fabrica: robo classico tem bandas laterais a 25 Hz do tom (anel)") {
+    const vc::Preset* preset = nullptr;
+    for (const auto& p : vc::factoryPresets())
+        if (p.id == "factory.classico.robo-25")
+            preset = &p;
+    REQUIRE(preset != nullptr);
+    vc::EffectChain chain;
+    chain.prepare({kSr, 480, 1});
+    vc::applyPreset(*preset, chain);
+    std::vector<float> x(static_cast<size_t>(kSr * 2));
+    for (size_t i = 0; i < x.size(); ++i)
+        x[i] = 0.1f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 440.0 * static_cast<double>(i) / kSr));
+    process(chain, x);
+    // potencia nas frequencias 415, 440 e 465 Hz no ultimo segundo (DFT direta)
+    const auto power = [&](double f) {
+        double re = 0, im = 0;
+        for (size_t i = static_cast<size_t>(kSr); i < x.size(); ++i) {
+            const double ph = 2.0 * 3.14159265358979 * f * static_cast<double>(i) / kSr;
+            re += x[i] * std::cos(ph);
+            im += x[i] * std::sin(ph);
+        }
+        return std::sqrt(re * re + im * im);
+    };
+    REQUIRE(power(415) > 20.0 * power(440));
+    REQUIRE(power(465) > 20.0 * power(440));
+    REQUIRE(power(415) == Catch::Approx(power(465)).epsilon(0.1));
 }
