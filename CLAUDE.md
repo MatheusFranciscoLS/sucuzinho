@@ -44,8 +44,9 @@ Thread de áudio sem alocação, sem lock e sem I/O; parâmetros trocados de for
   bloqueiam APOs, o motor de áudio fica instável ao reiniciar, anti-cheats podem acusar e um erro nosso derruba o
   som do PC inteiro.
 - **Medir o som do Clownfish é permitido** (decidido em 03/12/2026, a pedido do dono): tocar uma frase de teste por ele, gravar a
-  saída e medir tom, timbre, eco etc. para copiar o *resultado sonoro* dos presets. **Continua fora**: desmontar/descompilar
-  o programa, copiar código, nomes ou visual (a licença dele não deixa; ser grátis não muda isso). Os mecanismos do Windows são documentados.
+  saída e medir tom, timbre, eco etc. para copiar o *resultado sonoro* dos presets. A página oficial do Clownfish publica a
+  licença **MIT** (conferido em 03/12/2026), então a licença não é obstáculo; mesmo assim **não copiamos código, nomes ou
+  visual** para o VoiceChanger (que é AGPL) e não precisamos desmontar nada: medir a saída basta. Os mecanismos do Windows são documentados.
 - Por isso o DSP fica numa **biblioteca própria (`vc_dsp`) sem dependência de UI nem de dispositivo**: o mesmo
   código serve ao app de hoje e a um APO no futuro.
 
