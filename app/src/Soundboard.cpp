@@ -35,6 +35,13 @@ vc::Status Soundboard::decode(int slot, const juce::File& file) {
     std::unique_ptr<juce::AudioFormatReader> reader(fm.createReaderFor(file));
     if (!reader || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
         return vc::Status::fail("Não consegui abrir esse arquivo de áudio (use WAV, MP3, FLAC, OGG ou AIFF).");
+    // Cabeçalho de arquivo pode mentir: confere a taxa e o tamanho em amostras ANTES de converter para int e alocar.
+    constexpr double kMinRate = 8000.0, kMaxRate = 384000.0;
+    if (reader->sampleRate < kMinRate || reader->sampleRate > kMaxRate)
+        return vc::Status::fail("Taxa de amostragem fora do aceito (8 kHz a 384 kHz).");
+    if (reader->lengthInSamples > static_cast<juce::int64>(vc::ClipPlayer::kMaxSeconds * kMaxRate))
+        return vc::Status::fail("O som é longo demais (máximo " +
+                                std::to_string(static_cast<int>(vc::ClipPlayer::kMaxSeconds)) + " s).");
     const double seconds = static_cast<double>(reader->lengthInSamples) / reader->sampleRate;
     if (seconds > vc::ClipPlayer::kMaxSeconds)
         return vc::Status::fail("O som tem " + std::to_string(static_cast<int>(seconds)) + " s; o máximo é " +
