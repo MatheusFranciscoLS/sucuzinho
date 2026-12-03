@@ -43,7 +43,9 @@ Thread de áudio sem alocação, sem lock e sem I/O; parâmetros trocados de for
   Clownfish parece fazer. Referência aberta: Equalizer APO (GPL). Riscos conhecidos: atualizações do Windows
   bloqueiam APOs, o motor de áudio fica instável ao reiniciar, anti-cheats podem acusar e um erro nosso derruba o
   som do PC inteiro.
-- **Sem engenharia reversa** do Clownfish nem de outro app proprietário. Os mecanismos do Windows são documentados.
+- **Medir o som do Clownfish é permitido** (decidido em 03/12/2026, a pedido do dono): tocar uma frase de teste por ele, gravar a
+  saída e medir tom, timbre, eco etc. para copiar o *resultado sonoro* dos presets. **Continua fora**: desmontar/descompilar
+  o programa, copiar código, nomes ou visual (a licença dele não deixa; ser grátis não muda isso). Os mecanismos do Windows são documentados.
 - Por isso o DSP fica numa **biblioteca própria (`vc_dsp`) sem dependência de UI nem de dispositivo**: o mesmo
   código serve ao app de hoje e a um APO no futuro.
 

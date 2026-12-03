@@ -176,3 +176,7 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - O dono pediu testar de verdade os demais presets. Em vez de adivinhar, medi com reconhecimento de fala offline (faster-whisper `base`, gratuito) sobre uma fala pt-BR sintética: ver `docs/testes.md` e `tools/medicao/`. Regra adotada para presets de fábrica: **nota limpa >= ~92** e, com ruído de 8 dB, não cair a ~0 sem motivo; dentro disso, manter o máximo de efeito.
 - 19 presets revisados (revisão "4" do marcador de fábrica): eco/reverb/flanger/coro reduzidos e pitch/formant menos extremos em Alienígena, Gigante e Monstro; Demônio já refeito na revisão 3.
 - Pendência 21: avaliar com **mais vozes** (só há uma voz pt-BR sintética instalada) e, sobretudo, com **ouvido humano**; o número do Whisper é só uma régua.
+
+## Rodada 7 (03/12/2026): fontes e Clownfish
+- O dono reprovou vários presets na escuta (ver `ouvido-do-dono-manda`) e pediu copiar o que "o pessoal usa" e o que o Clownfish faz. Pesquisei receitas públicas (tom/timbre/distorção/reverb longo; ring mod para alienígena) e montei candidatos A-D por preset numa página de escuta; o dono escolhe.
+- Regra do `CLAUDE.md` sobre o Clownfish trocada: **medir a saída dele é permitido; descompilar continua fora** (licença; ser grátis não dá permissão). Instalar o Clownfish exige driver de áudio e aprovação de administrador (UAC), então só com o dono no PC.
