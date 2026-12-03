@@ -128,3 +128,8 @@ Build Release; `vc_tests`: **119/119** passam. Novos testes: 4 do limitador (tet
 - Correção: libopus 1.5.2 + leitor OGG próprio (`vc_core/src/OggOpus.cpp`). Testes: `vc_tests` **121/121** (2 novos: arquivo codificado de verdade com a libopus e decodificado de volta com duração de 1,000 s ±1 amostra e nível dentro de 0,03 do esperado; arquivos inválidos/cortados/longos demais são recusados).
 - **Arquivo real do dono** (2,54 s, 35 KB): decodificou sem erro (121 920 amostras a 48 kHz, rms 0,118). No **app real** (Soundboard, microfone mudo): clicar no quadro fez o som chegar ao `CABLE Output` (pico -6,7 dBFS, rms -15,3 dBFS).
 - **Não verificado:** adicionar pelo diálogo "Adicionar som..." ou arrastando (só carreguei o arquivo pelo mesmo caminho de abertura do app), Opus multicanal (recusado de propósito), como o som é ouvido (ouvido humano).
+
+## 03/12/2026 — Instalador regerado (inclui OGG Opus e limitador/Soundboard)
+- `VoiceChanger-Setup-0.1.0.exe` = **5,6 MB** (gerado do commit 1de6374). Instalação silenciosa em pasta temporária: código 0; copiou o `VoiceChanger.exe` (idêntico, byte a byte pelo hash, ao do build), `LICENSE`, `THIRD-PARTY-NOTICES.txt` (agora com o Opus), `codigo-fonte.zip`, manual e desinstalador.
+- Desinstalação silenciosa: código 0, pasta removida; **presets (69 arquivos) e sons do Soundboard continuaram** em `%APPDATA%\VoiceChanger`.
+- **Não verificado nesta rodada:** abrir o app *instalado* (havia outra cópia do app aberta, que impede uma segunda instância; o app instalado abriu normalmente na rodada anterior e o arquivo é idêntico ao do build), o assistente com janelas, instalar em outro PC.
