@@ -177,3 +177,6 @@ Método: instalador oficial (assinatura válida, licença MIT na página oficial
 - **Ambientes** (energia nos vãos entre frases; original -46 dB): Town hall -35 dB (eco ~60 ms), Cave -23 dB (eco ~250 ms), Ghost -16 dB (cauda ~0,9 s), Long echo -11 dB (ecos a cada 250 ms, cada um ~70 % do anterior), Loud echo -4,5 dB (ecos de 250/500/750/1000 ms quase do mesmo volume), Chorus -45 dB.
 - **Nota de reconhecimento (limpo):** Male 99, Female 96, Helium 95, Robot 98, Town hall 98, Chorus 96, Cave 95, Radio 96, Atari 92, Fast Mutation 92, Mutation 93, Ghost 88, Slow Mutation 79, Long echo 67, Clone 66, Baby 59, **Alien 0, Loud echo 0**. Ou seja: o próprio Clownfish tem sons de nota 0 que as pessoas usam; a nota do reconhecedor não mede se o som é bom.
 - Limites: a estimativa de resposta ao impulso (eco) é ruidosa para Alien/Robot/Atari (efeitos não lineares); a medição do eco só vale para os de eco/reverb. Não foi medido nada com voz real (só a voz sintética).
+
+## 03/12/2026 — Fábrica revisão 6
+7 presets refeitos, níveis remedidos (MED 0,00 dB em todos). `vc_tests`: **128/128**. Instalador `VoiceChanger-Setup-0.1.0.exe` gerado; app aberto contra a biblioteca real (marcador 4) migrou para marcador 6, com 85 presets e 17 em Clássicos. Instalador em si (instalar/desinstalar) não foi executado nesta rodada.
