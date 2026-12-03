@@ -229,12 +229,15 @@ Status PresetLibrary::saveAsNew(Preset p, std::string_view folder, std::string* 
 
 void PresetLibrary::backupFile(const PresetEntry& e) const {
     std::error_code ec;
+    if (!isSafeRelativePath(e.preset.id))
+        return;
     const auto dir = root_ / ".backups" / pathFromUtf8(e.preset.id);
     fs::create_directories(dir, ec);
     fs::copy_file(abs(e.file), dir / pathFromUtf8(compactStamp() + kExt), fs::copy_options::overwrite_existing, ec);
     std::vector<fs::path> files;
     for (const auto& f : fs::directory_iterator(dir, ec))
-        files.push_back(f.path());
+        if (f.is_regular_file(ec) && f.path().extension() == kExt)
+            files.push_back(f.path());
     std::sort(files.begin(), files.end());
     while (static_cast<int>(files.size()) > kKeepPerPresetBackups) {
         fs::remove(files.front(), ec);

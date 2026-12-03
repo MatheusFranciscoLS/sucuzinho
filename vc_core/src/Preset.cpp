@@ -115,8 +115,8 @@ Status validatePreset(Preset& p, std::vector<std::string>* warnings) {
     if (utf8Length(p.category) > kMaxCategoryChars)
         return Status::fail("A categoria passa de 40 caracteres.");
 
-    static const std::regex idRe("^[0-9a-fA-F-]{8,64}$|^[a-z0-9._-]{1,64}$");
-    if (p.id.empty() || !std::regex_match(p.id, idRe))
+    static const std::regex idRe("^[0-9a-fA-F][0-9a-fA-F-]{7,63}$|^[a-z0-9][a-z0-9._-]{0,63}$");
+    if (p.id.empty() || p.id.find("..") != std::string::npos || !std::regex_match(p.id, idRe))
         return Status::fail("O identificador (id) do preset é inválido.");
 
     if (p.icon.rfind("builtin:", 0) == 0) {

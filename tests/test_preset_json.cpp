@@ -158,3 +158,17 @@ TEST_CASE("Preset: catalogo cobre os 11 efeitos e seus parametros") {
     const auto* echo = findEffectSchema("echo");
     REQUIRE(echo->params.size() == 4);
 }
+
+TEST_CASE("Preset: ids que viram nome de pasta nao podem ser '.', '..' nem conter '..'") {
+    for (const char* bad : {".", "..", "...", "a..b", ".oculto", "a/b", "a\b", "-abc"}) {
+        auto p = sample();
+        p.id = bad;
+        INFO(bad);
+        REQUIRE_FALSE(parsePreset(serializePreset(p)));
+    }
+    auto p = sample();
+    p.id = "factory.voz.masculina-grave";
+    REQUIRE(parsePreset(serializePreset(p)));
+    p.id = "working-state";
+    REQUIRE(parsePreset(serializePreset(p)));
+}
