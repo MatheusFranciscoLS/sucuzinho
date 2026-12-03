@@ -352,6 +352,85 @@ const std::vector<Preset>& factoryPresets() {
                          {{"distortion", {{"drive", 8}, {"tone", 3500}, {"level", -5}, {"type", 0}}},
                           {"equalizer", {{"mid", 5}, {"lowcut", 350}, {"highcut", 3200}}},
                           {"echo", {{"time", 22}, {"feedback", 0.3f}, {"mix", 0.2f}, {"tone", 4000}}}}));
+
+        // Nivelamento: ganho final (efeito Volume no fim da cadeia) que deixa cada preset com o mesmo volume médio (RMS)
+        // da voz de entrada, medido com duas vogais sintéticas (125 e 210 Hz). Gerado por `vc_tests "[.medicao]"`
+        // (veja docs/decisoes.md); é uma aproximação, não substitui ouvir.
+        static const std::pair<const char*, float> kTrimDb[] = {
+            {"factory.voz.masculina-grave", -1.5f},
+            {"factory.voz.masculina-profunda", -3.0f},
+            {"factory.voz.masculina-aguda", 1.0f},
+            {"factory.voz.feminina", -0.5f},
+            {"factory.voz.infantil", 0.5f},
+            {"factory.voz.robotica", 4.5f},
+            {"factory.voz.alienigena", 12.0f},
+            {"factory.voz.monstro", -9.0f},
+            {"factory.voz.gigante", -2.5f},
+            {"factory.voz.desenho", 5.5f},
+            {"factory.voz.sintetica", 7.0f},
+            {"factory.voz.distorcida", -6.5f},
+            {"factory.efeito.radio-comunicador", -1.0f},
+            {"factory.efeito.megafone", -2.5f},
+            {"factory.efeito.telefone", 1.0f},
+            {"factory.efeito.reverberacao", 2.5f},
+            {"factory.efeito.distorcao", -9.0f},
+            {"factory.efeito.subaquatica", 10.0f},
+            {"factory.efeito.espacial", 3.0f},
+            {"factory.efeito.metalica", 7.5f},
+            {"factory.efeito.criatura", 1.0f},
+            {"factory.efeito.transmissao-antiga", 1.0f},
+            {"factory.efeito.terror", 3.5f},
+            {"factory.voz.idoso", 4.0f},
+            {"factory.voz.idosa", 2.5f},
+            {"factory.voz.adolescente", -0.5f},
+            {"factory.voz.feminina-grave", -1.0f},
+            {"factory.stream.podcast-claro", -2.0f},
+            {"factory.stream.streamer-energetico", -3.5f},
+            {"factory.stream.locutor-fm", -0.5f},
+            {"factory.stream.asmr", -0.5f},
+            {"factory.stream.reuniao-limpa", -1.0f},
+            {"factory.stream.comercial", -1.5f},
+            {"factory.cinema.trailer-epico", 3.0f},
+            {"factory.cinema.vilao-sombrio", -3.0f},
+            {"factory.cinema.heroi", -1.0f},
+            {"factory.cinema.computador-de-bordo", 6.0f},
+            {"factory.cinema.sussurro", 4.0f},
+            {"factory.cinema.documentario", -1.0f},
+            {"factory.jogo.orc", -8.5f},
+            {"factory.jogo.anao", -3.0f},
+            {"factory.jogo.elfo", 6.0f},
+            {"factory.jogo.goblin", 1.0f},
+            {"factory.jogo.robo-de-guerra", 2.0f},
+            {"factory.jogo.soldado-no-radio", -2.0f},
+            {"factory.jogo.demonio", -2.0f},
+            {"factory.jogo.mago-antigo", 1.5f},
+            {"factory.jogo.fantasma", 2.0f},
+            {"factory.diversao.esquilo", 4.5f},
+            {"factory.diversao.voz-de-lata", 4.0f},
+            {"factory.diversao.helio", 2.5f},
+            {"factory.diversao.tremida", 4.5f},
+            {"factory.diversao.coro", 8.0f},
+            {"factory.diversao.robo-fofo", 5.0f},
+            {"factory.ambiente.banheiro", 2.5f},
+            {"factory.ambiente.catedral", 0.5f},
+            {"factory.ambiente.caverna", 2.0f},
+            {"factory.ambiente.estadio", 1.0f},
+            {"factory.ambiente.corredor", 1.5f},
+            {"factory.ambiente.quarto", 1.5f},
+            {"factory.ambiente.garagem", 1.5f},
+            {"factory.retro.gramofone", 4.5f},
+            {"factory.retro.tv-antiga", 2.0f},
+            {"factory.retro.walkie-talkie", -4.0f},
+            {"factory.retro.interfone", 0.5f}};
+        for (auto& p : v)
+            for (const auto& t : kTrimDb)
+                if (p.id == t.first) {
+                    EffectState e;
+                    e.effect = "volume";
+                    e.enabled = true;
+                    e.params = {{"gain", t.second}};
+                    p.effects.push_back(std::move(e));
+                }
         return v;
     }();
     return list;

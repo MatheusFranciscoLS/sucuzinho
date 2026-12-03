@@ -20,9 +20,15 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
 
     for (auto* c : std::initializer_list<juce::Component*>{&presetName_, &presetDesc_, &status_, &latency_, &load_,
                                                            &channels_, &favTitle_, &favEmpty_, &prev_, &next_,
-                                                           &favorite_, &mute_, &effects_, &inMeter_, &outMeter_})
+                                                           &favorite_, &mute_, &effects_, &limiter_, &inMeter_, &outMeter_})
         addAndMakeVisible(*c);
     effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
+    limiter_.setToggleState(s_.engine().limiterEnabled(), juce::dontSendNotification);
+    limiter_.onClick = [this] {
+        s_.engine().setLimiterEnabled(limiter_.getToggleState());
+        s_.engine().settings().setValue("limiter", limiter_.getToggleState());
+        s_.engine().settings().saveIfNeeded();
+    };
     mute_.onClick = [this] { s_.engine().setMuted(mute_.getToggleState()); };
     effects_.onClick = [this] { s_.engine().setEffectsEnabled(effects_.getToggleState()); };
     prev_.onClick = [this] { step(-1); };
@@ -102,8 +108,10 @@ void DashboardPage::timerCallback() {
         status_.setColour(juce::Label::textColourId, ui::kWarn);
     }
     const auto lm = s_.engine().loadMeter().read();
+    const float red = s_.engine().limiterReductionDb();
     load_.setText("Processamento: pior bloco " + juce::String(lm.maxProcessMs, 3) + txt(" ms, carga média ") +
-                      juce::String(lm.avgLoad * 100.0, 1) + "% (pior " + juce::String(lm.maxLoad * 100.0, 1) + "%)",
+                      juce::String(lm.avgLoad * 100.0, 1) + "% (pior " + juce::String(lm.maxLoad * 100.0, 1) + "%)" +
+                      (red > 0.1f ? txt("   |   limitador atuando: -") + juce::String(red, 1) + " dB" : juce::String()),
                   juce::dontSendNotification);
     if (st.sampleRate > 0) {
         latency_.setText(txt("Latência: entrada ") + ms(st.inputLatency, st.sampleRate) + txt(" + saída ") +
@@ -179,10 +187,11 @@ void DashboardPage::resized() {
     presetDesc_.setBounds(p);
     r.removeFromTop(12);
 
-    switchCard_ = r.removeFromTop(78);
+    switchCard_ = r.removeFromTop(106);
     auto s = switchCard_.reduced(14, 10);
     mute_.setBounds(s.removeFromTop(28));
     effects_.setBounds(s.removeFromTop(28));
+    limiter_.setBounds(s.removeFromTop(28));
     r.removeFromTop(12);
 
     signalCard_ = r.removeFromBottom(176);

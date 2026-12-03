@@ -147,21 +147,43 @@ TEST_CASE("Fabrica: filtros de banda (telefone, radio) cortam graves e agudos de
     }
 }
 
-// Medicao (nao roda por padrao): vc_tests "[.medicao]" imprime o ganho de cada preset com a vogal sintetica.
+// Medicao (nao roda por padrao): vc_tests "[.medicao]" imprime o ganho medio (RMS) de cada preset com duas vogais
+// sinteticas (125 Hz e 210 Hz), sem o ajuste de nivel final. Usado para calcular a tabela de nivelamento.
 TEST_CASE("Fabrica: tabela de ganho por preset", "[.medicao]") {
-    const auto in = vowel(125.0, 48000 * 2);
-    const double inRms = rms(in.data() + 48000, 48000);
+    const auto lo = vowel(125.0, 48000 * 2);
+    const auto hi = vowel(210.0, 48000 * 2);
     for (const auto& p : vc::factoryPresets()) {
-        vc::EffectChain chain;
-        chain.prepare({kSr, 480, 1});
-        vc::applyPreset(p, chain);
-        auto x = in;
-        process(chain, x);
-        float peak = 0;
-        for (size_t i = 48000; i < x.size(); ++i)
-            peak = std::max(peak, std::abs(x[i]));
-        const double out = rms(x.data() + 48000, 48000);
-        std::printf("%-12s %-28s ganho %+6.1f dB  pico %+6.1f dBFS\n", p.category.c_str(), p.name.c_str(),
-                    20.0 * std::log10(out / inRms), 20.0 * std::log10(std::max(peak, 1e-6f)));
+        double sumDb = 0, peakDb = -200;
+        for (const auto* in : {&lo, &hi}) {
+            vc::EffectChain chain;
+            chain.prepare({kSr, 480, 1});
+            vc::applyPreset(p, chain);
+            auto x = *in;
+            process(chain, x);
+            float peak = 0;
+            for (size_t i = 48000; i < x.size(); ++i)
+                peak = std::max(peak, std::abs(x[i]));
+            sumDb += 20.0 * std::log10(rms(x.data() + 48000, 48000) / rms(in->data() + 48000, 48000));
+            peakDb = std::max(peakDb, 20.0 * std::log10(std::max(peak, 1e-6f)));
+        }
+        std::printf("MED %-32s %+7.2f dB  pico %+6.1f dBFS  %s\n", p.id.c_str(), sumDb / 2.0, peakDb, p.name.c_str());
+    }
+}
+
+TEST_CASE("Fabrica: todos os presets ficam com o volume medio da entrada (+-0,6 dB)") {
+    const auto lo = vowel(125.0, 48000 * 2);
+    const auto hi = vowel(210.0, 48000 * 2);
+    for (const auto& p : vc::factoryPresets()) {
+        double sumDb = 0;
+        for (const auto* in : {&lo, &hi}) {
+            vc::EffectChain chain;
+            chain.prepare({kSr, 480, 1});
+            vc::applyPreset(p, chain);
+            auto x = *in;
+            process(chain, x);
+            sumDb += 20.0 * std::log10(rms(x.data() + 48000, 48000) / rms(in->data() + 48000, 48000));
+        }
+        INFO(p.name << " ganho medio " << sumDb / 2.0 << " dB");
+        REQUIRE(std::abs(sumDb / 2.0) <= 0.6);
     }
 }

@@ -66,6 +66,7 @@ juce::StringArray AudioEngine::outputNames() {
 bool AudioEngine::cableInstalled() { return vc::findDevice(toStd(outputNames()), vc::kCableInputPrefix) >= 0; }
 
 void AudioEngine::loadSettings() {
+    limiterOn_.store(settings_->getBoolValue("limiter", true));
     desired_.mode = settings_->getValue("mode", kModeShared);
     if (desired_.mode != kModeShared && desired_.mode != kModeLowLatency)
         desired_.mode = kModeShared;
@@ -228,7 +229,7 @@ EngineStatus AudioEngine::status() const {
         st.xruns = d->getXRunCount();
         st.numInputChannels = d->getActiveInputChannels().countNumberOfSetBits();
         st.numOutputChannels = d->getActiveOutputChannels().countNumberOfSetBits();
-        st.effectsLatency = chain_.latencySamples();
+        st.effectsLatency = chain_.latencySamples() + limiter_.latencySamples();
     }
     return st;
 }
@@ -261,6 +262,9 @@ void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device) {
     wetGain_ = effectsOn_.load() ? 1.0f : 0.0f;
     muteGain_ = muted_.load() ? 0.0f : 1.0f;
     chain_.prepare({device->getCurrentSampleRate(), block, 1}); // microfone em mono
+    limiter_.prepare(device->getCurrentSampleRate());
+    limiterWasOn_ = limiterOn_.load();
+    limiter_.setCeilingDb(limiterWasOn_ ? -1.0f : 24.0f);
 }
 
 void AudioEngine::audioDeviceStopped() { passAudio_.store(false, std::memory_order_release); }
@@ -322,6 +326,14 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                 if (newPos >= recLen)
                     recState_.store(2, std::memory_order_release);
             }
+            // limitador por último: nada passa de -1 dBFS (desligado = teto em +24 dB, mantém o mesmo atraso)
+            if (const bool lim = limiterOn_.load(std::memory_order_relaxed); lim != limiterWasOn_) {
+                limiterWasOn_ = lim;
+                limiter_.setCeilingDb(lim ? -1.0f : 24.0f);
+            }
+            limiter_.process(mono, m);
+            if (const float red = limiter_.takeReductionDb(); red > limiterReduction_.load(std::memory_order_relaxed))
+                limiterReduction_.store(red, std::memory_order_relaxed);
             for (int c = 0; c < numOut; ++c)
                 if (out[c] != nullptr)
                     std::memcpy(out[c] + pos, mono, sizeof(float) * static_cast<size_t>(m));

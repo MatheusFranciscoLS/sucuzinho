@@ -8,6 +8,7 @@
 
 #include <vc_dsp/EffectChain.h>
 #include <vc_dsp/LevelMeter.h>
+#include <vc_dsp/Limiter.h>
 #include <vc_dsp/LoadMeter.h>
 
 #include "Text.h"
@@ -70,6 +71,11 @@ public:
     void setEffectsEnabled(bool on) noexcept { effectsOn_.store(on, std::memory_order_relaxed); }
     bool effectsEnabled() const noexcept { return effectsOn_.load(std::memory_order_relaxed); }
 
+    // ---- limitador de saída (proteção contra estouro, teto -1 dBFS). Ligado por padrão; sempre no caminho (1,5 ms).
+    void setLimiterEnabled(bool on) noexcept { limiterOn_.store(on, std::memory_order_relaxed); }
+    bool limiterEnabled() const noexcept { return limiterOn_.load(std::memory_order_relaxed); }
+    float limiterReductionDb() noexcept { return limiterReduction_.exchange(0.0f, std::memory_order_relaxed); } // maior redução desde a última leitura
+
     // ---- gravação de teste (Editor): guarda até 10 s da voz original e da processada
     struct TestClip {
         juce::AudioBuffer<float> original, processed; // mono
@@ -119,7 +125,10 @@ private:
     vc::EffectChain chain_;
     std::vector<float> mono_; // microfone em mono, processado pela cadeia
     std::vector<float> dry_;  // cópia do microfone em mono antes dos efeitos
-    std::atomic<bool> muted_{false}, effectsOn_{true};
+    std::atomic<bool> muted_{false}, effectsOn_{true}, limiterOn_{true};
+    std::atomic<float> limiterReduction_{0.0f};
+    vc::Limiter limiter_;
+    bool limiterWasOn_ = true; // só a thread de áudio mexe
     float wetGain_ = 1.0f, muteGain_ = 1.0f; // só a thread de áudio mexe
     std::vector<float> recOrig_, recProc_;   // alocados em audioDeviceAboutToStart
     std::atomic<int> recState_{0};           // 0 parado, 1 gravando, 2 pronto

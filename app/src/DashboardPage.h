@@ -27,7 +27,8 @@ private:
     juce::Label presetName_, presetDesc_, status_, latency_, load_, channels_, favTitle_, favEmpty_;
     juce::TextButton prev_{txt("◀")}, next_{txt("▶")}, favorite_{txt("☆ Favorito")};
     juce::ToggleButton mute_{txt("Microfone mudo (silêncio para os outros apps)")},
-        effects_{txt("Efeitos ligados (desligado = sua voz original)")};
+        effects_{txt("Efeitos ligados (desligado = sua voz original)")},
+        limiter_{txt("Proteção contra estouro (limitador de pico em -1 dBFS)")};
     LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};
     std::vector<Tile> tiles_;
     juce::Rectangle<int> presetCard_, switchCard_, favCard_, signalCard_;
