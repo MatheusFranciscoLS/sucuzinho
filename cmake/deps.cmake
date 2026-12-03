@@ -7,6 +7,23 @@ FetchContent_Declare(signalsmith_stretch
     GIT_SHALLOW ON)
 FetchContent_MakeAvailable(signalsmith_stretch)
 
+# JSON (MIT) e zip (MIT) para presets e pacotes de biblioteca.
+set(JSON_BuildTests OFF CACHE INTERNAL "")
+set(JSON_Install OFF CACHE INTERNAL "")
+FetchContent_Declare(nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.12.0
+    GIT_SHALLOW ON)
+set(BUILD_EXAMPLES OFF CACHE INTERNAL "")
+set(BUILD_TESTS OFF CACHE INTERNAL "")
+set(BUILD_FUZZERS OFF CACHE INTERNAL "")
+set(INSTALL_PROJECT OFF CACHE INTERNAL "")
+FetchContent_Declare(miniz
+    GIT_REPOSITORY https://github.com/richgel999/miniz.git
+    GIT_TAG 3.1.2
+    GIT_SHALLOW ON)
+FetchContent_MakeAvailable(nlohmann_json miniz)
+
 if(VC_BUILD_APP)
     FetchContent_Declare(juce
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git

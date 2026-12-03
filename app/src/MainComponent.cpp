@@ -33,12 +33,13 @@ MainComponent::MainComponent() {
         addAndMakeVisible(*b);
         b->onChange = [this] { if (!updating_) applyChoice(); };
     }
-    effectsTitle_.setText(txt("Efeitos (liga/desliga e ajuste; ordem fixa por enquanto)"), juce::dontSendNotification);
+    effectsTitle_.setText(txt("Efeitos (liga/desliga e ajuste; a ordem vem do preset)"), juce::dontSendNotification);
     effectsTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
     addAndMakeVisible(effectsTitle_);
     effectsView_.setViewedComponent(&effects_, false);
     effectsView_.setScrollBarsShown(true, false);
     addAndMakeVisible(effectsView_);
+    addAndMakeVisible(presetBar_);
     addAndMakeVisible(inMeter_);
     addAndMakeVisible(outMeter_);
 
@@ -167,6 +168,7 @@ void MainComponent::resized() {
     effects_.setSize(right.getWidth() - effectsView_.getScrollBarThickness(), effects_.contentHeight());
     auto r = all;
     title_.setBounds(r.removeFromTop(36));
+    presetBar_.setBounds(r.removeFromTop(54));
     r.removeFromTop(8);
 
     const auto row = [&](juce::Label& l, juce::ComboBox& b) {

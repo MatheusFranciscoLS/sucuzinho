@@ -14,6 +14,8 @@ public:
     explicit EffectsPanel(vc::EffectChain& chain);
     void resized() override;
     int contentHeight() const noexcept { return contentHeight_; }
+    // Relê da cadeia o liga/desliga e os valores (depois de aplicar um preset).
+    void syncFromChain();
 
 private:
     struct Row {

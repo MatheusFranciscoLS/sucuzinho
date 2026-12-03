@@ -73,3 +73,11 @@ void EffectsPanel::resized() {
         r.removeFromTop(kSectionGap);
     }
 }
+
+void EffectsPanel::syncFromChain() {
+    for (auto& s : sections_) {
+        s.toggle->setToggleState(chain_.isEnabled(s.id), juce::dontSendNotification);
+        for (std::size_t p = 0; p < s.rows.size(); ++p)
+            s.rows[p].slider->setValue(chain_.effect(s.id).getParam(static_cast<int>(p)), juce::dontSendNotification);
+    }
+}

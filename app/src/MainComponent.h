@@ -2,6 +2,7 @@
 #include "AudioEngine.h"
 #include "EffectsPanel.h"
 #include "LevelMeterView.h"
+#include "PresetBar.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -27,6 +28,7 @@ private:
     juce::Label effectsTitle_;
     EffectsPanel effects_{engine_.chain()};
     juce::Viewport effectsView_;
+    PresetBar presetBar_{engine_.chain(), effects_};
     bool updating_ = false;
     int timerTicks_ = 0;
 

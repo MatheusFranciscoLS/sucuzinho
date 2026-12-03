@@ -7,8 +7,13 @@ add_executable(vc_tests
     test_effects_time.cpp
     test_effects_shapers.cpp
     test_effects_pitch.cpp
-    test_effect_chain.cpp)
-target_link_libraries(vc_tests PRIVATE vc_dsp vc_core Catch2::Catch2WithMain)
+    test_effect_chain.cpp
+    test_preset_json.cpp
+    test_preset_apply.cpp
+    test_library.cpp
+    test_zip.cpp
+    test_factory.cpp)
+target_link_libraries(vc_tests PRIVATE vc_dsp vc_core nlohmann_json::nlohmann_json miniz Catch2::Catch2WithMain)
 
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 catch_discover_tests(vc_tests DISCOVERY_MODE PRE_TEST)

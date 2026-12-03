@@ -67,6 +67,29 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **Motor:** o microfone entra em mono (média dos canais), passa pela cadeia e vai igual para os dois canais da saída;
   `ScopedNoDenormals` na thread de áudio.
 
+## 03/12/2026 — Etapa 4: presets e biblioteca
+- **Bibliotecas novas (ambas MIT, só cabeçalho/C, grátis):** nlohmann/json 3.12.0 (JSON) e miniz 3.1.2 (zip). Fixadas em `cmake/deps.cmake`.
+- **Formato:** arquivo `.vcpreset` (JSON, UTF-8) com `schema: "voicechanger.preset"`, `version: 1`, id, nome, descrição, categoria, ícone,
+  favorito, fábrica, datas e `effects` (a ORDEM da lista é a ordem de processamento; cada item tem `effect`, `enabled`, `params`).
+  Migração: `MigrationStep{from, apply}` em cadeia (v1 é a primeira versão, então a lista real está vazia; o mecanismo é testado com passos simulados).
+  Versão mais nova que o app é recusada com mensagem clara. Valores fora da faixa são limitados com aviso; efeito/parâmetro desconhecido,
+  duplicado, nome vazio, id estranho, ícone com caminho inseguro e arquivo maior que 256 KB são erros.
+- **Ícones:** `builtin:<nome>` (30 internos) ou `file:icons/<hash>.png|jpg` (imagem importada, PNG/JPEG conferidos pelos bytes iniciais, até 2 MB,
+  nome = hash do conteúdo; caminho sempre relativo à biblioteca).
+- **Biblioteca em disco** (`%APPDATA%\VoiceChanger\Presets`): uma pasta de verdade para cada pasta lógica (profundidade livre), um arquivo por preset.
+  Pastas que começam com `.` são do sistema (`.lixeira` = tudo que o usuário apaga vai para lá, `.backups/<id>/` = últimas 10 versões de cada preset sobrescrito).
+  Escrita sempre atômica (arquivo temporário + troca). Arquivo quebrado vira "aviso" na lista, nunca derruba nem é apagado.
+- **Pacote zip** (`manifest.json` + `presets/...` + `icons/...`): importação nunca extrai para o disco direto. Recusa caminhos inseguros (`..`, absolutos, `\`, `C:`),
+  mais de 5000 arquivos ou mais de 50 MB descompactado (zip-bomb), reconfere cada preset e cada imagem, refaz os nomes dos ícones pelo conteúdo e gera id novo
+  quando o id já existe. O pacote entra numa pasta nova (nunca sobrescreve).
+- **Backup automático:** zip da biblioteca inteira no máximo 1 vez por dia ao abrir o app, guardando os 10 últimos (`%APPDATA%\VoiceChanger\Backups`).
+  **Salvamento automático:** o estado atual dos efeitos vai para `current.json` (a cada segundo, só se mudou) e volta ao abrir o app.
+- **Fábrica:** 25 presets (13 vozes + 12 efeitos) com id fixo `factory.voz.*` / `factory.efeito.*`, instalados na 1ª execução em `Fábrica/Vozes` e `Fábrica/Efeitos`.
+  "Restaurar fábrica" regrava os originais (mantendo o favorito) sem duplicar. Os de fábrica não têm "Sobrescrever" (use "Salvar como novo").
+- **No app (mínimo da etapa 4):** barra com lista de presets, "Salvar como novo", "Sobrescrever", "Restaurar fábrica". A tela completa da Biblioteca
+  (pastas, busca, favoritos, ícones, importar/exportar) é a etapa 5; a lógica já existe e está testada em `vc_core`.
+- **Trocar de preset em pleno áudio não estala:** os parâmetros são suavizados e o liga/desliga cruza um bloco (testado: degrau máximo < 0,05 num seno de 0,4).
+
 ## Pendências de polimento (registradas, não esquecidas)
 1. **Latência total:** driver 40 ms + Tom e formant 120 ms + VB-Cable ~120 ms. Tentar blocos menores no signalsmith (configure) e ouvir a diferença;
    investigar o ajuste do VB-Cable; modo de baixa latência do WASAPI (falha com este par por taxas diferentes).
@@ -74,3 +97,6 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 3. **Distorção sem oversampling:** pode ter aliasing audível em ganhos altos; avaliar 2x/4x depois de ouvir.
 4. **Reverb/coro/flanger** são mono por canal; estéreo de verdade só se o app passar a ter entrada estéreo.
 5. **Smart App Control** pode bloquear o app em outros PCs (etapa 6).
+6. **Presets de fábrica:** só foram checados por medição (nível, tom, filtros), não "de ouvido". Afinar valores depois de você ouvir cada um.
+7. **Biblioteca (etapa 5):** falta a tela com pastas, busca, ícones, importar/exportar zip e "salvar nome" com validação visual; a lógica já está pronta.
+8. **"Restaurar fábrica"** não pede confirmação ainda; "Salvar como novo" só aceita nome (sem escolher pasta/categoria).

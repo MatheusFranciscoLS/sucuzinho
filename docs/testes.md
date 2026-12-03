@@ -55,3 +55,25 @@ bandas laterais do modulador em anel, harmônicos da distorção, curva do compr
   Volume desligado: pico -14,1 dBFS; Volume em -60 dB: **-100,0 dBFS (silêncio)**; em -20 dB: -31,2 dBFS; desligado de novo: -10,1 dBFS.
   O Redutor de ruído também derrubou a saída de -20,5 para -53,4 dBFS de pico (medição menos controlada: o ambiente mudou entre as duas).
 - **Não testado ainda:** qualidade sonora de cada efeito ao ouvido (depende da sua escuta); estéreo no app real (o microfone é mono, a cadeia roda em 1 canal no app; os testes cobrem 2 canais).
+
+## 03/12/2026 — Etapa 4 (presets e biblioteca)
+Build **Release**. `ctest --test-dir build -C Release`: **108/108 passaram** (41 novos). Testes em pasta temporária, apagada no fim.
+- **Formato (11 testes):** ida e volta sem perda (ordem, acentos, números); lixo, JSON quebrado e schema errado recusados; versão futura recusada;
+  cadeia de migração v1 -> v2 -> v3 simulada e falha clara se faltar um passo; valores fora da faixa limitados com aviso;
+  efeito/parâmetro desconhecido ou duplicado; nome vazio ou com 81 caracteres; id com `../`; 7 ícones inseguros recusados; arquivo > 256 KB recusado.
+- **Aplicação na cadeia (4):** só os efeitos do preset ficam ligados, na ordem do preset; capturar e reaplicar dá o mesmo estado e a mesma ordem;
+  trocar de preset a cada 0,2 s durante áudio: degrau máximo < 0,05 (sem estalo), saída finita.
+- **Biblioteca (13):** salvar/reler; nomes iguais não se sobrescrevem; 6 níveis de pasta; nomes de pasta inseguros (`..`, `icons`, `.lixeira`, `CON`) recusados;
+  renomear/mover pasta mexe nos presets dentro; mover para dentro de si mesma recusado; apagar vai para a lixeira; duplicar, renomear, favoritar persistem;
+  sobrescrever 14 vezes mantém só 10 backups; busca sem acento e com várias palavras, favoritos e categoria; arquivo quebrado e id repetido viram aviso;
+  ícone PNG importado (mesmo conteúdo = mesmo nome) e falso/grande/inexistente recusados; backup zip mantém os 3 últimos; fábrica não duplica e restaura mantendo favorito.
+- **Zip (10):** exportar pasta com subpastas e ícone e importar em outra biblioteca; importar na mesma biblioteca cria "P (2)" com ids novos;
+  **zip-slip** (5 caminhos hostis) ignorado e nada escrito fora da biblioteca; **zip-bomb** (60 MB descompactados em poucos KB) recusado;
+  preset inválido pulado e os bons entram; ícone falso ignorado; ícone verdadeiro renomeado pelo conteúdo; arquivo que não é zip, zip sem presets e pasta inexistente recusados.
+- **Fábrica (4):** 25 presets (13 + 12), ids e nomes únicos, todos passam na validação **sem nenhum valor corrigido**; todos geram áudio finito, audível
+  (rms > 0,003) e sem estourar (pico < 3) com uma vogal sintética; os 5 presets só de tom (masculina grave -3 st, profunda -6, aguda +2, feminina +4, infantil +7)
+  deslocam a frequência medida por autocorrelação para o valor esperado com erro < 4%; telefone e rádio cortam graves e agudos (1 kHz > 3x mais forte que 80 Hz e que 9 kHz).
+- **No app real (automação do Windows):** 1ª execução instala 25 presets e cria o backup zip (13 KB); a lista de presets aparece; escolher um preset
+  muda os efeitos e grava `current.json` com o id do preset; o estado volta ao reabrir; "Salvar como novo" abre o diálogo e grava o arquivo em `Meus presets`
+  com a categoria certa. **Não verificado:** digitar o nome pela automação saiu truncado ("aaaaTe" em vez do texto completo), problema da ferramenta de teste de
+  teclado, não confirmado como problema do app; a gravação do nome pelo diálogo precisa de um teste manual seu.
