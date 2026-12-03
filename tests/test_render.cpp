@@ -150,3 +150,45 @@ TEST_CASE("Renderizar: todos os presets sobre VC_IN para VC_OUT", "[.renderizar]
         saveWav16((std::filesystem::path(outDir) / (jobName + ".wav")).string(), x);
     }
 }
+
+// Demonstracao da reducao de ruido (manual): VC_IN=fala.wav VC_OUT=arquivo.wav vc_tests "[.demo_ruido]"
+// Grava: fala com ruido de ventilador (SNR 8 dB) | 1 s de pausa | tratada a 100 % | pausa | tratada a 60 %.
+#include <vc_dsp/NoiseSuppressor.h>
+TEST_CASE("Demo: reducao de ruido sobre VC_IN", "[.demo_ruido]") {
+    const char* inPath = std::getenv("VC_IN");
+    const char* outPath = std::getenv("VC_OUT");
+    REQUIRE(inPath != nullptr);
+    REQUIRE(outPath != nullptr);
+    const auto in = loadWav16(readAll(inPath));
+    REQUIRE_FALSE(in.empty());
+    // ruido de "ventilador": branco passado por um filtro de um polo (mais grave) e normalizado para 8 dB abaixo da fala
+    auto nz = tu::noise(1.0f, static_cast<int>(in.size()), 99);
+    float lp = 0.0f;
+    for (auto& v : nz) { lp += 0.15f * (v - lp); v = lp; }
+    double sp = 0; int cnt = 0;
+    for (float v : in) if (std::abs(v) > 0.01f) { sp += static_cast<double>(v) * v; ++cnt; }
+    const double speechRms = std::sqrt(sp / std::max(1, cnt));
+    const double nr = tu::rms(nz.data(), static_cast<int>(nz.size()));
+    std::vector<float> noisy(in.size());
+    for (std::size_t i = 0; i < in.size(); ++i)
+        noisy[i] = in[i] + nz[i] * static_cast<float>(speechRms / std::pow(10.0, 8.0 / 20.0) / nr);
+    const auto run = [&](float amount) {
+        vc::NoiseSuppressor ns;
+        ns.prepare(48000.0);
+        ns.setAmount(amount);
+        auto x = noisy;
+        for (std::size_t pos = 0; pos < x.size(); pos += 480)
+            ns.process(x.data() + pos, static_cast<int>(std::min<std::size_t>(480, x.size() - pos)));
+        x.erase(x.begin(), x.begin() + ns.latencySamples()); // alinha com o original
+        x.resize(noisy.size(), 0.0f);
+        return x;
+    };
+    std::vector<float> all = noisy;
+    const std::vector<float> gap(48000, 0.0f);
+    for (float amount : {1.0f, 0.6f}) {
+        all.insert(all.end(), gap.begin(), gap.end());
+        const auto d = run(amount);
+        all.insert(all.end(), d.begin(), d.end());
+    }
+    saveWav16(outPath, all);
+}
