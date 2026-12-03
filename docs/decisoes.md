@@ -180,3 +180,8 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 ## Rodada 7 (03/12/2026): fontes e Clownfish
 - O dono reprovou vários presets na escuta (ver `ouvido-do-dono-manda`) e pediu copiar o que "o pessoal usa" e o que o Clownfish faz. Pesquisei receitas públicas (tom/timbre/distorção/reverb longo; ring mod para alienígena) e montei candidatos A-D por preset numa página de escuta; o dono escolhe.
 - Regra do `CLAUDE.md` sobre o Clownfish trocada: **medir a saída dele é permitido; descompilar continua fora** (licença; ser grátis não dá permissão). Instalar o Clownfish exige driver de áudio e aprovação de administrador (UAC), então só com o dono no PC.
+
+## Rodada 8 (03/12/2026): presets Clássicos
+- Pedido do dono: "pode colocar todos iguais o Clownfish". Criada a categoria **Clássicos** (17 presets, marcador de fábrica "5"), medidos no Clownfish 2.15 pela saída (tom, eco, robô, clone etc.); distância espectral 0–1 dB nos exatos; aproximados: eco forte, rádio velho, voz dobrada, mutação ×3 e atari. **Alienígena do Clownfish não foi reproduzido** (algoritmo desconhecido); mantemos o nosso.
+- Eco aceita 1 ms (era 20) para reproduzir salão/dobra.
+- Demônio, Fantasma, Gigante, Monstro e Terror têm novas candidatas (rodada 2, letras D–F) com o que foi aprendido; aguardam escolha do dono antes de revisar a fábrica (marcador "6").
