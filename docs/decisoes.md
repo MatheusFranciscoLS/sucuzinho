@@ -208,3 +208,8 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **Biblioteca: "▶ Ouvir"**: pré-escuta do preset selecionado sem aplicá-lo e sem mexer no motor. Grava uma frase de 4 s (1ª vez; Shift+clique regrava), passa pela cadeia do preset offline (`AppState::renderWithPreset`) e toca no fone do teste (nunca no cabo).
 - Verificado: guia aparece e fecha (captura), 2ª abertura não repete; Biblioteca grava e mostra "Tocando no fone". **Não verificado por ouvido:** o som da pré-escuta e do teste do guia.
 - Atalhos **Ctrl+Shift+1..9** para o 1º..9º favorito (índices depois dos sons no `Hotkeys`; configuráveis como os demais pela mesma lógica, mas a tela mostra só a lista atual). Não testado apertando as teclas.
+
+## Rodada 13 (03/12/2026): Painel mais simples
+- Seguindo o ChatGPT: "Microfone mudo" e "Efeitos ligados" viraram **um seletor de 3 estados** (Voz modificada / Voz original / Mudo; mudo em vermelho). Por dentro continuam os dois interruptores do motor e os atalhos de teclado seguem funcionando (o seletor se sincroniza). Verificado com cliques reais: o medidor de Saída vai a −inf dB no Mudo.
+- Medidores técnicos (processamento, latência, canais, falhas de buffer) ficam recolhidos em **"Detalhes técnicos"**; o cartão de sugestões passou a mostrar 2 fileiras quando há espaço.
+- Textos secundários do Painel 13 → 14 px e descrição da Biblioteca 12 → 13 px.

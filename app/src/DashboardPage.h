@@ -17,6 +17,8 @@ private:
     void timerCallback() override;
     void refresh();
     void step(int direction);
+    void syncState();
+    void setVoiceState(int state); // 0 modificada, 1 original, 2 mudo
 
     struct Tile {
         std::string id;
@@ -29,9 +31,10 @@ private:
     juce::Label presetName_, presetDesc_, status_, latency_, load_, channels_, favTitle_, favEmpty_, recentTitle_, recentEmpty_,
         outPitchTitle_, monitorVolLabel_;
     juce::TextButton prev_{txt("◀")}, next_{txt("▶")}, favorite_{txt("☆ Favorito")};
-    juce::ToggleButton mute_{txt("Microfone mudo (silêncio para os outros apps)")},
-        effects_{txt("Efeitos ligados (desligado = sua voz original)")},
-        limiter_{txt("Proteção contra estouro (limitador de pico em -1 dBFS)")},
+    // Estado da voz que sai para o Discord/OBS: um só vale por vez (por dentro continuam "mudo" e "efeitos").
+    juce::TextButton stateModified_{txt("Voz modificada")}, stateOriginal_{txt("Voz original")}, stateMute_{txt("Mudo")},
+        details_{txt("Detalhes técnicos ▾")};
+    juce::ToggleButton limiter_{txt("Proteção contra estouro (limitador de pico em -1 dBFS)")},
         noise_{txt("Redução de ruído (+30 ms de atraso)")},
         monitor_{txt("Ouvir minha voz no fone (retorno)")};
     juce::Slider outPitch_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
@@ -42,4 +45,5 @@ private:
     std::vector<Tile> tiles_, recentTiles_;
     juce::Rectangle<int> presetCard_, switchCard_, recentCard_, favCard_, signalCard_;
     int ticks_ = 0;
+    bool showDetails_ = false;
 };

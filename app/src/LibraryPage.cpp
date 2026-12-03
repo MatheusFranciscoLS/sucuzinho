@@ -34,7 +34,7 @@ struct LibraryPage::PresetModel final : juce::ListBoxModel {
             title += txt("   · em uso");
         g.drawText(title, r.removeFromTop(22), juce::Justification::centredLeft, true);
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(12.0f));
+        g.setFont(juce::FontOptions(13.0f));
         const auto where = e.folder.empty() ? juce::String("(raiz)") : AppState::fromUtf8(e.folder);
         g.drawText(where + "  —  " + AppState::fromUtf8(e.preset.description), r, juce::Justification::centredLeft, true);
         g.setColour(e.preset.favorite ? juce::Colour(0xffffc83d) : juce::Colour(0xff55606a));

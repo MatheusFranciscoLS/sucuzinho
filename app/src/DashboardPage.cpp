@@ -7,33 +7,32 @@ constexpr int kTileW = 150, kTileH = 56, kGap = 8;
 
 DashboardPage::DashboardPage(AppState& state) : s_(state) {
     presetName_.setFont(juce::FontOptions(22.0f, juce::Font::bold));
-    presetDesc_.setFont(juce::FontOptions(13.0f));
+    presetDesc_.setFont(juce::FontOptions(14.0f));
     presetDesc_.setColour(juce::Label::textColourId, ui::kMuted);
     presetDesc_.setJustificationType(juce::Justification::topLeft);
     for (auto* l : {&status_, &latency_, &load_, &channels_})
-        l->setFont(juce::FontOptions(13.0f));
+        l->setFont(juce::FontOptions(14.0f));
     status_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
     favTitle_.setText("Favoritos", juce::dontSendNotification);
     favTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
     recentTitle_.setText(txt("Usados recentemente"), juce::dontSendNotification);
     recentTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
     recentEmpty_.setText(txt("Os presets que você usar aparecem aqui, o último primeiro."), juce::dontSendNotification);
-    recentEmpty_.setFont(juce::FontOptions(13.0f));
+    recentEmpty_.setFont(juce::FontOptions(14.0f));
     recentEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
     outPitchTitle_.setText(txt("Pitch da saída (semitons, depois do preset)"), juce::dontSendNotification);
     outPitchTitle_.setFont(juce::FontOptions(14.0f, juce::Font::bold));
     monitorVolLabel_.setText(txt("Volume do retorno"), juce::dontSendNotification);
     monitorVolLabel_.setFont(juce::FontOptions(13.0f));
     monitorVolLabel_.setColour(juce::Label::textColourId, ui::kMuted);
-    favEmpty_.setFont(juce::FontOptions(13.0f));
+    favEmpty_.setFont(juce::FontOptions(14.0f));
     favEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
 
     for (auto* c : std::initializer_list<juce::Component*>{&presetName_, &presetDesc_, &status_, &latency_, &load_,
                                                            &channels_, &favTitle_, &favEmpty_, &prev_, &next_,
-                                                           &favorite_, &mute_, &effects_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_, &recentTitle_,
+                                                           &favorite_, &stateModified_, &stateOriginal_, &stateMute_, &details_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_, &recentTitle_,
                                                            &recentEmpty_, &outPitchTitle_, &outPitch_, &outPitchZero_, &outPitchWoman_, &outPitchThick_, &monitor_, &monitorVol_, &monitorVolLabel_})
         addAndMakeVisible(*c);
-    effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
     limiter_.setToggleState(s_.engine().limiterEnabled(), juce::dontSendNotification);
     limiter_.onClick = [this] {
         s_.engine().setLimiterEnabled(limiter_.getToggleState());
@@ -92,8 +91,25 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
             s_.live().stop();
         }
     };
-    mute_.onClick = [this] { s_.engine().setMuted(mute_.getToggleState()); };
-    effects_.onClick = [this] { s_.engine().setEffectsEnabled(effects_.getToggleState()); };
+    const juce::String stateTip = txt("O que sai para o Discord/OBS: sua voz com os efeitos, sua voz sem efeitos, ou silêncio.");
+    int group = 4711;
+    for (auto* b : {&stateModified_, &stateOriginal_, &stateMute_}) {
+        b->setClickingTogglesState(true);
+        b->setRadioGroupId(group);
+        b->setColour(juce::TextButton::buttonOnColourId, ui::kAccent);
+        b->setTooltip(stateTip);
+    }
+    stateMute_.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffd9534f));
+    stateModified_.onClick = [this] { setVoiceState(0); };
+    stateOriginal_.onClick = [this] { setVoiceState(1); };
+    stateMute_.onClick = [this] { setVoiceState(2); };
+    details_.onClick = [this] {
+        showDetails_ = !showDetails_;
+        details_.setButtonText(showDetails_ ? txt("Detalhes técnicos ▴") : txt("Detalhes técnicos ▾"));
+        resized();
+        repaint();
+    };
+    syncState();
     prev_.onClick = [this] { step(-1); };
     next_.onClick = [this] { step(+1); };
     favorite_.onClick = [this] {
@@ -114,6 +130,20 @@ DashboardPage::~DashboardPage() {
 }
 
 void DashboardPage::step(int direction) { s_.stepPreset(direction); }
+
+void DashboardPage::setVoiceState(int state) {
+    auto& e = s_.engine();
+    e.setMuted(state == 2);
+    if (state != 2)
+        e.setEffectsEnabled(state == 0);
+}
+
+void DashboardPage::syncState() {
+    const int state = s_.engine().muted() ? 2 : (s_.engine().effectsEnabled() ? 0 : 1);
+    stateModified_.setToggleState(state == 0, juce::dontSendNotification);
+    stateOriginal_.setToggleState(state == 1, juce::dontSendNotification);
+    stateMute_.setToggleState(state == 2, juce::dontSendNotification);
+}
 
 void DashboardPage::refresh() {
     const auto* e = s_.current();
@@ -157,10 +187,7 @@ void DashboardPage::timerCallback() {
     if (!isShowing())
         return;
     // Atalhos de teclado podem ter mudado a chave geral.
-    if (mute_.getToggleState() != s_.engine().muted())
-        mute_.setToggleState(s_.engine().muted(), juce::dontSendNotification);
-    if (effects_.getToggleState() != s_.engine().effectsEnabled())
-        effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
+    syncState();
     if (noise_.getToggleState() != s_.engine().noiseReduction())
         noise_.setToggleState(s_.engine().noiseReduction(), juce::dontSendNotification);
     inMeter_.update(s_.engine().inputMeter().read());
@@ -243,7 +270,7 @@ void DashboardPage::drawTile(juce::Graphics& g, const Tile& t) {
     ui::drawIcon(g, b.removeFromLeft(40).toFloat(), e->preset.icon, s_.lib());
     b.removeFromLeft(8);
     g.setColour(juce::Colours::white);
-    g.setFont(juce::FontOptions(13.0f));
+    g.setFont(juce::FontOptions(14.0f));
     g.drawFittedText(AppState::fromUtf8(e->preset.name), b, juce::Justification::centredLeft, 2);
 }
 
@@ -266,8 +293,16 @@ void DashboardPage::resized() {
     auto s = switchCard_.reduced(14, 10);
     auto right = s.removeFromRight(std::max(300, s.getWidth() * 42 / 100));
     s.removeFromRight(14);
-    mute_.setBounds(s.removeFromTop(28));
-    effects_.setBounds(s.removeFromTop(28));
+    {
+        auto row = s.removeFromTop(34);
+        const int w = (row.getWidth() - 12) / 3;
+        stateModified_.setBounds(row.removeFromLeft(w));
+        row.removeFromLeft(6);
+        stateOriginal_.setBounds(row.removeFromLeft(w));
+        row.removeFromLeft(6);
+        stateMute_.setBounds(row);
+        s.removeFromTop(6);
+    }
     limiter_.setBounds(s.removeFromTop(28));
     {
         auto row = s.removeFromTop(28);
@@ -314,17 +349,22 @@ void DashboardPage::resized() {
     }
     r.removeFromTop(12);
 
-    signalCard_ = r.removeFromBottom(176);
+    signalCard_ = r.removeFromBottom(showDetails_ ? 176 : 112);
     r.removeFromBottom(12);
     auto sg = signalCard_.reduced(14, 10);
-    status_.setBounds(sg.removeFromTop(40));
+    {
+        auto head = sg.removeFromTop(30);
+        details_.setBounds(head.removeFromRight(170));
+        status_.setBounds(head);
+    }
     inMeter_.setBounds(sg.removeFromTop(22));
     sg.removeFromTop(4);
     outMeter_.setBounds(sg.removeFromTop(22));
     sg.removeFromTop(6);
-    load_.setBounds(sg.removeFromTop(20));
-    latency_.setBounds(sg.removeFromTop(20));
-    channels_.setBounds(sg.removeFromTop(20));
+    for (auto* l : {&load_, &latency_, &channels_}) {
+        l->setVisible(showDetails_);
+        l->setBounds(showDetails_ ? sg.removeFromTop(20) : juce::Rectangle<int>());
+    }
 
     favCard_ = r;
     auto f = favCard_.reduced(14, 10);
