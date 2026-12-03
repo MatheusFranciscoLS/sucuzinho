@@ -37,6 +37,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 **Painel** — o dia a dia.
 - Preset ativo, com ◀ ▶ para trocar (anda pelos favoritos; se não houver favoritos, por todos) e ☆ para favoritar.
 - **Microfone mudo:** os outros apps recebem silêncio. **Efeitos ligados:** desmarque para enviar sua voz original sem efeitos.
+- **Redução de ruído (RNNoise):** tira chiado, ventilador, ar-condicionado e barulho de teclado da sua voz com uma rede neural pequena, 100 % no seu PC (desligada por padrão). Adiciona cerca de **30 ms** de atraso e usa ~4 % de um núcleo do processador. A barra ao lado ajusta a intensidade (100 % = tira o máximo; menos = deixa passar um pouco do som original). Atalho padrão: **Ctrl+Shift+F7**. Ela age **antes** dos efeitos. Se você fala muito baixo ou o ruído é de outra voz/música, o resultado pode soar "picotado": reduza a intensidade.
 - **Proteção contra estouro:** limitador de pico em -1 dBFS (ligado por padrão). Quando ele atua, o Painel mostra quantos dB está segurando.
 - **Favoritos:** um clique troca de preset. Os medidores, a latência e a carga do processador ficam embaixo.
 
@@ -65,7 +66,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 **Atalhos** — troca a voz com uma tecla, sem mexer no microfone dos outros apps.
 - Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O VoiceChanger decide se sai sua voz original ou alterada.
 - Atalhos padrão (valem mesmo com outro programa na frente): **Ctrl+Shift+F9** liga/desliga a voz alterada; **Ctrl+Shift+F10** altera a voz **só enquanto você segura**;
-  **Ctrl+Shift+F8** silencia o microfone; **Ctrl+Shift+F12 / F11** próximo/anterior preset (entre os favoritos).
+  **Ctrl+Shift+F8** silencia o microfone; **Ctrl+Shift+F7** liga/desliga a redução de ruído; **Ctrl+Shift+F12 / F11** próximo/anterior preset (entre os favoritos).
 - Para trocar um atalho: clique nele e aperte a nova combinação (Esc cancela, Delete remove). Letras precisam de Ctrl, Shift ou Alt junto; teclas F1 a F24 podem ir sozinhas.
   Uma combinação não pode ser usada em duas ações.
 - Há um bipe opcional no fone ao trocar (agudo = voz alterada, grave = original) e a opção de abrir o app já com a voz original.

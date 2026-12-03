@@ -14,7 +14,7 @@ testado só pelas medições de `docs/testes.md`.
 | Limitador de pico na saída | cadeias de voz de podcast terminam com limitador ([MasteringBOX](https://www.masteringbox.com/learn/podcast-mastering)) | **Sim**: teto -1 dBFS, 1,5 ms, ligado por padrão |
 | Meta de volume (~ -16 LUFS em podcast) | mesma fonte (é uma meta de podcast, não de Discord) | **Parcial**: presets nivelados entre si (±0,25 dB, medido por RMS); **não há medidor LUFS** |
 | Ordem típica: gate → EQ → compressor → de-esser → limitador | [Audacity forum](https://forum.audacityteam.org/t/for-podcasters-what-order-do-you-apply-effects-on-you-voice/92510), [MusicRadar](https://musicradar.com/how-to/vocal-chain) | Ordem configurável pelo usuário; **falta de-esser** |
-| Redução de ruído por IA | RNNoise (Xiph, licença BSD, quadros de 480 amostras a 48 kHz) ([repositório](https://github.com/xiph/rnnoise)) | **Não**: só o gate. Próximo candidato forte |
+| Redução de ruído por IA | RNNoise (Xiph, licença BSD, quadros de 480 amostras a 48 kHz) ([repositório](https://github.com/xiph/rnnoise)) | **Sim** (03/12/2026): RNNoise 0.2, 48 kHz direto ou reamostrado, intensidade ajustável, atalho Ctrl+Shift+F7 |
 | EQ paramétrico e plugins VST | Equalizer APO ([site](https://equalizerapo.sourceforge.io/)), Voicemeeter ([VB-Audio](https://vb-audio.com/Voicemeeter/)) | **Não** (EQ de 3 bandas; VST/CLAP está na lista "depois da v1") |
 | Mixer de várias entradas/saídas | Voicemeeter | **Não** (fora do escopo: 1 microfone → 1 cabo) |
 | Ouvir a própria voz ao vivo (monitoração) | comum em mixers | **Não** (só o teste gravado e a pré-escuta do soundboard) |

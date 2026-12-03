@@ -20,13 +20,28 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
 
     for (auto* c : std::initializer_list<juce::Component*>{&presetName_, &presetDesc_, &status_, &latency_, &load_,
                                                            &channels_, &favTitle_, &favEmpty_, &prev_, &next_,
-                                                           &favorite_, &mute_, &effects_, &limiter_, &inMeter_, &outMeter_})
+                                                           &favorite_, &mute_, &effects_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_})
         addAndMakeVisible(*c);
     effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
     limiter_.setToggleState(s_.engine().limiterEnabled(), juce::dontSendNotification);
     limiter_.onClick = [this] {
         s_.engine().setLimiterEnabled(limiter_.getToggleState());
         s_.engine().settings().setValue("limiter", limiter_.getToggleState());
+        s_.engine().settings().saveIfNeeded();
+    };
+    noise_.setToggleState(s_.engine().noiseReduction(), juce::dontSendNotification);
+    noise_.onClick = [this] {
+        s_.engine().setNoiseReduction(noise_.getToggleState());
+        s_.engine().settings().setValue("noise", noise_.getToggleState());
+        s_.engine().settings().saveIfNeeded();
+    };
+    noiseAmount_.setRange(0.0, 100.0, 1.0);
+    noiseAmount_.setTextValueSuffix(" %");
+    noiseAmount_.setValue(s_.engine().noiseAmount() * 100.0, juce::dontSendNotification);
+    noiseAmount_.setTooltip(txt("Intensidade da redução de ruído: 100 % tira o máximo; menos mistura um pouco do som original."));
+    noiseAmount_.onValueChange = [this] {
+        s_.engine().setNoiseAmount(static_cast<float>(noiseAmount_.getValue() / 100.0));
+        s_.engine().settings().setValue("noiseAmount", noiseAmount_.getValue() / 100.0);
         s_.engine().settings().saveIfNeeded();
     };
     mute_.onClick = [this] { s_.engine().setMuted(mute_.getToggleState()); };
@@ -93,6 +108,8 @@ void DashboardPage::timerCallback() {
         mute_.setToggleState(s_.engine().muted(), juce::dontSendNotification);
     if (effects_.getToggleState() != s_.engine().effectsEnabled())
         effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
+    if (noise_.getToggleState() != s_.engine().noiseReduction())
+        noise_.setToggleState(s_.engine().noiseReduction(), juce::dontSendNotification);
     inMeter_.update(s_.engine().inputMeter().read());
     outMeter_.update(s_.engine().outputMeter().read());
     if (++ticks_ % 8 != 0)
@@ -187,11 +204,16 @@ void DashboardPage::resized() {
     presetDesc_.setBounds(p);
     r.removeFromTop(12);
 
-    switchCard_ = r.removeFromTop(106);
+    switchCard_ = r.removeFromTop(134);
     auto s = switchCard_.reduced(14, 10);
     mute_.setBounds(s.removeFromTop(28));
     effects_.setBounds(s.removeFromTop(28));
     limiter_.setBounds(s.removeFromTop(28));
+    {
+        auto row = s.removeFromTop(28);
+        noiseAmount_.setBounds(row.removeFromRight(180));
+        noise_.setBounds(row);
+    }
     r.removeFromTop(12);
 
     signalCard_ = r.removeFromBottom(176);

@@ -35,6 +35,29 @@ FetchContent_Declare(opus
     GIT_SHALLOW ON)
 FetchContent_MakeAvailable(opus)
 
+# RNNoise 0.2 (BSD-3, Xiph/Mozilla): redução de ruído local por rede neural pequena. O tarball de release já traz o modelo
+# (rnnoise_data.c); compilamos em C puro (sem SIMD) por um alvo nosso, porque o projeto usa autotools.
+FetchContent_Declare(rnnoise
+    URL https://github.com/xiph/rnnoise/releases/download/v0.2/rnnoise-0.2.tar.gz
+    URL_HASH SHA256=90fce4b00b9ff24c08dbfe31b82ffd43bae383d85c5535676d28b0a2b11c0d37
+    DOWNLOAD_EXTRACT_TIMESTAMP ON)
+FetchContent_MakeAvailable(rnnoise)
+add_library(rnnoise STATIC
+    ${rnnoise_SOURCE_DIR}/src/denoise.c
+    ${rnnoise_SOURCE_DIR}/src/rnn.c
+    ${rnnoise_SOURCE_DIR}/src/pitch.c
+    ${rnnoise_SOURCE_DIR}/src/kiss_fft.c
+    ${rnnoise_SOURCE_DIR}/src/celt_lpc.c
+    ${rnnoise_SOURCE_DIR}/src/nnet.c
+    ${rnnoise_SOURCE_DIR}/src/nnet_default.c
+    ${rnnoise_SOURCE_DIR}/src/parse_lpcnet_weights.c
+    ${rnnoise_SOURCE_DIR}/src/rnnoise_data.c
+    ${rnnoise_SOURCE_DIR}/src/rnnoise_tables.c)
+target_include_directories(rnnoise PUBLIC ${rnnoise_SOURCE_DIR}/include PRIVATE ${rnnoise_SOURCE_DIR}/src ${CMAKE_CURRENT_LIST_DIR}/rnnoise_shim)
+if(MSVC)
+    target_compile_options(rnnoise PRIVATE /w)
+endif()
+
 if(VC_BUILD_APP)
     FetchContent_Declare(juce
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git

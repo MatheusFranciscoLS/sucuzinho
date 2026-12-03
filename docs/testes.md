@@ -141,3 +141,12 @@ Build Release; `vc_tests`: **119/119** passam. Novos testes: 4 do limitador (tet
 - **Medição objetiva** (ferramenta `vc_tests "[.inteligibilidade]"`, com uma fala real; compara o envelope de 5 faixas de frequência do original com o resultado; é só um indicador, **não** substitui ouvir): nota **0,861 → 0,950** (Masculina grave: 0,928; Monstro: 0,925; Orc: 0,942); energia das faixas de 2-4 kHz e 4-7 kHz (consoantes) vs original: -5,5/-11,1 dB → -3,4/-5,0 dB.
 - Bibliotecas já instaladas recebem a nova versão sozinhas (marcador de fábrica "3": só o Demônio é reescrito; favorito mantido). Teste novo: `refreshFactory` (122/122 testes passam).
 - **Não verificado:** como soa de verdade (não consigo ouvir); o dono precisa escutar e dizer se ainda está ruim.
+
+## 03/12/2026 — Redução de ruído (RNNoise)
+`vc_tests`: **126/126** (4 novos). Medições reais (RNNoise 0.2, caminho em C puro, MSVC Release):
+- Sem a rede (só quadros/reamostragem), seno de 300 Hz, 1 kHz e 4 kHz em **48, 44,1 e 96 kHz** volta igual, atrasado, com erro ≥ 35 dB abaixo do sinal. Resultado idêntico com blocos de 480 ou de 77 amostras. Intensidade 0 % devolve o original atrasado exatamente.
+- Ruído branco contínuo sozinho (3 s): redução > 12 dB exigida pelo teste (48 e 44,1 kHz).
+- **Fala real (áudio do dono, 2,5 s) + ruído branco, 48 kHz** (`"[.medicao_ruido]"`): atraso medido **1440 amostras = 30 ms**; trecho só com ruído: **-69 dB (SNR de entrada 20 dB) a -90 dB (0 dB)**. SNR de saída contra a fala limpa: 8,4 / 7,3 / 6,7 / 5,8 dB para entradas de 20 / 10 / 5 / 0 dB, ou seja, **ganho de SNR de -12,9 / -4,0 / +0,5 / +4,5 dB**. Leitura honesta: com o microfone já limpo (≥ 10 dB de SNR) o filtro **mexe na própria voz** e piora a comparação de forma de onda; ele só compensa com ruído alto. Por isso é opcional e tem controle de intensidade.
+- CPU: **~3,9-4,1 %** de um núcleo (≈ 40 ms de processamento por segundo de áudio), sem otimização SIMD.
+- **No app real** (microfone do headset, quarto quieto, voz original): nível no `CABLE Output` **-65,6 dBFS (rms) desligado → -100 dBFS ligado** (ruído de ambiente eliminado); latência do painel **121,5 → 151,5 ms** (+30 ms); carga do processamento média 5,3 % (pior bloco 8,5 %, 1,7 ms). Clique no botão e **Ctrl+Shift+F7** ligam e desligam (conferido pelo estado do botão).
+- **Não verificado:** como a **minha voz** soa com o filtro (não falei durante o teste e não consigo ouvir); ruído de outras vozes/música; 44,1 kHz dentro do app (testado só em unidade); outros PCs.

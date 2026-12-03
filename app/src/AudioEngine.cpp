@@ -67,6 +67,8 @@ bool AudioEngine::cableInstalled() { return vc::findDevice(toStd(outputNames()),
 
 void AudioEngine::loadSettings() {
     limiterOn_.store(settings_->getBoolValue("limiter", true));
+    noiseOn_.store(settings_->getBoolValue("noise", false));
+    noiseAmount_.store(static_cast<float>(settings_->getDoubleValue("noiseAmount", 1.0)));
     desired_.mode = settings_->getValue("mode", kModeShared);
     if (desired_.mode != kModeShared && desired_.mode != kModeLowLatency)
         desired_.mode = kModeShared;
@@ -229,7 +231,7 @@ EngineStatus AudioEngine::status() const {
         st.xruns = d->getXRunCount();
         st.numInputChannels = d->getActiveInputChannels().countNumberOfSetBits();
         st.numOutputChannels = d->getActiveOutputChannels().countNumberOfSetBits();
-        st.effectsLatency = chain_.latencySamples() + limiter_.latencySamples();
+        st.effectsLatency = chain_.latencySamples() + limiter_.latencySamples() + (noiseOn_.load() ? ns_.latencySamples() : 0);
     }
     return st;
 }
@@ -255,6 +257,11 @@ void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device) {
     const int block = std::max(64, device->getCurrentBufferSizeSamples());
     mono_.assign(static_cast<size_t>(block), 0.0f);
     dry_.assign(static_cast<size_t>(block), 0.0f);
+    raw_.assign(static_cast<size_t>(block), 0.0f);
+    ns_.prepare(device->getCurrentSampleRate());
+    nsGain_ = 0.0f;
+    nsWarm_ = 0;
+    nsRunning_ = false;
     const auto recSamples = static_cast<size_t>(kMaxTestSeconds * device->getCurrentSampleRate()) + 1;
     recOrig_.assign(recSamples, 0.0f);
     recProc_.assign(recSamples, 0.0f);
@@ -296,8 +303,31 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                 for (int c = 0; c < numIn; ++c)
                     sum += in[c][pos + i];
                 mono[i] = sum / static_cast<float>(numIn);
-                dry[i] = mono[i];
+                raw_[static_cast<size_t>(i)] = mono[i];
             }
+            // Redução de ruído (antes da cadeia de efeitos). Ligar/desligar tem rampa de ~20 ms: só mistura o sinal tratado
+            // depois que a rede já "encheu" (atraso), senão haveria um buraco de silêncio no começo.
+            const bool nsOn = noiseOn_.load(std::memory_order_relaxed);
+            if (nsOn && !nsRunning_) {
+                ns_.reset();
+                nsRunning_ = true;
+                nsWarm_ = 0;
+            }
+            if (nsRunning_) {
+                ns_.setAmount(noiseAmount_.load(std::memory_order_relaxed));
+                ns_.process(mono, m);
+                nsWarm_ += m;
+                const float step = 1.0f / static_cast<float>(0.02 * sampleRate_.load(std::memory_order_relaxed));
+                const float target = (nsOn && nsWarm_ >= ns_.latencySamples()) ? 1.0f : 0.0f;
+                for (int i = 0; i < m; ++i) {
+                    nsGain_ = nsGain_ < target ? std::min(target, nsGain_ + step) : std::max(target, nsGain_ - step);
+                    mono[i] = raw_[static_cast<size_t>(i)] + (mono[i] - raw_[static_cast<size_t>(i)]) * nsGain_;
+                }
+                if (!nsOn && nsGain_ <= 0.0f)
+                    nsRunning_ = false;
+            }
+            for (int i = 0; i < m; ++i)
+                dry[i] = mono[i];
             float* chans[1] = {mono};
             chain_.process(chans, 1, m); // a cadeia roda sempre (mantém o estado interno); a mistura abaixo decide o que sai
 
@@ -312,7 +342,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                 muteGain_ += dMute;
                 const float mix = dry[i] + (mono[i] - dry[i]) * wetGain_;
                 if (recording && recPos + i < recLen) {
-                    recOrig_[static_cast<size_t>(recPos + i)] = dry[i];
+                    recOrig_[static_cast<size_t>(recPos + i)] = raw_[static_cast<size_t>(i)];
                     recProc_[static_cast<size_t>(recPos + i)] = mix;
                     written = i + 1;
                 }

@@ -8,7 +8,7 @@ Registro curto de decisões. Cada item separa **comprovado** (visto na fonte, co
 |---|---|---|---|---|
 | JUCE | **9.0.6** (tag mais recente) | AGPLv3 ou licença comercial JUCE 9 | `LICENSE.md` da tag 9.0.6: módulos "dual-licensed under the AGPLv3 and the commercial JUCE licence". CMake mínimo 3.22. | Usar pela AGPLv3 não exige cadastro nem pagamento; o custo é manter o código do app aberto (AGPLv3) se for distribuído. |
 | signalsmith-stretch | **1.4.0** | MIT | `LICENSE.txt` (MIT). README da 1.4.0 documenta `setFormantFactor`, `setFormantSemitones` e `setFormantBase` (formant com compensação de pitch). CMake próprio busca `signalsmith-linear` 0.6.4 (MIT). | Qualidade do formant é "menos afiada que PSOLA" (palavras do README); vamos medir no teste de escuta. |
-| RNNoise | **v0.2** (opcional, ainda não incluído) | BSD-3-Clause | `COPYING` do repositório xiph/rnnoise (BSD de 3 cláusulas). | Os pesos do modelo são baixados à parte no build oficial; tratar isso quando a redução de ruído entrar. |
+| RNNoise | **v0.2** (incluído em 03/12/2026) | BSD-3-Clause | `COPYING` do repositório xiph/rnnoise (BSD de 3 cláusulas). | O tarball de release do GitHub já traz o modelo (`rnnoise_data.c`), fixado por SHA-256 em `cmake/deps.cmake`. |
 
 **Decisão:** a stack do CLAUDE.md continua válida, com uma mudança: **JUCE 9.0.6 em vez de JUCE 8**, porque o 9 já
 saiu, mantém a mesma licença (AGPLv3) e é a linha com suporte atual (ferramentas novas como o VS 2026).
@@ -162,3 +162,12 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - O dono tentou adicionar um .ogg do WhatsApp ao Soundboard e não salvou: era **OGG Opus**, e o JUCE só lê OGG Vorbis.
 - Decisão: adicionar **libopus 1.5.2** (BSD-3, grátis, fixada em `cmake/deps.cmake`) e um leitor de contêiner OGG próprio e pequeno (`vc_core/src/OggOpus.cpp`), usado como segunda tentativa quando o JUCE não abre o arquivo. Crédito em `THIRD-PARTY-NOTICES.txt`.
 - Isto **não** é a redução de ruído (RNNoise), que continua para depois.
+
+## Rodada 5 (03/12/2026): redução de ruído (RNNoise)
+- **RNNoise 0.2** (BSD-3) compilado em C puro (sem SIMD) por um alvo CMake nosso (o projeto usa autotools). O tarball não traz `os_support.h` (vem do Opus): um cabeçalho mínimo em `cmake/rnnoise_shim/` define só o `OPUS_CLEAR`. Código do app em `vc_dsp/NoiseSuppressor` (sem JUCE).
+- Quadros de 480 amostras a 48 kHz. Em 44,1/96 kHz etc. reamostra com sinc de janela (Blackman-Harris) para 48 kHz e de volta; atraso fixo e inteiro em amostras do dispositivo.
+- **Atraso medido: 30 ms** (10 ms de quadro + 20 ms de sobreposição interna do RNNoise, medido correlacionando fala real com a saída). Por isso a função começa **desligada** e não gasta CPU nem atraso quando desligada.
+- Ligar/desligar tem rampa de ~20 ms e só mistura o sinal tratado depois que a rede "encheu" (senão haveria um buraco de silêncio no começo).
+- Age **antes** da cadeia de efeitos. A gravação de teste do Editor continua usando o microfone cru como "original".
+- Atalho Ctrl+Shift+F7 (ligar/desligar); intensidade 0-100 % no Painel.
+- Pendência 20: em CPU, o RNNoise usa o caminho genérico em C (sem AVX2). Mede ~4 % de um núcleo; não otimizado.

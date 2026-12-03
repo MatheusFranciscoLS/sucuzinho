@@ -28,7 +28,9 @@ private:
     juce::TextButton prev_{txt("◀")}, next_{txt("▶")}, favorite_{txt("☆ Favorito")};
     juce::ToggleButton mute_{txt("Microfone mudo (silêncio para os outros apps)")},
         effects_{txt("Efeitos ligados (desligado = sua voz original)")},
-        limiter_{txt("Proteção contra estouro (limitador de pico em -1 dBFS)")};
+        limiter_{txt("Proteção contra estouro (limitador de pico em -1 dBFS)")},
+        noise_{txt("Redução de ruído (tira chiado, ventilador e teclado; +30 ms de atraso)")};
+    juce::Slider noiseAmount_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
     LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};
     std::vector<Tile> tiles_;
     juce::Rectangle<int> presetCard_, switchCard_, favCard_, signalCard_;

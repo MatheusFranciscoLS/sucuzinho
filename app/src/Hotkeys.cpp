@@ -27,7 +27,7 @@ bool isModifierKey(int vk) {
 bool isFunctionKey(int vk) { return vk >= VK_F1 && vk <= VK_F24; }
 
 juce::String keyOf(int index) {
-    static const char* k[] = {"hk.toggle", "hk.hold", "hk.mute", "hk.next", "hk.prev"};
+    static const char* k[] = {"hk.toggle", "hk.hold", "hk.mute", "hk.next", "hk.prev", "hk.noise"};
     return index < Hotkeys::kCount ? juce::String(k[index]) : "hk.pad." + juce::String(index - Hotkeys::kCount);
 }
 } // namespace
@@ -39,6 +39,7 @@ juce::String Hotkeys::actionName(HotAction a) {
     case HotAction::ToggleMute: return txt("Silenciar o microfone");
     case HotAction::NextPreset: return txt("Próximo preset");
     case HotAction::PrevPreset: return txt("Preset anterior");
+    case HotAction::ToggleNoise: return txt("Ligar/desligar a redução de ruído");
     default: return {};
     }
 }
@@ -50,6 +51,7 @@ juce::String Hotkeys::actionHelp(HotAction a) {
     case HotAction::ToggleMute: return txt("Corta o som que sai para os outros apps (sem mexer no Discord).");
     case HotAction::NextPreset: return txt("Passa para o próximo favorito (ou próximo preset, se não houver favoritos).");
     case HotAction::PrevPreset: return txt("Volta ao favorito anterior.");
+    case HotAction::ToggleNoise: return txt("Liga ou desliga o filtro que tira chiado, ventilador e barulho de teclado.");
     default: return {};
     }
 }
@@ -61,6 +63,7 @@ Combo Hotkeys::defaultCombo(HotAction a) {
     case HotAction::ToggleMute: return {kCtrl | kShift, VK_F8};
     case HotAction::NextPreset: return {kCtrl | kShift, VK_F12};
     case HotAction::PrevPreset: return {kCtrl | kShift, VK_F11};
+    case HotAction::ToggleNoise: return {kCtrl | kShift, VK_F7};
     default: return {};
     }
 }
@@ -225,6 +228,14 @@ void Hotkeys::fire(int index, bool pressed) {
         if (pressed) {
             s_.stepPreset(-1);
             beep(900);
+        }
+        break;
+    case HotAction::ToggleNoise:
+        if (pressed) {
+            eng.setNoiseReduction(!eng.noiseReduction());
+            eng.settings().setValue("noise", eng.noiseReduction());
+            eng.settings().saveIfNeeded();
+            beep(eng.noiseReduction() ? 1000 : 600);
         }
         break;
     default: break;

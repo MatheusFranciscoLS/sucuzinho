@@ -10,6 +10,7 @@
 #include <vc_dsp/EffectChain.h>
 #include <vc_dsp/LevelMeter.h>
 #include <vc_dsp/Limiter.h>
+#include <vc_dsp/NoiseSuppressor.h>
 #include <vc_dsp/LoadMeter.h>
 
 #include "Text.h"
@@ -77,6 +78,11 @@ public:
     // ---- limitador de saída (proteção contra estouro, teto -1 dBFS). Ligado por padrão; sempre no caminho (1,5 ms).
     void setLimiterEnabled(bool on) noexcept { limiterOn_.store(on, std::memory_order_relaxed); }
     bool limiterEnabled() const noexcept { return limiterOn_.load(std::memory_order_relaxed); }
+    // Redução de ruído (RNNoise): liga/desliga e intensidade (0..1). Desligada, não gasta CPU nem adiciona atraso.
+    void setNoiseReduction(bool on) noexcept { noiseOn_.store(on, std::memory_order_relaxed); }
+    bool noiseReduction() const noexcept { return noiseOn_.load(std::memory_order_relaxed); }
+    void setNoiseAmount(float a) noexcept { noiseAmount_.store(a, std::memory_order_relaxed); }
+    float noiseAmount() const noexcept { return noiseAmount_.load(std::memory_order_relaxed); }
     float limiterReductionDb() noexcept { return limiterReduction_.exchange(0.0f, std::memory_order_relaxed); } // maior redução desde a última leitura
 
     // ---- gravação de teste (Editor): guarda até 10 s da voz original e da processada
@@ -130,6 +136,13 @@ private:
     std::vector<float> dry_;  // cópia do microfone em mono antes dos efeitos
     std::atomic<bool> muted_{false}, effectsOn_{true}, limiterOn_{true};
     std::atomic<float> limiterReduction_{0.0f};
+    std::atomic<bool> noiseOn_{false};
+    std::atomic<float> noiseAmount_{1.0f};
+    vc::NoiseSuppressor ns_;
+    std::vector<float> raw_;   // microfone em mono sem nenhum tratamento
+    float nsGain_ = 0.0f;      // 0 = sem redução, 1 = reduzida (rampa suave); só a thread de áudio mexe
+    long long nsWarm_ = 0;     // amostras processadas desde que ligou (espera o atraso da rede antes de misturar)
+    bool nsRunning_ = false;
     vc::Limiter limiter_;
     vc::ClipPlayer clips_;
     bool limiterWasOn_ = true; // só a thread de áudio mexe

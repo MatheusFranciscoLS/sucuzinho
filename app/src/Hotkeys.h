@@ -7,7 +7,7 @@
 #include <array>
 #include <functional>
 
-enum class HotAction { ToggleEffects, HoldEffects, ToggleMute, NextPreset, PrevPreset, Count };
+enum class HotAction { ToggleEffects, HoldEffects, ToggleMute, NextPreset, PrevPreset, ToggleNoise, Count };
 
 struct Combo {
     int mods = 0; // 1 = Ctrl, 2 = Shift, 4 = Alt
