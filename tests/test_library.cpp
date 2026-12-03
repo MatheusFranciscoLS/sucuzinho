@@ -288,7 +288,7 @@ TEST_CASE("Biblioteca: refreshFactory reescreve so o preset revisado, mantem fav
     Preset old = lib.find("factory.jogo.demonio")->preset;
     for (auto& fx : old.effects)
         if (fx.effect == "pitch")
-            fx.params[0].second = -9.0f;
+            fx.params[0].second = -3.0f;
     REQUIRE(lib.overwrite(old));
     REQUIRE(lib.setFavorite("factory.jogo.demonio", true));
     REQUIRE(lib.deletePreset("factory.voz.robotica"));
@@ -298,9 +298,9 @@ TEST_CASE("Biblioteca: refreshFactory reescreve so o preset revisado, mantem fav
                 return fx.params[0].second;
         return 999.0f;
     };
-    REQUIRE(pitchOf("factory.jogo.demonio") == -9.0f);
+    REQUIRE(pitchOf("factory.jogo.demonio") == -3.0f);
     REQUIRE(lib.refreshFactory({"factory.jogo.demonio", "factory.voz.robotica"}));
-    REQUIRE(pitchOf("factory.jogo.demonio") == -6.0f);                // valor revisado voltou
+    REQUIRE(pitchOf("factory.jogo.demonio") == -9.0f);                // valor revisado voltou
     REQUIRE(lib.find("factory.jogo.demonio")->preset.favorite);        // favorito preservado
     REQUIRE(lib.find("factory.voz.robotica") == nullptr);              // apagado de proposito nao volta
 }

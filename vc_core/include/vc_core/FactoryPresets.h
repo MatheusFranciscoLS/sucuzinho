@@ -9,9 +9,11 @@ const std::vector<Preset>& factoryPresets();
 inline constexpr std::size_t kFactoryV1Count = 25;
 // Os 68 primeiros são da versão 2 em diante (marcadores "2", "3" e "4"); a partir do 69º vêm os "Clássicos" (marcador "5").
 inline constexpr std::size_t kFactoryV4Count = 68;
+// Os 85 primeiros existem desde o marcador "5"; o marcador "6" só revisa presets (sem novos).
+inline constexpr std::size_t kFactoryV5Count = 85;
 // Presets de fábrica cujos valores foram revisados depois de publicados (o app reescreve só estes em bibliotecas antigas).
 // Revisão 3: "Demônio" estava ininteligível. Revisão 4: ajuste por reconhecimento de fala (Whisper) dos presets com muito
-// eco/reverb/flanger ou timbre extremo (docs/testes.md). O marcador de versão da biblioteca é "5" (revisão 5: 17 presets "Clássicos" medidos no Clownfish).
+// eco/reverb/flanger ou timbre extremo (docs/testes.md). O marcador de versão da biblioteca é "6" (revisão 5: 17 presets "Clássicos" medidos no Clownfish; revisão 6: Demônio, Fantasma, Gigante, Monstro, Terror, Espacial e Catedral voltam a soar fortes, escolhidos após o teste de ouvido).
 inline constexpr const char* kFactoryRevised[] = {
     "factory.jogo.demonio",
     "factory.ambiente.catedral",
