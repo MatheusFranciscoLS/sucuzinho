@@ -1,5 +1,6 @@
 #pragma once
 #include "AudioEngine.h"
+#include "EffectsPanel.h"
 #include "LevelMeterView.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -21,8 +22,11 @@ private:
 
     juce::Label title_, modeLabel_, inLabel_, outLabel_, rateLabel_, bufLabel_;
     juce::ComboBox modeBox_, inBox_, outBox_, rateBox_, bufBox_;
-    juce::Label status_, latency_, load_;
+    juce::Label status_, latency_, load_, channels_;
     LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};
+    juce::Label effectsTitle_;
+    EffectsPanel effects_{engine_.chain()};
+    juce::Viewport effectsView_;
     bool updating_ = false;
     int timerTicks_ = 0;
 

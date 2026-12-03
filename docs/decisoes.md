@@ -52,3 +52,25 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **Achado (comprovado):** o caminho dentro do VB-Cable custa ~120 ms além dos buffers informados.
   **Inferido, a verificar:** o painel de controle do VB-Cable tem ajuste de latência interna que pode reduzir isso.
   Mudar configuração de driver é decisão do dono; fica para uma fatia própria com medição antes e depois.
+
+## 02/12/2026 — Etapa 3: efeitos
+- **Arquitetura:** `vc_dsp` tem `Effect` (parâmetros atômicos + suavização de ~25 ms), 11 efeitos e `EffectChain`
+  (ordem configurável, liga/desliga com cruzamento de um bloco). Nada de alocação, lock ou I/O no `process()`.
+  Ordem padrão: ruído, tom/formant, distorção, modulação, EQ, compressor, coro, flanger, eco, reverb, volume.
+- **Tom e formant são um módulo só** (`PitchFormant`): usam a mesma análise do signalsmith-stretch. Parâmetros: tom (st),
+  formant (st) e "manter timbre". Com manter timbre ligado (padrão) o formant é absoluto (0 = timbre original).
+- **Liberação do redutor de ruído** = tempo para o ganho cair 60 dB (a constante de tempo pura fechava devagar demais:
+  só -44 dB depois de 0,5 s); ataque = tempo até 90%. Compressor usa constantes de tempo clássicas, detector RMS de 5 ms.
+- **Testes de DSP rodam em Release**: o README do signalsmith-stretch avisa que Debug fica até 10x mais lento.
+- **Painel de efeitos gerado dos `ParamInfo`** (liga/desliga, slider, "Padrão") já está no app: é a base do Editor da etapa 5.
+  Estado dos efeitos ainda não é salvo (presets entram na etapa 4).
+- **Motor:** o microfone entra em mono (média dos canais), passa pela cadeia e vai igual para os dois canais da saída;
+  `ScopedNoDenormals` na thread de áudio.
+
+## Pendências de polimento (registradas, não esquecidas)
+1. **Latência total:** driver 40 ms + Tom e formant 120 ms + VB-Cable ~120 ms. Tentar blocos menores no signalsmith (configure) e ouvir a diferença;
+   investigar o ajuste do VB-Cable; modo de baixa latência do WASAPI (falha com este par por taxas diferentes).
+2. **Volume com "manter timbre"** cai até ~6 dB em subidas de tom: compensar com ganho automático lento.
+3. **Distorção sem oversampling:** pode ter aliasing audível em ganhos altos; avaliar 2x/4x depois de ouvir.
+4. **Reverb/coro/flanger** são mono por canal; estéreo de verdade só se o app passar a ter entrada estéreo.
+5. **Smart App Control** pode bloquear o app em outros PCs (etapa 6).

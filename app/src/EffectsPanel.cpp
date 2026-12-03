@@ -1,0 +1,75 @@
+#include "EffectsPanel.h"
+
+#include <cmath>
+
+EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
+    for (int id : vc::EffectChain::defaultOrder()) {
+        auto& fx = chain_.effect(id);
+        Section s;
+        s.id = id;
+
+        s.toggle = std::make_unique<juce::ToggleButton>(txt(fx.name()));
+        s.toggle->setToggleState(chain_.isEnabled(id), juce::dontSendNotification);
+        s.toggle->onClick = [this, id, t = s.toggle.get()] { chain_.setEnabled(id, t->getToggleState()); };
+        addAndMakeVisible(*s.toggle);
+
+        s.reset = std::make_unique<juce::TextButton>(txt("Padrão"));
+        s.reset->onClick = [this, id] {
+            chain_.effect(id).resetParams();
+            for (auto& sec : sections_)
+                if (sec.id == id)
+                    for (int p = 0; p < chain_.effect(id).numParams(); ++p)
+                        sec.rows[static_cast<size_t>(p)].slider->setValue(chain_.effect(id).paramInfo(p).def,
+                                                                          juce::dontSendNotification);
+        };
+        addAndMakeVisible(*s.reset);
+
+        for (int p = 0; p < fx.numParams(); ++p) {
+            const auto& info = fx.paramInfo(p);
+            Row r;
+            r.label = std::make_unique<juce::Label>();
+            r.label->setText(txt(info.name), juce::dontSendNotification);
+            r.label->setFont(juce::FontOptions(13.0f));
+            addAndMakeVisible(*r.label);
+
+            r.slider = std::make_unique<juce::Slider>(juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight);
+            const bool discrete = !info.smooth;
+            const double range = static_cast<double>(info.max) - info.min;
+            r.slider->setRange(info.min, info.max, discrete ? 1.0 : (range > 100.0 ? 0.1 : 0.01));
+            if (!discrete && info.min > 0.0f && info.max / info.min > 20.0f) // Hz e ms: escala logarítmica
+                r.slider->setSkewFactorFromMidPoint(std::sqrt(static_cast<double>(info.min) * info.max));
+            r.slider->setNumDecimalPlacesToDisplay(discrete ? 0 : (range > 100.0 ? 0 : 2));
+            r.slider->setTextValueSuffix(info.unit[0] != 0 ? juce::String(" ") + txt(info.unit) : juce::String());
+            r.slider->setTextBoxStyle(juce::Slider::TextBoxRight, false, 90, 20);
+            r.slider->setValue(fx.getParam(p), juce::dontSendNotification);
+            r.slider->setDoubleClickReturnValue(true, info.def);
+            r.slider->onValueChange = [this, id, p, sl = r.slider.get()] {
+                chain_.effect(id).setParam(p, static_cast<float>(sl->getValue()));
+            };
+            addAndMakeVisible(*r.slider);
+            s.rows.push_back(std::move(r));
+        }
+        sections_.push_back(std::move(s));
+    }
+
+    int h = 0;
+    for (auto& s : sections_)
+        h += kHeadH + static_cast<int>(s.rows.size()) * kRowH + kSectionGap;
+    contentHeight_ = h;
+}
+
+void EffectsPanel::resized() {
+    auto r = getLocalBounds();
+    for (auto& s : sections_) {
+        auto head = r.removeFromTop(kHeadH);
+        s.reset->setBounds(head.removeFromRight(70).reduced(0, 3));
+        s.toggle->setBounds(head);
+        for (auto& row : s.rows) {
+            auto line = r.removeFromTop(kRowH);
+            line.removeFromLeft(14);
+            row.label->setBounds(line.removeFromLeft(170));
+            row.slider->setBounds(line);
+        }
+        r.removeFromTop(kSectionGap);
+    }
+}

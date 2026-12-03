@@ -6,6 +6,7 @@
 #include <juce_events/juce_events.h>
 #include <juce_data_structures/juce_data_structures.h>
 
+#include <vc_dsp/EffectChain.h>
 #include <vc_dsp/LevelMeter.h>
 #include <vc_dsp/LoadMeter.h>
 
@@ -14,6 +15,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <vector>
 
 inline constexpr const char* kModeShared = "Windows Audio";
 inline constexpr const char* kModeLowLatency = "Windows Audio (Low Latency Mode)";
@@ -33,6 +35,7 @@ struct EngineStatus {
     int bufferSize = 0;
     int inputLatency = 0;    // amostras, informado pelo driver
     int outputLatency = 0;   // amostras, informado pelo driver
+    int effectsLatency = 0;  // amostras, soma dos efeitos ligados (ex.: pitch)
     int xruns = -1;          // falhas de buffer contadas pelo driver (-1 = não informado)
     int numInputChannels = 0;
     int numOutputChannels = 0;
@@ -59,6 +62,7 @@ public:
     vc::LevelMeter& inputMeter() noexcept { return inMeter_; }
     vc::LevelMeter& outputMeter() noexcept { return outMeter_; }
     vc::LoadMeter& loadMeter() noexcept { return load_; }
+    vc::EffectChain& chain() noexcept { return chain_; }
 
     std::function<void()> onStateChanged; // sempre na thread de mensagens
 
@@ -93,6 +97,8 @@ private:
     std::atomic<bool> passAudio_{false};
     std::atomic<double> sampleRate_{48000.0};
     std::atomic<bool> deviceError_{false};
+    vc::EffectChain chain_;
+    std::vector<float> mono_; // microfone em mono, processado pela cadeia
     vc::LevelMeter inMeter_, outMeter_;
     vc::LoadMeter load_;
 

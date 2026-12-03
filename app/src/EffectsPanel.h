@@ -1,0 +1,34 @@
+#pragma once
+// Painel gerado a partir dos ParamInfo de cada efeito: liga/desliga, um slider por parâmetro, "padrão".
+// Base do Editor da etapa 5 (que ganha campo numérico, reordenar e presets).
+#include "Text.h"
+
+#include <juce_gui_basics/juce_gui_basics.h>
+#include <vc_dsp/EffectChain.h>
+
+#include <memory>
+#include <vector>
+
+class EffectsPanel final : public juce::Component {
+public:
+    explicit EffectsPanel(vc::EffectChain& chain);
+    void resized() override;
+    int contentHeight() const noexcept { return contentHeight_; }
+
+private:
+    struct Row {
+        std::unique_ptr<juce::Label> label;
+        std::unique_ptr<juce::Slider> slider;
+    };
+    struct Section {
+        int id = 0;
+        std::unique_ptr<juce::ToggleButton> toggle;
+        std::unique_ptr<juce::TextButton> reset;
+        std::vector<Row> rows;
+    };
+
+    vc::EffectChain& chain_;
+    std::vector<Section> sections_;
+    int contentHeight_ = 0;
+    static constexpr int kSectionGap = 10, kRowH = 24, kHeadH = 30;
+};

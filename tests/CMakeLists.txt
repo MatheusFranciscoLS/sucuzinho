@@ -1,7 +1,13 @@
 add_executable(vc_tests
     test_level_meter.cpp
     test_load_meter.cpp
-    test_device_names.cpp)
+    test_device_names.cpp
+    test_effects_dynamics.cpp
+    test_effects_eq.cpp
+    test_effects_time.cpp
+    test_effects_shapers.cpp
+    test_effects_pitch.cpp
+    test_effect_chain.cpp)
 target_link_libraries(vc_tests PRIVATE vc_dsp vc_core Catch2::Catch2WithMain)
 
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)

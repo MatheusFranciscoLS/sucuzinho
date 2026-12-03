@@ -4,15 +4,20 @@
 //   Toca cliques em "CABLE Input" e os detecta em "CABLE Output" no mesmo callback (mesmo relógio de amostras):
 //   mede a latência real do caminho app -> cabo -> app que grava (o que o Discord/OBS recebem).
 //   Feche o VoiceChanger antes (ele também escreve no CABLE Input).
+// vc_probe bench [canais] [bloco]
+//   Mede o tempo de CPU de cada efeito (e da cadeia inteira) com ruído, em blocos de áudio. Use build Release.
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_events/juce_events.h>
+#include <vc_dsp/EffectChain.h>
 #include <vc_dsp/LevelMeter.h>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdio>
+#include <chrono>
 #include <cstring>
+#include <vector>
 
 namespace {
 
@@ -176,6 +181,50 @@ int runLoop(int reps) {
     return 0;
 }
 
+int runBench(int channels, int block) {
+    constexpr double sr = 48000.0;
+    constexpr int kBlocks = 3000; // 30 s de áudio com bloco de 480
+    std::printf("bench: %d canal(is), bloco %d amostras (%.1f ms), %.0f Hz, %d blocos\n", channels, block,
+                block * 1000.0 / sr, sr, kBlocks);
+    std::vector<float> noise(static_cast<size_t>(block) * 2);
+    uint32_t seed = 1;
+    for (auto& v : noise) {
+        seed = seed * 1664525u + 1013904223u;
+        v = 0.3f * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
+    }
+    const auto bench = [&](const char* label, vc::EffectChain& chain) {
+        chain.prepare({sr, block, channels});
+        std::vector<float> l(noise.begin(), noise.begin() + block), r(noise.begin() + block, noise.end());
+        double total = 0, worst = 0;
+        for (int b = 0; b < kBlocks; ++b) {
+            std::copy_n(noise.begin(), block, l.begin());
+            std::copy_n(noise.begin() + block, block, r.begin());
+            float* ch[2] = {l.data(), r.data()};
+            const auto t0 = std::chrono::steady_clock::now();
+            chain.process(ch, channels, block);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            if (b >= 100) { // descarta o aquecimento
+                total += ms;
+                worst = std::max(worst, ms);
+            }
+        }
+        const double avg = total / (kBlocks - 100), budget = block * 1000.0 / sr;
+        std::printf("%-16s média %.4f ms (%.2f%% do bloco)   pior %.4f ms (%.2f%%)   latência %d amostras (%.1f ms)\n",
+                    label, avg, 100.0 * avg / budget, worst, 100.0 * worst / budget, chain.latencySamples(),
+                    chain.latencySamples() * 1000.0 / sr);
+    };
+    for (int id = 0; id < vc::kEffectCount; ++id) {
+        vc::EffectChain chain;
+        chain.setEnabled(id, true);
+        bench(chain.effect(id).id(), chain);
+    }
+    vc::EffectChain all;
+    for (int id = 0; id < vc::kEffectCount; ++id)
+        all.setEnabled(id, true);
+    bench("TODOS ligados", all);
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -185,6 +234,10 @@ int main(int argc, char* argv[]) {
         return runLevel(argv[2], juce::String(argv[3]).getDoubleValue());
     if (mode == "loop")
         return runLoop(argc > 2 ? juce::String(argv[2]).getIntValue() : 20);
-    std::printf("uso: vc_probe level <prefixo-entrada> <segundos> | vc_probe loop [repeticoes]\n");
+    if (mode == "bench")
+        return runBench(argc > 2 ? juce::String(argv[2]).getIntValue() : 1,
+                        argc > 3 ? juce::String(argv[3]).getIntValue() : 480);
+    std::printf("uso: vc_probe level <prefixo-entrada> <segundos> | vc_probe loop [repeticoes] | "
+                "vc_probe bench [canais] [bloco]\n");
     return 1;
 }

@@ -28,3 +28,30 @@ Build Debug. Microfone "Microphone (HyperX Cloud III)", saída "CABLE Input (VB-
   então não há reconexão a fazer nesse caso.
 - **Não testado ainda:** trocar taxa e buffer clicando nos seletores (o caminho de código é o mesmo da escolha
   salva, mas não houve clique real).
+
+## 02/12/2026 — Etapa 3 (efeitos)
+Build **Release** (MSVC, x64, 48 kHz). `ctest --test-dir build -C Release`: **67/67 passaram** (54.257 verificações).
+Cada efeito tem testes físicos (não só "roda"): ganho em dB por frequência, atraso exato do eco, vale do flanger,
+bandas laterais do modulador em anel, harmônicos da distorção, curva do compressor, etc.
+- **Volume:** -6,02 dB = metade da amplitude; -60 dB = silêncio exato; mudança de ganho sem degrau.
+- **Redutor de ruído:** som alto passa (0 dB ±0,3); som baixo cai mais de 60 dB depois da liberação; "redução" limita em -20 dB ±1.
+- **Compressor:** entrada -9,03 dBFS, limiar -20, razão 4 -> saída -17,26 dBFS ±0,5 (conta teórica); ganho final soma exato.
+- **Equalizador:** transparente com tudo em zero (±0,05 dB); graves +12 -> +12 dB ±1,5 em 80 Hz; corte 300 Hz derruba 75 Hz em mais de 30 dB e dá -3 dB em 300 Hz.
+- **Eco:** impulso volta em 100 ms com 0,5; segundo eco 0,25; terceiro 0,125 (±0,005).
+- **Flanger:** com atraso fixo de 0,3 ms, 1666,7 Hz cai mais de 25 dB (vale do pente). **Reverb:** cauda decai e sala maior dura mais.
+- **Distorção:** 3º harmônico 0,8% com ganho 0 dB contra mais de 20% com 30 dB; modo duro limita o pico ao nível de saída.
+- **Modulação em anel:** 1000 Hz x 300 Hz vira 700 e 1300 Hz (0,4 cada ±0,02) e o 1000 some (<0,02). **Tremolo:** oscila de quase zero ao cheio.
+- **Tom e formant:** +12 st: 220 -> 440 Hz; -12 st: 440 -> 220 Hz; picos nas frequências certas em +12, -12, +7 e -5 st.
+  Formant em voz sintética (125 Hz): centroide do espectro sobe/desce mais de 13% com ±6 st sem mudar o tom.
+- **Cadeia:** tudo desligado = passagem **bit a bit idêntica**; liga/desliga com cruzamento sem estalo; a ordem muda o resultado
+  (volume antes/depois da distorção: pico 0,8 contra 0,1); ordem inválida é recusada; bloco maior que o previsto é fatiado;
+  todos os parâmetros no mínimo e no máximo, em todos os efeitos, não geram NaN nem estouro.
+- **CPU** (`vc_probe bench`, blocos de 10 ms, 1 canal): média por efeito entre 0,0003 e 0,069 ms (pitch o maior); **todos ligados: média 0,113 ms
+  (1,1% do bloco), pior 0,65 ms (6,5%)**. Em 2 canais: média 0,178 ms (1,8%), pior 0,62 ms (6,2%).
+- **Latência do Tom e formant: 120 ms** (5760 amostras a 48 kHz, informada pela biblioteca com a configuração padrão dela).
+- **Limitação medida do "manter timbre":** voz sintética a +5 st perde 5,6 dB de volume (e a -5 st perde 1,2 dB); seno puro a +12 st perde 8 dB.
+  Com "timbre acompanha o tom" o volume se mantém (-0,2 dB), mas o timbre sobe junto (centroide 977 -> 1228 Hz).
+- **Ponta a ponta no app real** (microfone HyperX -> app -> CABLE Output, ligando pela interface via automação do Windows):
+  Volume desligado: pico -14,1 dBFS; Volume em -60 dB: **-100,0 dBFS (silêncio)**; em -20 dB: -31,2 dBFS; desligado de novo: -10,1 dBFS.
+  O Redutor de ruído também derrubou a saída de -20,5 para -53,4 dBFS de pico (medição menos controlada: o ambiente mudou entre as duas).
+- **Não testado ainda:** qualidade sonora de cada efeito ao ouvido (depende da sua escuta); estéreo no app real (o microfone é mono, a cadeia roda em 1 canal no app; os testes cobrem 2 canais).

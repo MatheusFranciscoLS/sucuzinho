@@ -22,6 +22,7 @@ MainComponent::MainComponent() {
     setupLabel(status_, {}, *this);
     setupLabel(latency_, {}, *this);
     setupLabel(load_, {}, *this);
+    setupLabel(channels_, {}, *this);
     status_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
 
     modeBox_.addItem("Normal (WASAPI compartilhado)", 1);
@@ -32,6 +33,12 @@ MainComponent::MainComponent() {
         addAndMakeVisible(*b);
         b->onChange = [this] { if (!updating_) applyChoice(); };
     }
+    effectsTitle_.setText(txt("Efeitos (liga/desliga e ajuste; ordem fixa por enquanto)"), juce::dontSendNotification);
+    effectsTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+    addAndMakeVisible(effectsTitle_);
+    effectsView_.setViewedComponent(&effects_, false);
+    effectsView_.setScrollBarsShown(true, false);
+    addAndMakeVisible(effectsView_);
     addAndMakeVisible(inMeter_);
     addAndMakeVisible(outMeter_);
 
@@ -39,7 +46,7 @@ MainComponent::MainComponent() {
     refreshDeviceLists();
     refreshFormatLists();
     startTimerHz(30);
-    setSize(780, 470);
+    setSize(1240, 660);
 }
 
 MainComponent::~MainComponent() {
@@ -128,15 +135,21 @@ void MainComponent::timerCallback() {
                       juce::String(lm.avgLoad * 100.0, 1) + "% (pior " + juce::String(lm.maxLoad * 100.0, 1) + "%)",
                   juce::dontSendNotification);
 
-    if (st.sampleRate > 0)
-        latency_.setText(txt("Latência informada pelo driver: entrada ") + ms(st.inputLatency, st.sampleRate) +
-                             txt(" + saída ") + ms(st.outputLatency, st.sampleRate) + " = " +
-                             ms(st.inputLatency + st.outputLatency, st.sampleRate) + "   |   canais " +
-                             juce::String(st.numInputChannels) + " -> " + juce::String(st.numOutputChannels) +
-                             "   |   falhas de buffer: " + (st.xruns >= 0 ? juce::String(st.xruns) : "-"),
+    if (st.sampleRate > 0) {
+        latency_.setText(txt("Latência: entrada ") + ms(st.inputLatency, st.sampleRate) + txt(" + saída ") +
+                             ms(st.outputLatency, st.sampleRate) + " + efeitos " +
+                             ms(st.effectsLatency, st.sampleRate) + " = " +
+                             ms(st.inputLatency + st.outputLatency + st.effectsLatency, st.sampleRate) +
+                             txt(" (o VB-Cable soma mais)"),
                          juce::dontSendNotification);
-    else
+        channels_.setText(txt("Canais ") + juce::String(st.numInputChannels) + " -> " +
+                              juce::String(st.numOutputChannels) + "   |   falhas de buffer: " +
+                              (st.xruns >= 0 ? juce::String(st.xruns) : "-"),
+                          juce::dontSendNotification);
+    } else {
         latency_.setText({}, juce::dontSendNotification);
+        channels_.setText({}, juce::dontSendNotification);
+    }
 
     // Lista de dispositivos pode ter mudado (plugou/desplugou): atualiza a cada ~2 s.
     if (timerTicks_ % 64 == 0 && !inBox_.isPopupActive() && !outBox_.isPopupActive())
@@ -146,7 +159,13 @@ void MainComponent::timerCallback() {
 void MainComponent::paint(juce::Graphics& g) { g.fillAll(juce::Colour(0xff15181b)); }
 
 void MainComponent::resized() {
-    auto r = getLocalBounds().reduced(16);
+    auto all = getLocalBounds().reduced(16);
+    auto right = all.removeFromRight(480);
+    all.removeFromRight(16);
+    effectsTitle_.setBounds(right.removeFromTop(30));
+    effectsView_.setBounds(right);
+    effects_.setSize(right.getWidth() - effectsView_.getScrollBarThickness(), effects_.contentHeight());
+    auto r = all;
     title_.setBounds(r.removeFromTop(36));
     r.removeFromTop(8);
 
@@ -170,4 +189,5 @@ void MainComponent::resized() {
     r.removeFromTop(12);
     load_.setBounds(r.removeFromTop(22));
     latency_.setBounds(r.removeFromTop(22));
+    channels_.setBounds(r.removeFromTop(22));
 }

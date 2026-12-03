@@ -2,6 +2,7 @@
 
 #include <vc_core/DeviceNames.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -227,6 +228,7 @@ EngineStatus AudioEngine::status() const {
         st.xruns = d->getXRunCount();
         st.numInputChannels = d->getActiveInputChannels().countNumberOfSetBits();
         st.numOutputChannels = d->getActiveOutputChannels().countNumberOfSetBits();
+        st.effectsLatency = chain_.latencySamples();
     }
     return st;
 }
@@ -249,6 +251,9 @@ void AudioEngine::notify() {
 void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device) {
     passAudio_.store(false, std::memory_order_release); // só libera depois de verifyRoute()
     sampleRate_.store(device->getCurrentSampleRate());
+    const int block = std::max(64, device->getCurrentBufferSizeSamples());
+    mono_.assign(static_cast<size_t>(block), 0.0f);
+    chain_.prepare({device->getCurrentSampleRate(), block, 1}); // microfone em mono
 }
 
 void AudioEngine::audioDeviceStopped() { passAudio_.store(false, std::memory_order_release); }
@@ -261,18 +266,32 @@ void AudioEngine::audioDeviceError(const juce::String&) {
 
 void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int numIn, float* const* out, int numOut,
                                                    int numSamples, const juce::AudioIODeviceCallbackContext&) {
+    const juce::ScopedNoDenormals noDenormals;
     const auto t0 = juce::Time::getHighResolutionTicks();
     inMeter_.push(in, numIn, numSamples);
 
-    const bool pass = passAudio_.load(std::memory_order_acquire) && numIn > 0;
-    for (int c = 0; c < numOut; ++c) {
-        if (out[c] == nullptr)
-            continue;
-        const float* src = pass ? in[c % numIn] : nullptr;
-        if (src != nullptr)
-            std::memcpy(out[c], src, sizeof(float) * static_cast<size_t>(numSamples));
-        else
-            std::memset(out[c], 0, sizeof(float) * static_cast<size_t>(numSamples));
+    const int cap = static_cast<int>(mono_.size());
+    const bool pass = passAudio_.load(std::memory_order_acquire) && numIn > 0 && cap > 0;
+    if (pass) {
+        for (int pos = 0; pos < numSamples; pos += cap) {
+            const int m = std::min(cap, numSamples - pos);
+            float* mono = mono_.data();
+            for (int i = 0; i < m; ++i) {
+                float sum = 0.0f;
+                for (int c = 0; c < numIn; ++c)
+                    sum += in[c][pos + i];
+                mono[i] = sum / static_cast<float>(numIn);
+            }
+            float* chans[1] = {mono};
+            chain_.process(chans, 1, m);
+            for (int c = 0; c < numOut; ++c)
+                if (out[c] != nullptr)
+                    std::memcpy(out[c] + pos, mono, sizeof(float) * static_cast<size_t>(m));
+        }
+    } else {
+        for (int c = 0; c < numOut; ++c)
+            if (out[c] != nullptr)
+                std::memset(out[c], 0, sizeof(float) * static_cast<size_t>(numSamples));
     }
 
     outMeter_.push(out, numOut, numSamples);
