@@ -9,7 +9,7 @@ SoundboardPage::SoundboardPage(AppState& state, Hotkeys& hotkeys) : s_(state), h
     };
     lab(title_, txt("Soundboard: efeitos sonoros no seu microfone"), 16.0f, true, juce::Colours::white);
     lab(hint_,
-        txt("Clique num quadro para tocar (ou arraste arquivos WAV, MP3, FLAC, OGG para cá). O som vai para o Discord/OBS "
+        txt("Clique num quadro para tocar (ou arraste arquivos WAV, MP3, FLAC, OGG/Opus para cá). O som vai para o Discord/OBS "
             "junto com a sua voz, mesmo com o microfone mudo. Até 30 s por som."),
         12.0f, false, ui::kMuted);
     hint_.setJustificationType(juce::Justification::topLeft);

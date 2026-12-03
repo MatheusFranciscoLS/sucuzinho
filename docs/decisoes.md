@@ -156,4 +156,9 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 16. Atalhos: sem bipe diferente por preset; não há ícone na bandeja; nenhum atalho para "ouvir a si mesmo". Hotkey de mouse/gamepad não existe.
 17. Controles de parâmetros discretos (Tipo da distorção/modulação) ainda são sliders 0/1/2: trocar por caixa de seleção.
 18. Sem de-esser, EQ paramétrico, redução de ruído por IA (RNNoise), escutar a si mesmo e medidor LUFS: ver `docs/melhorias.md`.
-19. Soundboard: formatos pela biblioteca do JUCE (WAV/AIFF/FLAC/OGG; MP3/WMA/AAC via Windows); sem recorte/edição do trecho, sem "tocar em loop", sem pastas de sons.
+19. Soundboard: formatos pela biblioteca do JUCE (WAV/AIFF/FLAC/OGG Vorbis; MP3/WMA/AAC via Windows) + OGG Opus pelo decodificador próprio (`vc_core/OggOpus`, só mono/estéreo); sem recorte/edição do trecho, sem "tocar em loop", sem pastas de sons.
+
+## Rodada 4 (03/12/2026): OGG Opus no Soundboard
+- O dono tentou adicionar um .ogg do WhatsApp ao Soundboard e não salvou: era **OGG Opus**, e o JUCE só lê OGG Vorbis.
+- Decisão: adicionar **libopus 1.5.2** (BSD-3, grátis, fixada em `cmake/deps.cmake`) e um leitor de contêiner OGG próprio e pequeno (`vc_core/src/OggOpus.cpp`), usado como segunda tentativa quando o JUCE não abre o arquivo. Crédito em `THIRD-PARTY-NOTICES.txt`.
+- Isto **não** é a redução de ruído (RNNoise), que continua para depois.

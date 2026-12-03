@@ -1,6 +1,7 @@
 #include "Soundboard.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
+#include <vc_core/OggOpus.h>
 
 namespace {
 constexpr const char* kFile = "soundboard.json";
@@ -29,12 +30,39 @@ int Soundboard::firstFreeSlot() const {
     return -1;
 }
 
+namespace {
+// OGG Opus (áudio do WhatsApp/Discord): o JUCE só lê OGG Vorbis, então tentamos o decodificador próprio.
+bool tryOpus(const juce::File& file, vc::DecodedAudio& audio, std::string& error) {
+    juce::MemoryBlock bytes;
+    if (file.getSize() > 64 * 1024 * 1024 || !file.loadFileAsData(bytes))
+        return false;
+    const auto* data = static_cast<const std::uint8_t*>(bytes.getData());
+    if (!vc::looksLikeOggOpus(data, bytes.getSize()))
+        return false;
+    return vc::decodeOggOpus(data, bytes.getSize(), vc::ClipPlayer::kMaxSeconds, audio, error);
+}
+} // namespace
+
 vc::Status Soundboard::decode(int slot, const juce::File& file) {
+    const auto s = static_cast<std::size_t>(slot);
     juce::AudioFormatManager fm;
     fm.registerBasicFormats();
     std::unique_ptr<juce::AudioFormatReader> reader(fm.createReaderFor(file));
-    if (!reader || reader->lengthInSamples <= 0 || reader->sampleRate <= 0)
+    if (!reader || reader->lengthInSamples <= 0 || reader->sampleRate <= 0) {
+        vc::DecodedAudio audio;
+        std::string opusError;
+        if (tryOpus(file, audio, opusError)) {
+            auto& mono = decoded_[s];
+            mono.setSize(1, static_cast<int>(audio.mono.size()));
+            mono.copyFrom(0, 0, audio.mono.data(), static_cast<int>(audio.mono.size()));
+            decodedRate_[s] = audio.sampleRate;
+            pads_[s].seconds = static_cast<double>(audio.mono.size()) / audio.sampleRate;
+            return vc::Status::success();
+        }
+        if (!opusError.empty())
+            return vc::Status::fail(opusError);
         return vc::Status::fail("Não consegui abrir esse arquivo de áudio (use WAV, MP3, FLAC, OGG ou AIFF).");
+    }
     // Cabeçalho de arquivo pode mentir: confere a taxa e o tamanho em amostras ANTES de converter para int e alocar.
     constexpr double kMinRate = 8000.0, kMaxRate = 384000.0;
     if (reader->sampleRate < kMinRate || reader->sampleRate > kMaxRate)

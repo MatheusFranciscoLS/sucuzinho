@@ -14,8 +14,9 @@ add_executable(vc_tests
     test_preset_apply.cpp
     test_library.cpp
     test_zip.cpp
-    test_factory.cpp)
-target_link_libraries(vc_tests PRIVATE vc_dsp vc_core nlohmann_json::nlohmann_json miniz Catch2::Catch2WithMain)
+    test_factory.cpp
+    test_ogg_opus.cpp)
+target_link_libraries(vc_tests PRIVATE vc_dsp vc_core nlohmann_json::nlohmann_json miniz opus Catch2::Catch2WithMain)
 
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
 catch_discover_tests(vc_tests DISCOVERY_MODE PRE_TEST)

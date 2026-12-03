@@ -57,7 +57,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
   dispositivo em Configurações → "Fone do teste"). O teste nunca vai para o cabo, então ninguém no Discord ouve.
 
 **Soundboard** — efeitos sonoros que tocam no microfone virtual.
-- 24 posições. Clique num quadro vazio (ou **Adicionar som...**, ou arraste arquivos para a janela) para escolher um WAV, MP3, FLAC, OGG ou AIFF de até 30 s. O arquivo é copiado para `%APPDATA%\VoiceChanger\Sounds`.
+- 24 posições. Clique num quadro vazio (ou **Adicionar som...**, ou arraste arquivos para a janela) para escolher um WAV, MP3, FLAC, OGG (Vorbis ou Opus, inclusive áudios de voz do WhatsApp) ou AIFF de até 30 s. O arquivo é copiado para `%APPDATA%\VoiceChanger\Sounds`.
 - Clique num som para tocar. Ele vai para o Discord/OBS junto com a sua voz, **mesmo com o microfone mudo** e com os efeitos de voz desligados. **Parar todos** corta na hora.
 - À direita: volume do som, **atalho de teclado** só para ele, pré-escuta no fone (nunca no cabo), renomear, trocar o arquivo e remover. "Ouvir também no meu fone" faz você escutar o que está mandando.
 - O limitador de saída protege contra estouro quando a voz e o som tocam juntos.

@@ -92,7 +92,7 @@ Build Release; `ctest`: 109/109 (a lógica de presets não mudou nesta etapa). A
   escolher imagem de ícone, mover pasta, tela em outros tamanhos/DPIs, e o app em outro PC.
 
 ## 03/12/2026 — Etapa 6 (instalador)
-- `installeruild-installer.ps1` compila em Release, gera o código-fonte e o instalador: `VoiceChanger-Setup-0.1.0.exe` (**5,5 MB**), compilação do Inno Setup sem erros.
+- `installer\build-installer.ps1` compila em Release, gera o código-fonte e o instalador: `VoiceChanger-Setup-0.1.0.exe` (**5,5 MB**), compilação do Inno Setup sem erros.
 - O `VoiceChanger.exe` só depende de DLLs do próprio Windows (conferido com `dumpbin /dependents`; runtime do C++ embutido), então não precisa instalar nada além do VB-Cable.
 - **Instalação silenciosa** em pasta temporária (sem administrador): saiu com código 0 e copiou exe, LICENSE, avisos, codigo-fonte.zip, desinstalador e os 3 documentos do manual; criou o atalho do Menu Iniciar;
   **não** criou a chave "iniciar com o Windows" (tarefa desmarcada, como esperado). O app **instalado abriu e ficou rodando**.
@@ -122,3 +122,9 @@ Build Release; `vc_tests`: **119/119** passam. Novos testes: 4 do limitador (tet
 - **Calibração do cabo:** `vc_probe tone 4 0.5` (tom de amplitude 0,5 direto no CABLE Input) + `level` no CABLE Output = **-11,7 dBFS**. Ou seja, o caminho do cabo reduz ~5,7 dB; o soundboard chega 1:1 (sem perda própria). Causa exata (volume do dispositivo no Windows ou ajuste do VB-Cable) **não identificada**.
 - **Não verificado:** ouvir os sons e o limitador atuando com voz real (só testes numéricos), pré-escuta no fone, arrastar e soltar arquivos, escolher arquivo pelo seletor de arquivos, MP3/FLAC/OGG (testei só WAV), 24 sons ao mesmo tempo, outro PC.
 - A primeira medição "mudo, sem tocar nada" do último teste mostrou -13,7 dBFS porque o tom de calibração anterior ainda estava terminando; a medição seguinte, limpa, deu -100.
+
+## 03/12/2026 — Soundboard: OGG Opus (áudio do WhatsApp)
+- Problema real relatado pelo dono: um `.ogg` do WhatsApp não era aceito. Causa: o arquivo era OGG **Opus** (cabeçalho `OpusHead`), e o leitor do JUCE só decodifica OGG Vorbis.
+- Correção: libopus 1.5.2 + leitor OGG próprio (`vc_core/src/OggOpus.cpp`). Testes: `vc_tests` **121/121** (2 novos: arquivo codificado de verdade com a libopus e decodificado de volta com duração de 1,000 s ±1 amostra e nível dentro de 0,03 do esperado; arquivos inválidos/cortados/longos demais são recusados).
+- **Arquivo real do dono** (2,54 s, 35 KB): decodificou sem erro (121 920 amostras a 48 kHz, rms 0,118). No **app real** (Soundboard, microfone mudo): clicar no quadro fez o som chegar ao `CABLE Output` (pico -6,7 dBFS, rms -15,3 dBFS).
+- **Não verificado:** adicionar pelo diálogo "Adicionar som..." ou arrastando (só carreguei o arquivo pelo mesmo caminho de abertura do app), Opus multicanal (recusado de propósito), como o som é ouvido (ouvido humano).

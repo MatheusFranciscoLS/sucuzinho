@@ -24,6 +24,17 @@ FetchContent_Declare(miniz
     GIT_SHALLOW ON)
 FetchContent_MakeAvailable(nlohmann_json miniz)
 
+# Opus (BSD-3): decodifica OGG Opus (áudios do WhatsApp/Discord) no Soundboard. Só a biblioteca de decodificação/codificação.
+set(OPUS_BUILD_PROGRAMS OFF CACHE INTERNAL "")
+set(OPUS_BUILD_TESTING OFF CACHE INTERNAL "")
+set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE INTERNAL "")
+set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE INTERNAL "")
+FetchContent_Declare(opus
+    GIT_REPOSITORY https://github.com/xiph/opus.git
+    GIT_TAG v1.5.2
+    GIT_SHALLOW ON)
+FetchContent_MakeAvailable(opus)
+
 if(VC_BUILD_APP)
     FetchContent_Declare(juce
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
