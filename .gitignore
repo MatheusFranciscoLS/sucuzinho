@@ -1,0 +1,11 @@
+# Build
+/build/
+/out/
+/_deps/
+CMakeUserPresets.json
+*.user
+.vs/
+.vscode/
+*.log
+# Gravações de teste locais (áudio do usuário nunca vai para o git)
+*.wav
