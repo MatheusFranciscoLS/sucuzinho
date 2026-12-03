@@ -55,6 +55,14 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 - **Teste de voz:** *Gravar teste* grava de 3 a 10 s da sua voz já com os efeitos; depois *Ouvir original* e *Ouvir com efeito* tocam **no seu fone** (escolha o
   dispositivo em Configurações → "Fone do teste"). O teste nunca vai para o cabo, então ninguém no Discord ouve.
 
+**Atalhos** — troca a voz com uma tecla, sem mexer no microfone dos outros apps.
+- Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O VoiceChanger decide se sai sua voz original ou alterada.
+- Atalhos padrão (valem mesmo com outro programa na frente): **Ctrl+Shift+F9** liga/desliga a voz alterada; **Ctrl+Shift+F10** altera a voz **só enquanto você segura**;
+  **Ctrl+Shift+F8** silencia o microfone; **Ctrl+Shift+F12 / F11** próximo/anterior preset (entre os favoritos).
+- Para trocar um atalho: clique nele e aperte a nova combinação (Esc cancela, Delete remove). Letras precisam de Ctrl, Shift ou Alt junto; teclas F1 a F24 podem ir sozinhas.
+  Uma combinação não pode ser usada em duas ações.
+- Há um bipe opcional no fone ao trocar (agudo = voz alterada, grave = original) e a opção de abrir o app já com a voz original.
+
 **Configurações** — dispositivos, fone do teste, "Iniciar com o Windows", abrir as pastas de presets e backups, **Fazer backup agora** e **Restaurar presets de fábrica**.
 
 ## 4. Os efeitos
@@ -97,7 +105,7 @@ O app vem com **68 presets de fábrica** em 8 categorias (Vozes, Efeitos, Stream
 
 - A qualidade do pitch tem um custo de **120 ms** de atraso. Presets sem *Tom e formant* respondem mais rápido.
 - Ainda não há "ouvir a própria voz ao vivo" no app (só o teste gravado). No Windows dá para usar *Ouvir este dispositivo* no CABLE Output, mas isso não foi testado aqui.
-- O app não tem atalhos de teclado globais nem ícone na bandeja.
+- Os atalhos leem o teclado do Windows e não funcionam sobre janelas de programas abertos "como administrador" (o Windows isola as teclas deles). O app ainda não tem ícone na bandeja.
 - Não funciona como "microfone do sistema" sem o VB-Cable. Sem o cabo, nenhum outro app recebe a voz.
 - Alguns jogos com anti-cheat podem não gostar de drivers de áudio de terceiros (o VB-Cable). O VoiceChanger em si é um programa comum, sem driver próprio.
 

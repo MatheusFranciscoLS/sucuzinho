@@ -19,7 +19,7 @@ entrega a voz processada (com os efeitos, e silêncio quando mudo). Os **passos 
 ## Dicas
 
 - O **Painel → Microfone mudo** do VoiceChanger silencia para o Discord (independe do botão mudo do Discord).
-- Para voltar à sua voz normal rápido: desmarque **Efeitos ligados** no Painel.
+- Para voltar à sua voz normal rápido: desmarque **Efeitos ligados** no Painel ou aperte **Ctrl+Shift+F9** (aba **Atalhos**, funciona com o Discord ou o jogo na frente). Não precisa trocar o microfone do Discord: ele fica sempre em "CABLE Output".
 - Troque de preset no Painel (favoritos). A troca é suave, sem estalo.
 
 ## Se não funcionar

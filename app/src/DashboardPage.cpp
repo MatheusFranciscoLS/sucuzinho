@@ -44,26 +44,7 @@ DashboardPage::~DashboardPage() {
     s_.removeChangeListener(this);
 }
 
-std::vector<std::string> DashboardPage::cycleIds() const {
-    std::vector<std::string> favs, all;
-    for (const auto& e : s_.lib().presets()) {
-        all.push_back(e.preset.id);
-        if (e.preset.favorite)
-            favs.push_back(e.preset.id);
-    }
-    return favs.empty() ? all : favs;
-}
-
-void DashboardPage::step(int direction) {
-    const auto ids = cycleIds();
-    if (ids.empty())
-        return;
-    const auto it = std::find(ids.begin(), ids.end(), s_.currentId());
-    int idx = it == ids.end() ? (direction > 0 ? 0 : static_cast<int>(ids.size()) - 1)
-                              : static_cast<int>(it - ids.begin()) + direction;
-    idx = (idx + static_cast<int>(ids.size())) % static_cast<int>(ids.size());
-    s_.apply(ids[static_cast<std::size_t>(idx)]);
-}
+void DashboardPage::step(int direction) { s_.stepPreset(direction); }
 
 void DashboardPage::refresh() {
     const auto* e = s_.current();
@@ -101,6 +82,11 @@ void DashboardPage::refresh() {
 void DashboardPage::timerCallback() {
     if (!isShowing())
         return;
+    // Atalhos de teclado podem ter mudado a chave geral.
+    if (mute_.getToggleState() != s_.engine().muted())
+        mute_.setToggleState(s_.engine().muted(), juce::dontSendNotification);
+    if (effects_.getToggleState() != s_.engine().effectsEnabled())
+        effects_.setToggleState(s_.engine().effectsEnabled(), juce::dontSendNotification);
     inMeter_.update(s_.engine().inputMeter().read());
     outMeter_.update(s_.engine().outputMeter().read());
     if (++ticks_ % 8 != 0)

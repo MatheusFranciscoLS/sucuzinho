@@ -106,3 +106,11 @@ Build Release; `ctest`: 109/109 (a lógica de presets não mudou nesta etapa). A
 - **Medição real** (vogal sintética de 125 Hz, `vc_tests "[.medicao]"`, última 1 s): ganho entre **-11,3 dB** (Alienígena) e **+8,8 dB** (Distorção); pico mais alto **-3,6 dBFS** (Streamer energético); nenhum acima de 0 dBFS.
   Presets mais altos que a voz original: Distorção, Orc, Monstro (+8,6 a +8,8 dB, vêm da distorção); mais baixos: Alienígena, Subaquática (-11 dB). Ajuste fino de volume entre presets fica como pendência.
 - **Não verificado:** como cada preset soa de verdade (ouvido humano); só números e limites de segurança.
+
+## 03/12/2026 — Rodada de melhorias (2/n): visual e atalhos globais
+Build Release; `vc_tests`: **110/110**. Testado **no app real** (UI Automation + teclas simuladas pelo Windows, app na frente):
+- **Atalhos:** Ctrl+Shift+F9 desligou (On→Off) e religou (Off→On) "Efeitos ligados"; **segurar** Ctrl+Shift+F10 ligou durante 0,9 s e **desligou ao soltar**; Ctrl+Shift+F8 ligou e desligou o mudo; Ctrl+Shift+F12 aplicou o primeiro preset ("Adolescente").
+- **Troca de atalho:** clicar, apertar Ctrl+Alt+K -> botão virou "Ctrl + Alt + K" e "Atalho salvo."; combinação repetida recusada ("já é usada em ..."); tecla K sozinha recusada; Esc cancelou; **Padrão** restaurou Ctrl+Shift+F9; valores gravados em `VoiceChanger.settings` (`hk.*`).
+- **Visual:** capturas das telas Painel, Biblioteca, Editor e Atalhos conferidas (tema, switches, sliders, medidores). Medidor com pico retido visível.
+- **Não verificado:** atalhos com um jogo/Discord em primeiro plano (só com o próprio app na frente), janela de programa em modo administrador (esperado não funcionar), bipe (não ouvi), telas em outros DPIs, visual em outro PC.
+- Observação honesta: numa execução anterior o atalho "Ligar/desligar" apareceu como "Ctrl + R" sem eu ter configurado de propósito; a causa não foi identificada (talvez um clique/tecla fora da automação). Voltei ao padrão e a captura foi retestada com o resultado acima.

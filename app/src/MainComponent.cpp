@@ -7,6 +7,7 @@ MainComponent::MainComponent() {
     tabs_.addTab(txt("Painel"), tabColour, &dashboard_, false);
     tabs_.addTab("Biblioteca", tabColour, &library_, false);
     tabs_.addTab("Editor", tabColour, &editor_, false);
+    tabs_.addTab(txt("Atalhos"), tabColour, &hotkeysPage_, false);
     tabs_.addTab(txt("Configurações"), tabColour, &settings_, false);
     addAndMakeVisible(tabs_);
     setSize(1120, 760);

@@ -120,6 +120,15 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - O marcador `.fabrica-instalada` agora guarda a versão do conjunto ("2"). Biblioteca antiga (marcador vazio = versão 1, 25 presets) recebe **só os 43 novos** ao abrir o app; o que o usuário apagou de propósito não volta. "Restaurar fábrica" (Configurações) regrava os 68.
 - A lista de fábrica só cresce no fim (`kFactoryV1Count = 25`), para essa atualização funcionar.
 
+## 03/12/2026 — Rodada de melhorias (2/n): visual e atalhos
+- **Visual:** tema escuro vetorial próprio (`Theme.cpp`, LookAndFeel do JUCE): chaves liga/desliga estilo "switch", sliders finos (preenchem a partir do zero quando o parâmetro é bipolar, como tom e EQ), abas com sublinhado, rolagem fina, caixas arredondadas.
+  Fonte: **Segoe UI Variable** (já vem no Windows 11; reserva Segoe UI). Não baixei a fonte Inter: o app é só para Windows, a Segoe já está instalada, não há licença nem arquivo extra para distribuir. Inter (OFL) fica como opção futura.
+  Medidor de nível: degradê verde/amarelo/vermelho na régua de dB, marcas, **pico retido** (1,2 s) e aviso **ESTOUROU** (≥ -0,5 dB, 1,5 s). Painel sem favoritos mostra 12 sugestões em vez de um cartão vazio.
+- **Atalhos globais** (pedido do dono: trocar a voz sem trocar o microfone no Discord): nova aba **Atalhos**. Em vez de `RegisterHotKey` (que "rouba" a tecla dos outros apps e não avisa quando solta), o estado das teclas é lido 40x/s
+  (`GetAsyncKeyState`), o que permite o modo **segurar para alterar**. Ações: ligar/desligar voz alterada, segurar para alterar, mudo, próximo e anterior preset. Combinações configuráveis (captura ao clicar), sem duplicatas, letras exigem Ctrl/Shift/Alt.
+  Guardado em `VoiceChanger.settings` (`hk.*`). Limite conhecido: o Windows não deixa ler teclas quando a janela da frente roda como administrador.
+- **Correção:** a biblioteca calculava a pasta de cada preset com `fs::relative`, que resolve redirecionamentos do Windows (AppData virtualizado) e dava caminhos como `../../..`; agora usa `lexically_relative`.
+
 ## Pendências de polimento (registradas, não esquecidas)
 1. **Latência total:** driver 40 ms + Tom e formant 120 ms + VB-Cable ~120 ms. Tentar blocos menores no signalsmith (configure) e ouvir a diferença;
    investigar o ajuste do VB-Cable; modo de baixa latência do WASAPI (falha com este par por taxas diferentes).
@@ -137,3 +146,5 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 13. **Instalador:** testado só em modo silencioso. Falta rodar a janela completa (textos, tela final sem VB-Cable, tarefa "iniciar com o Windows", pergunta de apagar dados) e testar em outro PC/usuário.
 14. **Guias Discord/OBS:** validar passo a passo com os programas abertos (e corrigir nomes de menus) e testar o jogo/anti-cheat que você usa.
 15. Volume entre presets varia de -11 a +9 dB (Distorção, Orc e Monstro mais altos; Alienígena e Subaquática mais baixos): normalizar por medição.
+16. Atalhos: sem bipe diferente por preset; não há ícone na bandeja; nenhum atalho para "ouvir a si mesmo". Hotkey de mouse/gamepad não existe.
+17. Controles de parâmetros discretos (Tipo da distorção/modulação) ainda são sliders 0/1/2: trocar por caixa de seleção.

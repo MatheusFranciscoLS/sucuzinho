@@ -26,6 +26,7 @@ public:
     const std::string& currentId() const noexcept { return currentId_; }
     const vc::PresetEntry* current() const { return currentId_.empty() ? nullptr : lib_.find(currentId_); }
     bool apply(const std::string& id);   // aplica na cadeia; false se não existe
+    void stepPreset(int direction);      // próximo/anterior entre os favoritos (ou entre todos, se não há favoritos)
     int appliedCounter() const noexcept { return applied_; } // sobe a cada preset aplicado (as telas se atualizam)
     bool isModified() const;             // a cadeia difere do preset atual?
     vc::Status saveAsNew(const juce::String& name, const std::string& folder);

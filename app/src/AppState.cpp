@@ -1,4 +1,5 @@
 #include "AppState.h"
+#include <algorithm>
 #include <vc_core/FactoryPresets.h>
 
 namespace {
@@ -51,6 +52,23 @@ bool AppState::apply(const std::string& id) {
     saveWorkingState();
     sendChangeMessage();
     return true;
+}
+
+void AppState::stepPreset(int direction) {
+    std::vector<std::string> favs, all;
+    for (const auto& e : lib_.presets()) {
+        all.push_back(e.preset.id);
+        if (e.preset.favorite)
+            favs.push_back(e.preset.id);
+    }
+    const auto& ids = favs.empty() ? all : favs;
+    if (ids.empty())
+        return;
+    const auto it = std::find(ids.begin(), ids.end(), currentId_);
+    int idx = it == ids.end() ? (direction > 0 ? 0 : static_cast<int>(ids.size()) - 1)
+                              : static_cast<int>(it - ids.begin()) + direction;
+    idx = (idx + static_cast<int>(ids.size())) % static_cast<int>(ids.size());
+    apply(ids[static_cast<std::size_t>(idx)]);
 }
 
 bool AppState::isModified() const {

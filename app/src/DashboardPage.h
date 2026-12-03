@@ -17,7 +17,6 @@ private:
     void timerCallback() override;
     void refresh();
     void step(int direction);
-    std::vector<std::string> cycleIds() const;
 
     struct Tile {
         std::string id;

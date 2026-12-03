@@ -3,6 +3,8 @@
 #include "AudioEngine.h"
 #include "DashboardPage.h"
 #include "EditorPage.h"
+#include "Hotkeys.h"
+#include "HotkeysPage.h"
 #include "LibraryPage.h"
 #include "SettingsPage.h"
 
@@ -21,6 +23,8 @@ private:
     DashboardPage dashboard_{state_};
     LibraryPage library_{state_};
     EditorPage editor_{state_};
+    Hotkeys hotkeys_{state_};
+    HotkeysPage hotkeysPage_{state_, hotkeys_};
     SettingsPage settings_{state_};
     juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};
 

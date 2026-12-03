@@ -1,0 +1,263 @@
+#include "Hotkeys.h"
+#include "Text.h"
+
+#include <thread>
+
+#define NOMINMAX
+#include <windows.h>
+
+namespace {
+constexpr int kCtrl = 1, kShift = 2, kAlt = 4;
+
+bool down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+
+int modsNow() { return (down(VK_CONTROL) ? kCtrl : 0) | (down(VK_SHIFT) ? kShift : 0) | (down(VK_MENU) ? kAlt : 0); }
+
+bool isModifierKey(int vk) {
+    switch (vk) {
+    case VK_SHIFT: case VK_CONTROL: case VK_MENU: case VK_LSHIFT: case VK_RSHIFT: case VK_LCONTROL:
+    case VK_RCONTROL: case VK_LMENU: case VK_RMENU: case VK_LWIN: case VK_RWIN: case VK_CAPITAL:
+    case VK_NUMLOCK: case VK_SCROLL:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool isFunctionKey(int vk) { return vk >= VK_F1 && vk <= VK_F24; }
+
+const char* keyOf(HotAction a) {
+    static const char* k[] = {"hk.toggle", "hk.hold", "hk.mute", "hk.next", "hk.prev"};
+    return k[static_cast<int>(a)];
+}
+} // namespace
+
+juce::String Hotkeys::actionName(HotAction a) {
+    switch (a) {
+    case HotAction::ToggleEffects: return txt("Ligar/desligar a voz alterada");
+    case HotAction::HoldEffects: return txt("Segurar para alterar a voz");
+    case HotAction::ToggleMute: return txt("Silenciar o microfone");
+    case HotAction::NextPreset: return txt("Próximo preset");
+    case HotAction::PrevPreset: return txt("Preset anterior");
+    default: return {};
+    }
+}
+
+juce::String Hotkeys::actionHelp(HotAction a) {
+    switch (a) {
+    case HotAction::ToggleEffects: return txt("Aperta uma vez: muda a voz. Aperta de novo: volta à sua voz normal.");
+    case HotAction::HoldEffects: return txt("A voz só muda enquanto você segura a tecla; ao soltar, volta como estava.");
+    case HotAction::ToggleMute: return txt("Corta o som que sai para os outros apps (sem mexer no Discord).");
+    case HotAction::NextPreset: return txt("Passa para o próximo favorito (ou próximo preset, se não houver favoritos).");
+    case HotAction::PrevPreset: return txt("Volta ao favorito anterior.");
+    default: return {};
+    }
+}
+
+Combo Hotkeys::defaultCombo(HotAction a) {
+    switch (a) {
+    case HotAction::ToggleEffects: return {kCtrl | kShift, VK_F9};
+    case HotAction::HoldEffects: return {kCtrl | kShift, VK_F10};
+    case HotAction::ToggleMute: return {kCtrl | kShift, VK_F8};
+    case HotAction::NextPreset: return {kCtrl | kShift, VK_F12};
+    case HotAction::PrevPreset: return {kCtrl | kShift, VK_F11};
+    default: return {};
+    }
+}
+
+juce::String Hotkeys::describe(Combo c) {
+    if (!c.valid())
+        return txt("(nenhum)");
+    juce::String s;
+    if (c.mods & kCtrl) s << "Ctrl + ";
+    if (c.mods & kShift) s << "Shift + ";
+    if (c.mods & kAlt) s << "Alt + ";
+    UINT sc = MapVirtualKeyW(static_cast<UINT>(c.vk), MAPVK_VK_TO_VSC);
+    LONG lparam = static_cast<LONG>(sc << 16);
+    switch (c.vk) { // teclas "estendidas" precisam do bit 24 para o nome sair certo
+    case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN: case VK_INSERT: case VK_DELETE: case VK_HOME:
+    case VK_END: case VK_PRIOR: case VK_NEXT: case VK_DIVIDE:
+        lparam |= (1 << 24);
+        break;
+    default: break;
+    }
+    wchar_t name[64] = {};
+    if (GetKeyNameTextW(lparam, name, 64) > 0)
+        s << juce::String(name);
+    else
+        s << "VK " << c.vk;
+    return s;
+}
+
+Hotkeys::Hotkeys(AppState& state) : s_(state) {
+    for (int i = 0; i < kCount; ++i)
+        combos_[static_cast<std::size_t>(i)] = defaultCombo(static_cast<HotAction>(i));
+    load();
+    if (startOriginal_)
+        s_.engine().setEffectsEnabled(false);
+    startTimerHz(40);
+}
+
+Hotkeys::~Hotkeys() { stopTimer(); }
+
+void Hotkeys::load() {
+    auto& p = s_.engine().settings();
+    enabled_ = p.getBoolValue("hk.enabled", true);
+    sound_ = p.getBoolValue("hk.sound", true);
+    startOriginal_ = p.getBoolValue("hk.startOriginal", false);
+    for (int i = 0; i < kCount; ++i) {
+        const auto v = p.getValue(keyOf(static_cast<HotAction>(i)));
+        if (v.isEmpty())
+            continue;
+        Combo c{v.upToFirstOccurrenceOf(",", false, false).getIntValue(),
+                v.fromFirstOccurrenceOf(",", false, false).getIntValue()};
+        if (c.mods < 0 || c.mods > 7 || c.vk < 0 || c.vk > 254 || isModifierKey(c.vk))
+            continue; // valor estranho no arquivo: mantém o padrão
+        combos_[static_cast<std::size_t>(i)] = c;
+    }
+}
+
+void Hotkeys::save() const {
+    auto& p = s_.engine().settings();
+    p.setValue("hk.enabled", enabled_);
+    p.setValue("hk.sound", sound_);
+    p.setValue("hk.startOriginal", startOriginal_);
+    for (int i = 0; i < kCount; ++i) {
+        const auto c = combos_[static_cast<std::size_t>(i)];
+        p.setValue(keyOf(static_cast<HotAction>(i)), juce::String(c.mods) + "," + juce::String(c.vk));
+    }
+    p.saveIfNeeded();
+}
+
+bool Hotkeys::setCombo(HotAction a, Combo c, juce::String& error) {
+    if (c.valid()) {
+        if (isModifierKey(c.vk)) {
+            error = txt("Escolha uma tecla (não só Ctrl, Shift ou Alt).");
+            return false;
+        }
+        if (c.mods == 0 && !isFunctionKey(c.vk)) {
+            error = txt("Use Ctrl, Shift ou Alt junto, senão a tecla dispararia enquanto você digita (teclas F1 a F24 podem ir sozinhas).");
+            return false;
+        }
+        for (int i = 0; i < kCount; ++i)
+            if (i != static_cast<int>(a) && combos_[static_cast<std::size_t>(i)] == c) {
+                error = txt("Essa combinação já é usada em \"") + actionName(static_cast<HotAction>(i)) + "\".";
+                return false;
+            }
+    }
+    combos_[static_cast<std::size_t>(a)] = c;
+    save();
+    return true;
+}
+
+void Hotkeys::setEnabled(bool on) {
+    enabled_ = on;
+    if (!on && holdActive_) { // não deixa a voz presa no estado "segurando"
+        s_.engine().setEffectsEnabled(holdBase_);
+        holdActive_ = false;
+    }
+    save();
+}
+void Hotkeys::setSoundOn(bool on) { sound_ = on; save(); }
+void Hotkeys::setStartOriginal(bool on) { startOriginal_ = on; save(); }
+
+void Hotkeys::beginCapture(HotAction a, std::function<void(const juce::String&)> done) {
+    capturing_ = true;
+    captureFor_ = a;
+    captureDone_ = std::move(done);
+    captureWait_ = 6; // ~150 ms para soltar o clique/teclas antes de escutar
+}
+
+void Hotkeys::beep(int hz) const {
+    if (!sound_)
+        return;
+    std::thread([hz] { ::Beep(static_cast<DWORD>(hz), 60); }).detach();
+}
+
+void Hotkeys::fire(HotAction a, bool pressed) {
+    auto& eng = s_.engine();
+    switch (a) {
+    case HotAction::ToggleEffects:
+        if (pressed) {
+            eng.setEffectsEnabled(!eng.effectsEnabled());
+            beep(eng.effectsEnabled() ? 1100 : 700);
+        }
+        break;
+    case HotAction::HoldEffects:
+        if (pressed && !holdActive_) {
+            holdBase_ = eng.effectsEnabled();
+            holdActive_ = true;
+            eng.setEffectsEnabled(true);
+            if (!holdBase_)
+                beep(1100);
+        } else if (!pressed && holdActive_) {
+            holdActive_ = false;
+            eng.setEffectsEnabled(holdBase_);
+            if (!holdBase_)
+                beep(700);
+        }
+        break;
+    case HotAction::ToggleMute:
+        if (pressed) {
+            eng.setMuted(!eng.muted());
+            beep(eng.muted() ? 500 : 800);
+        }
+        break;
+    case HotAction::NextPreset:
+        if (pressed) {
+            s_.stepPreset(+1);
+            beep(900);
+        }
+        break;
+    case HotAction::PrevPreset:
+        if (pressed) {
+            s_.stepPreset(-1);
+            beep(900);
+        }
+        break;
+    default: break;
+    }
+}
+
+void Hotkeys::timerCallback() {
+    if (capturing_) {
+        if (captureWait_ > 0) {
+            --captureWait_;
+            return;
+        }
+        if (down(VK_ESCAPE)) {
+            capturing_ = false;
+            if (auto cb = std::move(captureDone_))
+                cb(txt("Cancelado."));
+            return;
+        }
+        for (int vk = 8; vk < 255; ++vk) {
+            if (vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2 ||
+                vk == VK_CANCEL || isModifierKey(vk) || !down(vk))
+                continue;
+            Combo c{modsNow(), vk};
+            if (vk == VK_DELETE || vk == VK_BACK)
+                c = {}; // Delete/Backspace limpam o atalho
+            juce::String err;
+            const bool ok = setCombo(captureFor_, c, err);
+            capturing_ = false;
+            if (auto cb = std::move(captureDone_))
+                cb(ok ? juce::String() : err);
+            wasDown_.fill(true); // não dispara a ação com a tecla que acabou de ser escolhida
+            return;
+        }
+        return;
+    }
+
+    if (!enabled_)
+        return;
+    const int mods = modsNow();
+    for (int i = 0; i < kCount; ++i) {
+        const auto c = combos_[static_cast<std::size_t>(i)];
+        const bool isDown = c.valid() && mods == c.mods && down(c.vk);
+        if (isDown != wasDown_[static_cast<std::size_t>(i)]) {
+            wasDown_[static_cast<std::size_t>(i)] = isDown;
+            fire(static_cast<HotAction>(i), isDown);
+        }
+    }
+}

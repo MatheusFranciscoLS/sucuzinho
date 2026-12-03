@@ -12,6 +12,8 @@ target_sources(VoiceChangerApp PRIVATE
     src/TestPlayer.cpp
     src/Ui.cpp
     src/Theme.cpp
+    src/Hotkeys.cpp
+    src/HotkeysPage.cpp
     src/DashboardPage.cpp
     src/LibraryPage.cpp
     src/EditorPage.cpp
