@@ -201,3 +201,9 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - Painel: botões **Mulher 1,85 / Grossa −4,5 / Zerar** ao lado do pitch de saída; cartão "Usados recentemente" ocupa uma linha quando vazio.
 - Ícones únicos para Computador de bordo, Atari, Clone, Mago antigo, Eco forte, Estádio, Sussurro (marcador de fábrica "8").
 - Verificado: build, 131 testes, abrir/fechar/reabrir (processo continua vivo ao fechar; segunda abertura traz a janela) e captura da tela. **Não verificado:** o ícone aparecer na bandeja do Windows (só vi o ícone na barra de título) e o menu da bandeja com o mouse.
+
+## Rodada 12 (03/12/2026): guia de primeira abertura e pré-escuta
+- Segunda opinião do ChatGPT (modo "Pensar", com as 6 capturas): ficou como prioridade 1) guia de primeira abertura, 2) Painel simples e confiável, 3) Biblioteca com "experimentar". Notas dele (opinião, não teste): hierarquia visual 6/10, facilidade para iniciantes 5/10; textos secundários pequenos; cartões vazios; muitos botões iguais; termos técnicos no caminho principal.
+- **Guia de configuração** (abre sozinho na 1ª vez; depois em Configurações > "Guia de configuração"): confere ao vivo o microfone (barra de nível + "ouvi sua voz"), o cabo virtual (instalado? saída = CABLE Input? botão para a página do VB-Cable), o fone do teste/retorno (avisa se está na saída padrão), diz o que escolher no Discord/OBS e faz um teste de 4 s (grava e toca a voz alterada só no fone).
+- **Biblioteca: "▶ Ouvir"**: pré-escuta do preset selecionado sem aplicá-lo e sem mexer no motor. Grava uma frase de 4 s (1ª vez; Shift+clique regrava), passa pela cadeia do preset offline (`AppState::renderWithPreset`) e toca no fone do teste (nunca no cabo).
+- Verificado: guia aparece e fecha (captura), 2ª abertura não repete; Biblioteca grava e mostra "Tocando no fone". **Não verificado por ouvido:** o som da pré-escuta e do teste do guia.

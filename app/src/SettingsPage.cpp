@@ -1,4 +1,5 @@
 #include "SettingsPage.h"
+#include "SetupGuide.h"
 
 namespace {
 void setupLabel(juce::Label& l, const juce::String& text, juce::Component& parent, float size = 14.0f,
@@ -69,8 +70,9 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
                                s_.backupsDir().getFullPathName(),
                *this, 12.0f);
     pathLabel_.setColour(juce::Label::textColourId, ui::kMuted);
-    for (auto* b : {&openLib_, &backupNow_, &openBackups_, &restoreFactory_, &openLog_})
+    for (auto* b : {&openLib_, &backupNow_, &openBackups_, &restoreFactory_, &openLog_, &guide_})
         addAndMakeVisible(*b);
+    guide_.onClick = [this] { SetupGuide::show(s_); };
     openLib_.onClick = [this] { s_.libraryDir().revealToUser(); };
     openBackups_.onClick = [this] { s_.backupsDir().revealToUser(); };
     openLog_.onClick = [this] { AppState::dataDir().getChildFile("engine.log").startAsProcess(); };
@@ -243,5 +245,7 @@ void SettingsPage::resized() {
     restoreFactory_.setBounds(b2.removeFromLeft(240));
     b2.removeFromLeft(8);
     openLog_.setBounds(b2.removeFromLeft(280));
+    b2.removeFromLeft(8);
+    guide_.setBounds(b2.removeFromLeft(200));
     aboutLabel_.setBounds(r.removeFromTop(40));
 }

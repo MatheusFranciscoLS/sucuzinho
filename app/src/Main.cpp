@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "SetupGuide.h"
 #include "Theme.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -59,6 +60,9 @@ private:
             if (auto* peer = getPeer())
                 peer->setIcon(makeAppIcon(64));
             setVisible(!startHidden);
+            // Primeira vez que o app abre: mostra o guia de configuração (some sozinho depois).
+            if (!startHidden && !content_->state().engine().settings().getBoolValue("firstRunDone", false))
+                juce::MessageManager::callAsync([this] { SetupGuide::show(content_->state()); });
         }
         // Fechar a janela só esconde (a voz continua funcionando na bandeja); "Sair" fica no menu da bandeja.
         void closeButtonPressed() override {

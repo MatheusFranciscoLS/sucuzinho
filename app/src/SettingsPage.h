@@ -31,7 +31,7 @@ private:
     juce::ToggleButton closeToTray_{juce::String::fromUTF8("Fechar a janela só minimiza para a bandeja (a voz continua)")};
     juce::TextButton openLib_{"Abrir pasta dos presets"}, backupNow_{"Fazer backup agora"},
         openBackups_{"Abrir pasta dos backups"}, restoreFactory_{txt("Restaurar presets de fábrica")},
-        openLog_{"Abrir registro do motor (engine.log)"};
+        openLog_{"Abrir registro do motor (engine.log)"}, guide_{txt("Guia de configuração")};
     bool updating_ = false;
     int ticks_ = 0;
     std::vector<juce::Rectangle<int>> cards_;
