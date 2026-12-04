@@ -22,7 +22,7 @@ O Sucuzinho agora também grava e edita.
 - **Projeto** (.sucuzinho): salvar, abrir, reverter ao último salvamento. Gravação interrompida (programa fechado, queda de energia) é **recuperada** na próxima abertura.
 - Avisa antes de sair com gravação não salva.
 
-## 1.1.1 (em preparo) — melhorias do Gravador
+## 1.1.1 (03/12/2026) — melhorias do Gravador
 - Gravar várias vozes em sequência: cada Gravar/Parar vira a voz 1, 2, 3… na lista Takes e na onda.
 - Trazer uma voz para trás ou para frente: os números se refazem sozinhos e os marcadores vão junto.
 - O marcador cai sempre no início da voz gravada.

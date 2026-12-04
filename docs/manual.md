@@ -120,7 +120,7 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 - Não funciona como "microfone do sistema" sem o VB-Cable. Sem o cabo, nenhum outro app recebe a voz.
 - Alguns jogos com anti-cheat podem não gostar de drivers de áudio de terceiros (o VB-Cable). O Sucuzinho em si é um programa comum, sem driver próprio.
 
-## Gravador (versão 1.1.0)
+## Gravador
 A aba **Gravador** grava a sua voz e edita.
 - **Gravar**: escolha "Microfone modificado" (a voz como sai para o Discord/OBS, com o preset ativo) ou "Microfone original" e aperte Gravar. Parar mostra a gravação inteira. O limite é 30 minutos.
 - **Selecionar**: arraste sobre a onda; duplo clique seleciona tudo. Zoom com Ctrl + roda do mouse. Espaço toca (no fone do teste).
