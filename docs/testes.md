@@ -257,3 +257,20 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Em fala sintética sem estalos (8 arquivos, cerca de 85 s) o detector marcou 4 pontos na simulação em JavaScript do algoritmo (consoantes secas); no programa real só foi medido o arquivo com os 4 estalos. Em voz humana real o número de falsos pontos pode ser diferente.
 - Regravar trecho com taxa do dispositivo diferente da sessão (reamostragem) só tem teste de reamostragem. Cancelar a pré-escuta pelo botão não foi clicado (só o caminho normal).
 - Nada foi aberto no DaVinci Resolve; a janela de instalação sobre a versão anterior não foi repetida.
+
+## 04/12/2026 — Versão 1.3.0 (visual novo)
+**Executado de verdade**
+- `vc_tests`: **224/224**. A 1.3 só mexe na interface; o motor de áudio e a biblioteca não mudaram.
+- App compila sem aviso. Instalador `Sucuzinho-Setup-1.3.0.exe` (8,77 MB) e `Sucuzinho-Portatil-1.3.0.zip` (6,44 MB) gerados. O zip foi aberto, o `Sucuzinho.exe` de dentro rodou com o título "Sucuzinho 1.3.0 [teste]", e os ícones do exe e do instalador são o suquinho novo.
+- **Janela real (instância de teste, que usa a biblioteca e as configurações do dono)**
+  - Todas as páginas a 1328 px e Painel e Gravador a 1000 px (barra lateral só com ícones).
+  - **Diálogos:** Nova pasta, Renomear preset, Apagar preset e Apagar pasta abriram no visual novo. Sim e Não conferidos.
+  - **Defeito achado e corrigido:** digitar logo depois de abrir *Renomear* não escrevia nada, porque o campo não tinha o cursor, e o Enter salvava o nome antigo com a mensagem "Preset renomeado.". Depois da correção, o texto digitado direto ("Teste regressao 13") virou o nome do preset.
+  - **Biblioteca:** Ouvir ("Gravando 4 segundos: fale uma frase agora…"), Duplicar (criou "Adolescente (cópia)"), Renomear, Apagar (foi para a lixeira interna), Nova pasta por digitação ("Pasta criada.") e Pasta ▾ → Apagar pasta. Depois do teste, a cópia e a pasta foram tiradas da lixeira interna. A lista de arquivos da biblioteca foi comparada com a de antes do teste: **0 diferenças**.
+  - Busca sem resultado mostra "Nenhum preset com esses filtros…".
+  - **Modo compacto:** parado ("PARADO", 0:00.000) e gravando 3 s pelo próprio botão da janela ("GRAVANDO VOZ 1", 0:03.319, pico -48 dB e médio -57 dB, borda e tempo vermelhos). Parar voltou ao estado parado.
+**Não verificado**
+- A instalação por cima da versão anterior não foi feita, porque a 1.1.1 do dono estava aberta e não foi fechada.
+- Os botões Mover, Ícone, Importar zip e Exportar zip da Biblioteca nova, e Salvar como novo, Sobrescrever e Gravar teste do Editor novo, não foram clicados nesta rodada. A lógica deles não mudou desde a 1.2.1 e tem testes.
+- No Gravador novo não foram clicados Exportar, Pacote do Resolve e Regravar trecho. Na lista de vozes favoritas por tecla não houve teste com favoritos, porque o dono não tem nenhum e não foram marcados por ele. Também não houve teste com um som tocando no Soundboard.
+- Leitor de tela: os nomes dos controles foram lidos pela automação do Windows, mas nenhum leitor de tela real foi usado.
