@@ -1,6 +1,6 @@
 juce_add_gui_app(VoiceChangerApp
-    PRODUCT_NAME "VoiceChanger"
-    COMPANY_NAME "VoiceChanger"
+    PRODUCT_NAME "Sucuzinho"
+    COMPANY_NAME "Sucuzinho"
     VERSION ${PROJECT_VERSION})
 
 target_sources(VoiceChangerApp PRIVATE

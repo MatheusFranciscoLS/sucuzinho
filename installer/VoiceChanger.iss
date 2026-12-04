@@ -1,17 +1,17 @@
-; Instalador do VoiceChanger (Inno Setup 6). Gerado por build-installer.ps1, que passa:
-;   /DAppVersion=0.1.0  /DExeDir=<pasta com VoiceChanger.exe>  /DRepoDir=<raiz do projeto>  /DOutDir=<saida>
+; Instalador do Sucuzinho (Inno Setup 6). Gerado por build-installer.ps1, que passa:
+;   /DAppVersion=0.1.0  /DExeDir=<pasta com Sucuzinho.exe>  /DRepoDir=<raiz do projeto>  /DOutDir=<saida>
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 
 [Setup]
 AppId={{B6D3A7E2-5C41-4F0B-9A8E-3D2C1F7A6B90}
-AppName=VoiceChanger
+AppName=Sucuzinho
 AppVersion={#AppVersion}
-AppVerName=VoiceChanger {#AppVersion}
-AppPublisher=VoiceChanger
-DefaultDirName={autopf}\VoiceChanger
-DefaultGroupName=VoiceChanger
+AppVerName=Sucuzinho {#AppVersion}
+AppPublisher=Sucuzinho
+DefaultDirName={autopf}\Sucuzinho
+DefaultGroupName=Sucuzinho
 DisableProgramGroupPage=yes
 ; Instala só para o usuário (sem pedir administrador). Quem quiser pode escolher "para todos" na janela.
 PrivilegesRequired=lowest
@@ -19,11 +19,11 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutDir}
-OutputBaseFilename=VoiceChanger-Setup-{#AppVersion}
+OutputBaseFilename=Sucuzinho-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayIcon={app}\VoiceChanger.exe
+UninstallDisplayIcon={app}\Sucuzinho.exe
 LicenseFile={#RepoDir}\LICENSE
 CloseApplications=yes
 RestartApplications=no
@@ -34,10 +34,10 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar um atalho na Área de Trabalho"; GroupDescription: "Atalhos:"; Flags: unchecked
-Name: "startup"; Description: "Iniciar o VoiceChanger junto com o Windows"; GroupDescription: "Opções:"; Flags: unchecked
+Name: "startup"; Description: "Iniciar o Sucuzinho junto com o Windows"; GroupDescription: "Opções:"; Flags: unchecked
 
 [Files]
-Source: "{#ExeDir}\VoiceChanger.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ExeDir}\Sucuzinho.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoDir}\installer\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RepoDir}\installer\codigo-fonte.zip"; DestDir: "{app}"; Flags: ignoreversion
@@ -45,21 +45,30 @@ Source: "{#RepoDir}\docs\manual.md"; DestDir: "{app}\Manual"; Flags: ignoreversi
 Source: "{#RepoDir}\docs\guia-discord.md"; DestDir: "{app}\Manual"; Flags: ignoreversion
 Source: "{#RepoDir}\docs\guia-obs.md"; DestDir: "{app}\Manual"; Flags: ignoreversion
 
+[InstallDelete]
+; Quem tinha o app com o nome antigo (VoiceChanger): remove o executável e os atalhos antigos ao atualizar.
+Type: files; Name: "{app}\VoiceChanger.exe"
+Type: files; Name: "{group}\VoiceChanger.lnk"
+Type: files; Name: "{group}\Manual do VoiceChanger.lnk"
+Type: files; Name: "{group}\Desinstalar o VoiceChanger.lnk"
+Type: files; Name: "{autodesktop}\VoiceChanger.lnk"
+
 [Icons]
-Name: "{group}\VoiceChanger"; Filename: "{app}\VoiceChanger.exe"
-Name: "{group}\Manual do VoiceChanger"; Filename: "{app}\Manual\manual.md"
-Name: "{group}\Desinstalar o VoiceChanger"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\VoiceChanger"; Filename: "{app}\VoiceChanger.exe"; Tasks: desktopicon
+Name: "{group}\Sucuzinho"; Filename: "{app}\Sucuzinho.exe"
+Name: "{group}\Manual do Sucuzinho"; Filename: "{app}\Manual\manual.md"
+Name: "{group}\Desinstalar o Sucuzinho"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Sucuzinho"; Filename: "{app}\Sucuzinho.exe"; Tasks: desktopicon
 
 [Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "VoiceChanger"; Flags: deletevalue
 ; Mesma chave que o botão "Iniciar com o Windows" do aplicativo usa (o app e o instalador ligam/desligam a mesma coisa).
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "VoiceChanger"; \
-    ValueData: """{app}\VoiceChanger.exe"" --minimizado"; Tasks: startup; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Sucuzinho"; \
+    ValueData: """{app}\Sucuzinho.exe"" --minimizado"; Tasks: startup; Flags: uninsdeletevalue
 
 [Run]
 Filename: "https://vb-audio.com/Cable/"; Description: "Abrir a página do VB-Cable (necessário para os outros apps ouvirem a sua voz)"; \
     Flags: postinstall shellexec skipifsilent unchecked; Check: not CableInstalled
-Filename: "{app}\VoiceChanger.exe"; Description: "Abrir o VoiceChanger"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Sucuzinho.exe"; Description: "Abrir o Sucuzinho"; Flags: postinstall nowait skipifsilent
 
 [Code]
 function CableInstalled: Boolean;
@@ -73,7 +82,7 @@ begin
   if (CurPageID = wpFinished) and (not CableInstalled) then
     WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 +
       'ATENÇÃO: o VB-Cable (cabo de áudio virtual, grátis) não foi encontrado neste computador. ' +
-      'Sem ele o VoiceChanger não consegue enviar sua voz para o Discord, OBS e jogos. ' +
+      'Sem ele o Sucuzinho não consegue enviar sua voz para o Discord, OBS e jogos. ' +
       'Marque a opção abaixo para abrir a página de download, instale o VB-Cable e reinicie o computador.';
 end;
 
@@ -83,7 +92,7 @@ var
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    DataDir := ExpandConstant('{userappdata}\VoiceChanger');
+    DataDir := ExpandConstant('{userappdata}\Sucuzinho');
     if DirExists(DataDir) then
       // Por padrão (e no modo silencioso) os presets e as configurações FICAM.
       if SuppressibleMsgBox('Apagar também seus presets, favoritos, backups e configurações em:' + #13#10 + DataDir + #13#10#13#10 +

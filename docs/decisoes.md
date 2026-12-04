@@ -213,3 +213,9 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - Seguindo o ChatGPT: "Microfone mudo" e "Efeitos ligados" viraram **um seletor de 3 estados** (Voz modificada / Voz original / Mudo; mudo em vermelho). Por dentro continuam os dois interruptores do motor e os atalhos de teclado seguem funcionando (o seletor se sincroniza). Verificado com cliques reais: o medidor de Saída vai a −inf dB no Mudo.
 - Medidores técnicos (processamento, latência, canais, falhas de buffer) ficam recolhidos em **"Detalhes técnicos"**; o cartão de sugestões passou a mostrar 2 fileiras quando há espaço.
 - Textos secundários do Painel 13 → 14 px e descrição da Biblioteca 12 → 13 px.
+
+## Rodada 14 (03/12/2026): nome Sucuzinho, versões e GitHub
+- O dono escolheu o nome **Sucuzinho** (logo: copo de suco com fone e fatia de limão). O app agora é uma ferramenta de **voz + gravador** (o gravador entra na 1.1.0).
+- Versão 1.0.0 = tudo até aqui; cada entrega nova sobe o número (`docs/versoes.md`). Versão aparece no título da janela, em Configurações e no instalador.
+- Renomeado: executável `Sucuzinho.exe`, pasta de dados `%APPDATA%\Sucuzinho` (o app **move** a pasta antiga `VoiceChanger` na primeira abertura, inclusive `.settings`, e troca a entrada "iniciar com o Windows"), instalador `Sucuzinho-Setup-<versão>.exe`. O `AppId` do instalador foi mantido: instalar por cima atualiza (o instalador apaga o `VoiceChanger.exe` e os atalhos antigos). Nomes internos de código (`vc_*`, `VoiceChangerApp`) e o formato dos arquivos `.vcpreset` não mudaram, para não quebrar presets.
+- GitHub: repositório **público** (escolha do dono), releases com o instalador a cada versão grande.

@@ -23,7 +23,7 @@ public:
     Soundboard& soundboard() noexcept { return soundboard_; }
     vc::PresetLibrary& lib() noexcept { return lib_; }
 
-    static juce::File dataDir(); // %APPDATA%\VoiceChanger
+    static juce::File dataDir(); // %APPDATA%\Sucuzinho
     juce::File libraryDir() const { return dataDir().getChildFile("Presets"); }
     juce::File backupsDir() const { return dataDir().getChildFile("Backups"); }
 

@@ -8,7 +8,7 @@ constexpr const char* kFile = "soundboard.json";
 }
 
 juce::File Soundboard::dataDir() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("VoiceChanger");
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Sucuzinho");
 }
 
 Soundboard::Soundboard(AudioEngine& engine, TestPlayer& player) : engine_(engine), player_(player) {

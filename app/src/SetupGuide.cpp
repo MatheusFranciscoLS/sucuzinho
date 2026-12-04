@@ -91,7 +91,7 @@ void SetupGuide::timerCallback() {
     const bool outCable = c.output.containsIgnoreCase("cable");
     rows_[1].title = txt("2. Cabo virtual (VB-Cable)");
     rows_[1].ok = cable && outCable && st.running;
-    rows_[1].detail = !cable ? txt("O VB-Cable não está instalado. Instale (grátis), reinicie o computador e abra o VoiceChanger de novo.")
+    rows_[1].detail = !cable ? txt("O VB-Cable não está instalado. Instale (grátis), reinicie o computador e abra o Sucuzinho de novo.")
                       : !outCable ? txt("A saída não é o cabo. Em Configurações > Saída escolha \"CABLE Input\".")
                       : txt("Enviando sua voz para: ") + c.output;
     cableLink_.setVisible(!cable);

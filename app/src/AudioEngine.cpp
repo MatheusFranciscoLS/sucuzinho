@@ -18,12 +18,12 @@ std::vector<std::string> toStd(const juce::StringArray& a) {
 
 AudioEngine::AudioEngine() {
     juce::PropertiesFile::Options o;
-    o.applicationName = "VoiceChanger";
+    o.applicationName = "Sucuzinho";
     o.filenameSuffix = ".settings";
-    o.folderName = "VoiceChanger";
+    o.folderName = "Sucuzinho";
     o.osxLibrarySubFolder = "Application Support";
     settings_ = std::make_unique<juce::PropertiesFile>(o);
-    log_ = std::make_unique<juce::FileLogger>(settings_->getFile().getSiblingFile("engine.log"), "VoiceChanger iniciado",
+    log_ = std::make_unique<juce::FileLogger>(settings_->getFile().getSiblingFile("engine.log"), "Sucuzinho iniciado",
                                               256 * 1024);
 
     dm_.addChangeListener(this);

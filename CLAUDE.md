@@ -1,4 +1,4 @@
-# VoiceChanger — alterador de voz em tempo real para Windows
+# Sucuzinho (antes VoiceChanger) — alterador de voz em tempo real e gravador para Windows
 
 App desktop próprio, inspirado nas funções do Clownfish Voice Changer (só como referência de funcionalidade:
 nada de código, nomes ou visual copiados). Este arquivo é a fonte de verdade do projeto. Ele substitui o prompt

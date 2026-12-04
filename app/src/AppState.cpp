@@ -9,7 +9,7 @@ constexpr const char* kWorkingId = "working-state";
 } // namespace
 
 juce::File AppState::dataDir() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("VoiceChanger");
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Sucuzinho");
 }
 
 AppState::AppState(AudioEngine& engine)

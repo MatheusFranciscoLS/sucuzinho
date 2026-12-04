@@ -386,7 +386,7 @@ void LibraryPage::iconMenu() {
 void LibraryPage::exportZip() {
     const auto folder = folderFilter_;
     const auto suggested = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
-                               .getChildFile((folder.empty() ? juce::String("Biblioteca VoiceChanger") : AppState::fromUtf8(leaf(folder))) + ".zip");
+                               .getChildFile((folder.empty() ? juce::String("Biblioteca Sucuzinho") : AppState::fromUtf8(leaf(folder))) + ".zip");
     chooser_ = std::make_unique<juce::FileChooser>(txt("Exportar pacote zip"), suggested, "*.zip");
     chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles |
                               juce::FileBrowserComponent::warnAboutOverwriting,

@@ -10,7 +10,7 @@ HotkeysPage::HotkeysPage(AppState& state, Hotkeys& hotkeys) : s_(state), hk_(hot
     setup(title_, txt("Trocar a voz com uma tecla (sem mexer no microfone)"), 16.0f, true, juce::Colours::white);
     setup(intro_,
           txt("Deixe o Discord, o OBS ou o jogo sempre com o microfone \"CABLE Output\". Fale normalmente: o "
-              "VoiceChanger decide se a sua voz sai original ou alterada. Para mudar, use os atalhos abaixo (funcionam "
+              "Sucuzinho decide se a sua voz sai original ou alterada. Para mudar, use os atalhos abaixo (funcionam "
               "com qualquer programa na frente) ou a chave \"Efeitos ligados\" do Painel."),
           13.0f, false, ui::kMuted);
     intro_.setJustificationType(juce::Justification::topLeft);

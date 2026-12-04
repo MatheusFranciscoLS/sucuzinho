@@ -136,7 +136,7 @@ private:
     DeviceChoice desired_;
     juce::String message_;
     std::unique_ptr<juce::PropertiesFile> settings_;
-    std::unique_ptr<juce::FileLogger> log_; // %APPDATA%\VoiceChanger\engine.log: mudanças de estado
+    std::unique_ptr<juce::FileLogger> log_; // %APPDATA%\Sucuzinho\engine.log: mudanças de estado
     juce::String lastLogged_;
 
     std::atomic<bool> passAudio_{false};

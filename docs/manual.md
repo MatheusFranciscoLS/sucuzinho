@@ -1,10 +1,12 @@
-# Manual do VoiceChanger
+# Manual do Sucuzinho
 
-O VoiceChanger muda a sua voz em tempo real. Ele pega o microfone, passa pelos efeitos e envia o resultado para um
+(O Sucuzinho se chamava **VoiceChanger** até a versão 0.1.0. Ao instalar a 1.0.0 por cima, seus presets e configurações são trazidos para o nome novo.)
+
+O Sucuzinho muda a sua voz em tempo real. Ele pega o microfone, passa pelos efeitos e envia o resultado para um
 **cabo de áudio virtual**. Nos outros programas (Discord, OBS, jogos) você escolhe esse cabo como microfone.
 
 ```
-Seu microfone  ->  VoiceChanger (efeitos)  ->  CABLE Input  ==(cabo virtual)==>  CABLE Output  ->  Discord / OBS / jogo
+Seu microfone  ->  Sucuzinho (efeitos)  ->  CABLE Input  ==(cabo virtual)==>  CABLE Output  ->  Discord / OBS / jogo
 ```
 
 Tudo roda **no seu computador**. Seu áudio não é enviado para a internet e o programa não precisa de conta.
@@ -12,18 +14,18 @@ Tudo roda **no seu computador**. Seu áudio não é enviado para a internet e o 
 ## 1. Instalar
 
 1. Instale o **VB-Cable** (cabo de áudio virtual, grátis por doação): <https://vb-audio.com/Cable/>.
-   Rode o instalador como administrador e **reinicie o computador**. (O VoiceChanger não o instala por você: é um programa de outra empresa.)
-2. Rode `VoiceChanger-Setup-<versão>.exe`. Ele instala só para o seu usuário (não pede administrador) e cria o atalho no Menu Iniciar.
+   Rode o instalador como administrador e **reinicie o computador**. (O Sucuzinho não o instala por você: é um programa de outra empresa.)
+2. Rode `Sucuzinho-Setup-<versão>.exe`. Ele instala só para o seu usuário (não pede administrador) e cria o atalho no Menu Iniciar.
 3. O Windows pode avisar "editor desconhecido" (o instalador não tem assinatura digital paga). Clique em **Mais informações → Executar assim mesmo**.
    Se o seu Windows usa o *Controle Inteligente de Aplicativos* (Smart App Control) ligado, ele pode bloquear o programa; nesse caso é preciso desligá-lo
    (Segurança do Windows → Controle de aplicativos e do navegador). Isso não dá para contornar de outro jeito sem pagar um certificado.
 
-Para desinstalar: Configurações do Windows → Aplicativos → VoiceChanger. O desinstalador pergunta se você quer apagar também seus presets (o padrão é **guardar**).
+Para desinstalar: Configurações do Windows → Aplicativos → Sucuzinho. O desinstalador pergunta se você quer apagar também seus presets (o padrão é **guardar**).
 
 ## 2. Primeiro uso
 
 0. Na primeira abertura o **Guia de configuração** confere sozinho microfone, cabo virtual e fone (bolinha verde = ok, laranja = falta algo) e faz um teste de 4 segundos. Para abrir de novo: Configurações > "Guia de configuração".
-1. Abra o VoiceChanger. Na aba **Configurações**, confira:
+1. Abra o Sucuzinho. Na aba **Configurações**, confira:
    - **Microfone:** o seu microfone/headset.
    - **Saída (cabo virtual):** `CABLE Input (VB-Audio Virtual Cable)`.
    - **Taxa de amostragem:** 48000 Hz e buffer padrão funcionam bem.
@@ -59,13 +61,13 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
   dispositivo em Configurações → "Fone do teste"). O teste nunca vai para o cabo, então ninguém no Discord ouve.
 
 **Soundboard** — efeitos sonoros que tocam no microfone virtual.
-- 24 posições. Clique num quadro vazio (ou **Adicionar som...**, ou arraste arquivos para a janela) para escolher um WAV, MP3, FLAC, OGG (Vorbis ou Opus, inclusive áudios de voz do WhatsApp) ou AIFF de até 30 s. O arquivo é copiado para `%APPDATA%\VoiceChanger\Sounds`.
+- 24 posições. Clique num quadro vazio (ou **Adicionar som...**, ou arraste arquivos para a janela) para escolher um WAV, MP3, FLAC, OGG (Vorbis ou Opus, inclusive áudios de voz do WhatsApp) ou AIFF de até 30 s. O arquivo é copiado para `%APPDATA%\Sucuzinho\Sounds`.
 - Clique num som para tocar. Ele vai para o Discord/OBS junto com a sua voz, **mesmo com o microfone mudo** e com os efeitos de voz desligados. **Parar todos** corta na hora.
 - À direita: volume do som, **atalho de teclado** só para ele, pré-escuta no fone (nunca no cabo), renomear, trocar o arquivo e remover. "Ouvir também no meu fone" faz você escutar o que está mandando.
 - O limitador de saída protege contra estouro quando a voz e o som tocam juntos.
 
 **Atalhos** — troca a voz com uma tecla, sem mexer no microfone dos outros apps.
-- Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O VoiceChanger decide se sai sua voz original ou alterada.
+- Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O Sucuzinho decide se sai sua voz original ou alterada.
 - Atalhos padrão (valem mesmo com outro programa na frente): **Ctrl+Shift+F9** liga/desliga a voz alterada; **Ctrl+Shift+F10** altera a voz **só enquanto você segura**;
   **Ctrl+Shift+F8** silencia o microfone; **Ctrl+Shift+F7** liga/desliga a redução de ruído; **Ctrl+Shift+F12 / F11** próximo/anterior preset (entre os favoritos).
 - Para trocar um atalho: clique nele e aperte a nova combinação (Esc cancela, Delete remove). Letras precisam de Ctrl, Shift ou Alt junto; teclas F1 a F24 podem ir sozinhas.
@@ -93,9 +95,9 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 
 ## 5. Onde ficam seus arquivos
 
-- Presets: `%APPDATA%\VoiceChanger\Presets` (um arquivo `.vcpreset` por preset, texto JSON).
-- Backups: `%APPDATA%\VoiceChanger\Backups` (um zip da biblioteca por dia, guarda os 10 últimos).
-- Estado atual dos efeitos: `current.json` (volta ao abrir o programa). Configurações e registro: `VoiceChanger.settings`, `engine.log`.
+- Presets: `%APPDATA%\Sucuzinho\Presets` (um arquivo `.vcpreset` por preset, texto JSON).
+- Backups: `%APPDATA%\Sucuzinho\Backups` (um zip da biblioteca por dia, guarda os 10 últimos).
+- Estado atual dos efeitos: `current.json` (volta ao abrir o programa). Configurações e registro: `Sucuzinho.settings`, `engine.log`.
 - Seus presets e favoritos ficam quando você atualiza ou desinstala o programa (a desinstalação pergunta antes de apagar).
 
 ## 6. Se algo der errado
@@ -116,11 +118,11 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 - Ainda não há "ouvir a própria voz ao vivo" no app (só o teste gravado). No Windows dá para usar *Ouvir este dispositivo* no CABLE Output, mas isso não foi testado aqui.
 - Os atalhos leem o teclado do Windows e não funcionam sobre janelas de programas abertos "como administrador" (o Windows isola as teclas deles). O app ainda não tem ícone na bandeja.
 - Não funciona como "microfone do sistema" sem o VB-Cable. Sem o cabo, nenhum outro app recebe a voz.
-- Alguns jogos com anti-cheat podem não gostar de drivers de áudio de terceiros (o VB-Cable). O VoiceChanger em si é um programa comum, sem driver próprio.
+- Alguns jogos com anti-cheat podem não gostar de drivers de áudio de terceiros (o VB-Cable). O Sucuzinho em si é um programa comum, sem driver próprio.
 
 ## 8. Licença e código-fonte
 
-O VoiceChanger é software livre sob a **AGPLv3** (arquivo `LICENSE`). O código-fonte completo vem junto no `codigo-fonte.zip` (na pasta do programa).
+O Sucuzinho é software livre sob a **AGPLv3** (arquivo `LICENSE`). O código-fonte completo vem junto no `codigo-fonte.zip` (na pasta do programa).
 Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 
 ## Painel: pitch da saída, retorno da voz e recentes
@@ -129,7 +131,7 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 - **Usados recentemente**: os últimos 8 presets que você aplicou, com um clique para voltar.
 
 ## Bandeja, atalhos por voz e Ouvir (novidades)
-- **Bandeja do sistema**: o ícone azul (microfone) fica perto do relógio. Clique abre a janela; botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela (X) só esconde** o app e a voz continua funcionando; para fechar de verdade use "Sair" no menu da bandeja (ou desligue a opção em Configurações). "Iniciar com o Windows" abre já escondido na bandeja. Abrir o VoiceChanger de novo traz a janela que já está aberta.
+- **Bandeja do sistema**: o ícone azul (microfone) fica perto do relógio. Clique abre a janela; botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela (X) só esconde** o app e a voz continua funcionando; para fechar de verdade use "Sair" no menu da bandeja (ou desligue a opção em Configurações). "Iniciar com o Windows" abre já escondido na bandeja. Abrir o Sucuzinho de novo traz a janela que já está aberta.
 - **Vozes favoritas por tecla**: Ctrl + Shift + 1 a 9 aplicam o 1º a 9º favorito (ordem da Biblioteca). A aba Atalhos mostra qual voz cada tecla chama agora.
 - **Biblioteca > ▶ Ouvir**: toca o preset selecionado com a sua voz (gravada 4 s na primeira vez; Shift+clique grava outra) só no fone, sem trocar a voz atual e sem ir para o Discord.
 - **Painel**: botões "Mulher 1,85", "Grossa −4,5" e "Zerar" ao lado do pitch.

@@ -20,6 +20,27 @@ juce::Image makeAppIcon(int size) {
     g.fillRect(cx - s * 0.12f, s * 0.75f, s * 0.24f, s * 0.05f);
     return img;
 }
+
+// O app se chamava VoiceChanger: traz presets, favoritos, sons e configurações da pasta antiga para a nova (uma vez só),
+// e troca a entrada "iniciar com o Windows" do nome antigo para o novo.
+void migrateFromOldName() {
+    const auto appData = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory);
+    const auto oldDir = appData.getChildFile("VoiceChanger");
+    const auto newDir = appData.getChildFile("Sucuzinho");
+    if (oldDir.isDirectory() && !newDir.exists()) {
+        const bool moved = oldDir.moveFileTo(newDir) || oldDir.copyDirectoryTo(newDir); // sem conseguir mover, copia e deixa a antiga
+        const auto oldSettings = newDir.getChildFile("VoiceChanger.settings");
+        if (moved && oldSettings.existsAsFile())
+            oldSettings.moveFileTo(newDir.getChildFile("Sucuzinho.settings"));
+    }
+    const juce::String runBase = R"(HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run\)";
+    if (juce::WindowsRegistry::getValue(runBase + "VoiceChanger").isNotEmpty()) {
+        juce::WindowsRegistry::deleteValue(runBase + "VoiceChanger");
+        juce::WindowsRegistry::setValue(runBase + "Sucuzinho",
+                                        "\"" + juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName() +
+                                            "\" --minimizado");
+    }
+}
 } // namespace
 
 class VoiceChangerApplication final : public juce::JUCEApplication {
@@ -29,6 +50,7 @@ public:
     bool moreThanOneInstanceAllowed() override { return false; }
 
     void initialise(const juce::String& commandLine) override {
+        migrateFromOldName();
         juce::Desktop::getInstance().setDefaultLookAndFeel(&lookAndFeel_);
         mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion(),
                                                    commandLine.contains("--minimizado"));
@@ -89,7 +111,7 @@ private:
     public:
         explicit Tray(MainWindow& w) : window_(w) {
             setIconImage(makeAppIcon(32), makeAppIcon(64));
-            setIconTooltip("VoiceChanger");
+            setIconTooltip("Sucuzinho");
         }
         void mouseUp(const juce::MouseEvent& e) override {
             if (e.mods.isRightButtonDown() || e.mods.isPopupMenu())
@@ -101,7 +123,7 @@ private:
                 return;
             auto& eng = window_.content().state().engine();
             juce::PopupMenu m;
-            m.addItem(1, juce::String::fromUTF8("Abrir o VoiceChanger"));
+            m.addItem(1, juce::String::fromUTF8("Abrir o Sucuzinho"));
             m.addSeparator();
             m.addItem(2, juce::String::fromUTF8("Voz alterada ligada"), true, eng.effectsEnabled());
             m.addItem(3, juce::String::fromUTF8("Mudo"), true, eng.muted());

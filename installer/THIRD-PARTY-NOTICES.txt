@@ -1,6 +1,6 @@
-VoiceChanger - avisos de software de terceiros
+Sucuzinho - avisos de software de terceiros
 ================================================
-O VoiceChanger e distribuido sob a licenca AGPLv3 (arquivo LICENSE), porque usa o JUCE sob essa licenca.
+O Sucuzinho e distribuido sob a licenca AGPLv3 (arquivo LICENSE), porque usa o JUCE sob essa licenca.
 O codigo-fonte completo acompanha o instalador (codigo-fonte.zip) e esta na pasta do programa.
 
 ------------------------------------------------
@@ -112,7 +112,7 @@ THE SOFTWARE.
 VB-CABLE (VB-Audio Software) - NAO vem no instalador
 ------------------------------------------------
 O cabo de audio virtual e um programa separado de VB-Audio (https://vb-audio.com/Cable/), gratuito por doacao.
-O VoiceChanger so se comunica com ele como um dispositivo de audio comum.
+O Sucuzinho so se comunica com ele como um dispositivo de audio comum.
 
 ------------------------------------------------
 Opus 1.5.2 (libopus) - BSD 3-Clause

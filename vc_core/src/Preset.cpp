@@ -209,14 +209,14 @@ ParseResult parsePreset(std::string_view text, const std::vector<MigrationStep>&
         return failure("O arquivo não é um preset válido (JSON ilegível).");
 
     if (!j.contains("schema") || !j["schema"].is_string() || j["schema"].get<std::string>() != kPresetSchemaName)
-        return failure("O arquivo não é um preset do VoiceChanger.");
+        return failure("O arquivo não é um preset do Sucuzinho.");
     if (!j.contains("version") || !j["version"].is_number_integer())
         return failure("O preset não informa a versão.");
     int version = j["version"].get<int>();
     if (version < 1)
         return failure("Versão de preset inválida.");
     if (version > currentVersion)
-        return failure("Este preset foi criado por uma versão mais nova do VoiceChanger (versão " +
+        return failure("Este preset foi criado por uma versão mais nova do Sucuzinho (versão " +
                        std::to_string(version) + "). Atualize o aplicativo.");
     while (version < currentVersion) {
         const auto it = std::find_if(steps.begin(), steps.end(), [&](const MigrationStep& s) { return s.from == version; });

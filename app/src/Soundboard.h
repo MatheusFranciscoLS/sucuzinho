@@ -1,7 +1,7 @@
 #pragma once
 // Soundboard: até 24 efeitos sonoros (WAV, MP3, FLAC, OGG...) que tocam no microfone virtual com um clique ou atalho,
 // somados à sua voz (o mudo do microfone e os efeitos de voz não os afetam). Os arquivos são copiados para
-// %APPDATA%\VoiceChanger\Sounds e a lista fica em soundboard.json. Tudo na thread de mensagens.
+// %APPDATA%\Sucuzinho\Sounds e a lista fica em soundboard.json. Tudo na thread de mensagens.
 #include "AudioEngine.h"
 #include "TestPlayer.h"
 

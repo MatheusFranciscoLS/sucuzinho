@@ -9,7 +9,7 @@ void setupLabel(juce::Label& l, const juce::String& text, juce::Component& paren
     parent.addAndMakeVisible(l);
 }
 juce::String ms(int samples, double sr) { return sr > 0 ? juce::String(samples * 1000.0 / sr, 1) + " ms" : "-"; }
-constexpr const char* kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\VoiceChanger";
+constexpr const char* kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Sucuzinho";
 } // namespace
 
 bool SettingsPage::startWithWindows() { return juce::WindowsRegistry::getValue(kRunKey).isNotEmpty(); }
@@ -93,7 +93,7 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
                     });
     };
     setupLabel(aboutLabel_,
-               txt("VoiceChanger versão " JUCE_APPLICATION_VERSION_STRING " — código aberto (AGPLv3, JUCE). Áudio processado só neste computador; nada é enviado "
+               txt("Sucuzinho versão " JUCE_APPLICATION_VERSION_STRING " — código aberto (AGPLv3, JUCE). Áudio processado só neste computador; nada é enviado "
                    "pela internet."),
                *this, 12.0f);
     aboutLabel_.setColour(juce::Label::textColourId, ui::kMuted);

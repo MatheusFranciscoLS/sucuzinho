@@ -1,6 +1,6 @@
 # Versões do VoiceChanger
 
-A versão aparece no título da janela, em Configurações (rodapé) e no nome do instalador (`VoiceChanger-Setup-1.0.0.exe`). Regra: **cada melhoria entregue aos amigos sobe o número** (1.0.0 → 1.1.0 → 1.2.0; correção pequena: 1.0.1). O instalador novo instala por cima do antigo e mantém presets e configurações.
+A versão aparece no título da janela, em Configurações (rodapé) e no nome do instalador (`Sucuzinho-Setup-1.0.0.exe`). Regra: **cada melhoria entregue aos amigos sobe o número** (1.0.0 → 1.1.0 → 1.2.0; correção pequena: 1.0.1). O instalador novo instala por cima do antigo e mantém presets e configurações.
 
 ## 1.0.0 (03/12/2026) — primeira versão "oficial"
 (a 0.1.0 foi a de testes)
