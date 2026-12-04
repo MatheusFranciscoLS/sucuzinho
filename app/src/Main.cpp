@@ -60,7 +60,16 @@ public:
         mainWindow_ = nullptr;
         juce::Desktop::getInstance().setDefaultLookAndFeel(nullptr);
     }
-    void systemRequestedQuit() override { quit(); }
+    void systemRequestedQuit() override {
+        if (mainWindow_ && mainWindow_->content().hasUnsavedRecording()) {
+            mainWindow_->showAndRaise();
+            ui::confirm(juce::String::fromUTF8("Gravação não salva"),
+                        juce::String::fromUTF8("Há uma gravação ou edição que ainda não foi salva no Gravador. Sair mesmo? A gravação original fica guardada e o Sucuzinho oferece recuperá-la na próxima abertura, mas as edições feitas depois dela se perdem."),
+                        [] { juce::JUCEApplication::getInstance()->quit(); });
+            return;
+        }
+        quit();
+    }
     // Segunda abertura (atalho, instalador): em vez de abrir outro app, traz a janela que já existe.
     void anotherInstanceStarted(const juce::String&) override {
         if (mainWindow_)

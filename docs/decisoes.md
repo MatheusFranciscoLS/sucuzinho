@@ -219,3 +219,13 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - Versão 1.0.0 = tudo até aqui; cada entrega nova sobe o número (`docs/versoes.md`). Versão aparece no título da janela, em Configurações e no instalador.
 - Renomeado: executável `Sucuzinho.exe`, pasta de dados `%APPDATA%\Sucuzinho` (o app **move** a pasta antiga `VoiceChanger` na primeira abertura, inclusive `.settings`, e troca a entrada "iniciar com o Windows"), instalador `Sucuzinho-Setup-<versão>.exe`. O `AppId` do instalador foi mantido: instalar por cima atualiza (o instalador apaga o `VoiceChanger.exe` e os atalhos antigos). Nomes internos de código (`vc_*`, `VoiceChangerApp`) e o formato dos arquivos `.vcpreset` não mudaram, para não quebrar presets.
 - GitHub: repositório **público** (escolha do dono), releases com o instalador a cada versão grande.
+
+## Rodada 15 (03/12/2026): Gravador (versão 1.1.0)
+- Pedido do dono: gravar e editar no mesmo aplicativo, exportar WAV/MP3, salvar/reverter, marcadores coloridos na trilha (16 categorias da legenda dele). Referência de funções: Audacity (só como inspiração de recursos; nenhum código).
+- **Modelo de edição puro em `vc_core` (`Recording`)**: toda edição é "trocar um trecho por outro"; o desfazer guarda só o trecho mexido (gravações longas não duplicam na memória). Mono: o app é de voz.
+- **Captura longa**: fila sem trava `RecordBuffer` (thread de áudio → interface), sem perder amostra; fontes "Microfone modificado" (o que vai para o cabo, depois de efeitos/pitch/mudo/limitador) e "Microfone original". Limite de 30 min por gravação (memória).
+- **Recuperação**: durante a gravação, as amostras vão sendo guardadas em `%APPDATA%\Sucuzinho\Recuperacao`; se o programa fechar, a próxima abertura oferece recuperar. Some quando o projeto é salvo.
+- **MP3 sem custo**: codificador do Media Foundation do Windows (nada embutido, sem licença a pagar). WAV/FLAC/OGG pelo JUCE.
+- Marcadores: ponto ou região, categoria + texto, entram no desfazer; exportados como lista .txt (início, fim, texto) e podem dividir a exportação em um arquivo por região. Textos da interface sem parênteses explicativos (pedido do dono: aspecto profissional).
+- Projeto `.sucuzinho` (áudio 32 bits flutuante sem perda + marcadores). "Reverter" recarrega o último salvamento.
+- Ferramentas de desenvolvimento: `--instancia-teste` (segunda janela, para testar sem fechar a do uso diário) e `--autoteste-exportar <pasta>`.

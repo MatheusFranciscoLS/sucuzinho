@@ -1,4 +1,4 @@
-# Versões do VoiceChanger
+# Versões do Sucuzinho
 
 A versão aparece no título da janela, em Configurações (rodapé) e no nome do instalador (`Sucuzinho-Setup-1.0.0.exe`). Regra: **cada melhoria entregue aos amigos sobe o número** (1.0.0 → 1.1.0 → 1.2.0; correção pequena: 1.0.1). O instalador novo instala por cima do antigo e mantém presets e configurações.
 
@@ -12,5 +12,12 @@ A versão aparece no título da janela, em Configurações (rodapé) e no nome d
 - Atraso do tom reduzido (120 → 50 ms).
 - Corrigido o aviso falso "modificado".
 
-## 1.1.0 (em desenvolvimento) — Gravador
-Gravar a própria voz (original ou já alterada), editar (cortar, apagar, silenciar, fade, normalizar, desfazer/refazer), marcadores coloridos por categoria de efeito sonoro, exportar WAV/FLAC/OGG/MP3, salvar projeto e reverter.
+## 1.1.0 (03/12/2026) — Gravador
+O Sucuzinho agora também grava e edita.
+- Aba **Gravador**: gravar o *microfone modificado* (a voz que sai para o Discord/OBS) ou o *microfone original*; forma de onda com zoom, seleção e régua de tempo; tocar no fone do teste.
+- Edição: cortar, copiar, colar, apagar, silenciar, manter só a seleção, fade in/out, ganho, normalizar, inverter, **aplicar o preset ativo a um trecho**, desfazer/refazer sem limite prático.
+- **Marcadores coloridos** com as 16 categorias (Water Power, Fire Power, Monsters...), na trilha acima da onda e numa lista; teclas 1-0 e Q-Y marcam na hora, inclusive gravando.
+- Abrir áudio (WAV, MP3, FLAC, OGG, OGG Opus, AIFF, WMA, M4A) para editar.
+- **Exportar** WAV 16/24/32 bits, FLAC, OGG Vorbis e MP3; a gravação inteira, só a seleção, ou um arquivo por marcador; com lista de marcadores em .txt.
+- **Projeto** (.sucuzinho): salvar, abrir, reverter ao último salvamento. Gravação interrompida (programa fechado, queda de energia) é **recuperada** na próxima abertura.
+- Avisa antes de sair com gravação não salva.

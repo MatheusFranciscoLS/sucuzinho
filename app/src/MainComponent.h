@@ -19,6 +19,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     AppState& state() { return state_; }
+    bool hasUnsavedRecording() const { return recorder_.hasUnsaved(); }
 
 private:
     AudioEngine engine_;

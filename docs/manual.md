@@ -120,6 +120,16 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 - Não funciona como "microfone do sistema" sem o VB-Cable. Sem o cabo, nenhum outro app recebe a voz.
 - Alguns jogos com anti-cheat podem não gostar de drivers de áudio de terceiros (o VB-Cable). O Sucuzinho em si é um programa comum, sem driver próprio.
 
+## Gravador (versão 1.1.0)
+A aba **Gravador** grava a sua voz e edita.
+- **Gravar**: escolha "Microfone modificado" (a voz como sai para o Discord/OBS, com o preset ativo) ou "Microfone original" e aperte Gravar. Parar mostra a gravação inteira. O limite é 30 minutos.
+- **Selecionar**: arraste sobre a onda; duplo clique seleciona tudo. Zoom com Ctrl + roda do mouse. Espaço toca (no fone do teste).
+- **Editar**: Cortar, Copiar, Colar, Apagar, Silenciar, Manter só a seleção, Fade in/out, Ganho, Normalizar, Inverter e *Aplicar preset ativo* (passa o trecho pelo preset). Ctrl+Z desfaz, Ctrl+Y refaz.
+- **Marcadores**: clique numa das 16 cores (ou a tecla indicada) para marcar a seleção, ou o ponto do cursor, ou o instante atual enquanto grava. Duplo clique no marcador edita texto, categoria e tempos; botão direito troca a categoria.
+- **Exportar** (Ctrl+E): WAV, FLAC, OGG ou MP3; gravação inteira, só a seleção ou um arquivo por marcador; pode incluir a lista de marcadores em .txt.
+- **Projeto** (Ctrl+S): guarda o áudio sem perda e os marcadores num arquivo `.sucuzinho`. *Reverter* volta ao último salvamento.
+- Se o programa fechar no meio de uma gravação, na próxima abertura ele oferece recuperá-la.
+
 ## 8. Licença e código-fonte
 
 O Sucuzinho é software livre sob a **AGPLv3** (arquivo `LICENSE`). O código-fonte completo vem junto no `codigo-fonte.zip` (na pasta do programa).

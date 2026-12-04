@@ -189,3 +189,14 @@ Método: instalador oficial (assinatura válida, licença MIT na página oficial
 
 ## 03/12/2026 — Atraso do tom 120 → 50 ms
 Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/131; 35 trims remedidos (todos dentro de ±0,6 dB).
+
+## 03/12/2026 — Gravador (1.1.0)
+**Executado de verdade**
+- `vc_tests`: **159/159** (eram 131). Novos: 24 do modelo de edição (apagar/colar/silenciar/fade/ganho/normalizar/inverter com desfazer e refazer exatos, marcadores acompanhando as edições, limite do histórico, forma de onda igual à varredura simples mesmo após editar, texto de marcadores ida e volta, projeto salvo e aberto idêntico, arquivo cortado/lixo dá erro sem travar), 3 da fila de gravação (ordem, virada do anel, leitor lento perde o mais antigo e conta, duas threads sem perder amostra), 2 do codificador MP3 (48 e 44,1 kHz com tamanho coerente com o bitrate; 22,05 kHz convertido).
+- **Exportação nos 6 formatos**, pelo próprio programa (`Sucuzinho.exe --autoteste-exportar <pasta>`): tom de 2 s a 48 kHz gravado e **lido de volta**: WAV 16 bits 192 104 bytes, WAV 24 bits 288 104, WAV 32 bits float 384 104, FLAC 129 119, OGG Vorbis 10 304, MP3 49 391 (2,04 s). Todos com a duração certa e pico de 0,50 no meio (áudio real, não silêncio). O codificador MP3 do Windows gravou em **estéreo** (duas cópias do mono): o modo mono dele foi recusado e o programa tenta estéreo sozinho.
+- Interface testada com a instância de teste (`--instancia-teste`), por UI Automation e cliques reais: gravar ~5 s do microfone real, parar, marcadores por botão (aparecem na trilha e na lista, coloridos), seleção arrastando, apagar (os marcadores acompanham e o tempo total diminui), desfazer/refazer, marcador de região com seleção, janela de exportação (aparece com os textos corretos), **recuperação**: a instância de teste foi encerrada de propósito com uma gravação não salva e, ao abrir de novo, ofereceu recuperar (0:05) e recuperou com o marcador.
+**Não verificado**
+- Não ouvi nenhuma gravação nem a reprodução (Tocar) nem "Aplicar preset ao trecho" (só compila e roda).
+- O fluxo completo do seletor de arquivo do Windows ao exportar/salvar projeto pela interface não foi concluído em automação (a janela abre; digitar o caminho por automação não funcionou). Salvar/abrir projeto está coberto pelos testes de lógica, não pelos botões.
+- Exportar "um arquivo por marcador", carregar marcadores de .txt e gravações longas (30 min) não foram executados pela interface.
+- Não testei no Discord/OBS.
