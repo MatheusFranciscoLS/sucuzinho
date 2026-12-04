@@ -328,6 +328,9 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                 if (!nsOn && nsGain_ <= 0.0f)
                     nsRunning_ = false;
             }
+            const int longSrc = longSource_.load(std::memory_order_acquire);
+            if (longSrc == kRecOriginal)
+                longRec_.write(raw_.data(), m);
             for (int i = 0; i < m; ++i)
                 dry[i] = mono[i];
             float* chans[1] = {mono};
@@ -371,6 +374,8 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
             limiter_.process(mono, m);
             if (const float red = limiter_.takeReductionDb(); red > limiterReduction_.load(std::memory_order_relaxed))
                 limiterReduction_.store(red, std::memory_order_relaxed);
+            if (longSrc == kRecOutput)
+                longRec_.write(mono, m);
             if (monitorTap_.load(std::memory_order_acquire))
                 monitor_.write(mono, m); // retorno no fone
             for (int c = 0; c < numOut; ++c)
@@ -408,6 +413,15 @@ bool AudioEngine::startTestRecording(double seconds) {
     recPos_.store(0, std::memory_order_relaxed);
     recLen_.store(len, std::memory_order_relaxed);
     recState_.store(1, std::memory_order_release);
+    return true;
+}
+
+bool AudioEngine::startLongRecording(int source) noexcept {
+    if (!passAudio_.load(std::memory_order_acquire) || (source != kRecOriginal && source != kRecOutput))
+        return false;
+    longSource_.store(0, std::memory_order_release);
+    longRec_.clear();
+    longSource_.store(source, std::memory_order_release);
     return true;
 }
 

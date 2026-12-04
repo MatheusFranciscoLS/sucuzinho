@@ -13,6 +13,7 @@
 #include <vc_dsp/NoiseSuppressor.h>
 #include <vc_dsp/LoadMeter.h>
 #include <vc_dsp/MonitorBuffer.h>
+#include <vc_dsp/RecordBuffer.h>
 
 #include "Text.h"
 
@@ -107,6 +108,14 @@ public:
     vc::MonitorBuffer& monitorBuffer() noexcept { return monitor_; }
     void setMonitorTap(bool on) noexcept { monitorTap_.store(on, std::memory_order_release); }
 
+    // ---- Gravador (aba Gravador): captura contínua sem perda. 1 = voz original (microfone sem tratamento),
+    // 2 = voz que sai para o cabo (efeitos, pitch, mudo e limitador aplicados). A interface lê pela fila.
+    static constexpr int kRecOriginal = 1, kRecOutput = 2;
+    bool startLongRecording(int source) noexcept; // false se o áudio não está passando
+    void stopLongRecording() noexcept { longSource_.store(0, std::memory_order_release); }
+    bool longRecording() const noexcept { return longSource_.load(std::memory_order_acquire) != 0; }
+    vc::RecordBuffer& recordBuffer() noexcept { return longRec_; }
+
     juce::PropertiesFile& settings() { return *settings_; }
 
     std::function<void()> onStateChanged; // sempre na thread de mensagens
@@ -147,6 +156,8 @@ private:
     std::atomic<float> outPitch_{0.0f};
     vc::MonitorBuffer monitor_;
     std::atomic<bool> monitorTap_{false};
+    vc::RecordBuffer longRec_;
+    std::atomic<int> longSource_{0};
     std::vector<float> mono_; // microfone em mono, processado pela cadeia
     std::vector<float> dry_;  // cópia do microfone em mono antes dos efeitos
     std::atomic<bool> muted_{false}, effectsOn_{true}, limiterOn_{true};
