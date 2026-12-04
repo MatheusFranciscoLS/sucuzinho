@@ -63,6 +63,9 @@ HotkeysPage::HotkeysPage(AppState& state, Hotkeys& hotkeys) : s_(state), hk_(hot
         r.name.setColour(juce::Label::textColourId, ui::kText);
         r.name.setBorderSize({});
         fxBox_.addAndMakeVisible(r.name);
+        r.state.setFont(juce::FontOptions(13.0f));
+        r.state.setBorderSize({});
+        fxBox_.addAndMakeVisible(r.state);
         r.key.setTooltip(txt("Clique e aperte a nova combinação"));
         r.key.setTitle(txt("Ligar/desligar: ") + name);
         fxBox_.addAndMakeVisible(r.key);
@@ -130,6 +133,19 @@ void HotkeysPage::refreshButtons() {
     }
 }
 
+// Mostra se cada efeito está ligado agora, para o dono saber o que a tecla vai fazer.
+void HotkeysPage::refreshEffectStates() {
+    for (int i = 0; i < Hotkeys::kEffects; ++i) {
+        auto& st = fxRows_[static_cast<std::size_t>(i)].state;
+        const bool on = s_.engine().chain().isEnabled(i);
+        const auto text = on ? txt("Ligado agora") : txt("Desligado agora");
+        if (st.getText() != text) {
+            st.setText(text, juce::dontSendNotification);
+            st.setColour(juce::Label::textColourId, on ? ui::kGood : ui::kMuted);
+        }
+    }
+}
+
 void HotkeysPage::showTab(bool effects) {
     showEffects_ = effects;
     for (auto& r : rows_) {
@@ -140,6 +156,8 @@ void HotkeysPage::showTab(bool effects) {
     }
     fxHint_.setVisible(effects);
     fxView_.setVisible(effects);
+    if (effects)
+        refreshEffectStates();
     resized();
     repaint();
 }
@@ -211,6 +229,8 @@ void HotkeysPage::timerCallback() {
         repaint(nowCard_);
     }
     refreshVoices();
+    if (showEffects_)
+        refreshEffectStates();
     if (options_[0].toggle.getToggleState() != hk_.enabled())
         options_[0].toggle.setToggleState(hk_.enabled(), juce::dontSendNotification);
 }
@@ -295,7 +315,9 @@ void HotkeysPage::resized() {
                 line.removeFromRight(8);
                 fr.key.setBounds(line.removeFromRight(keyW).withSizeKeepingCentre(keyW, 32));
                 line.removeFromRight(12);
-                fr.name.setBounds(line);
+                const int nameW = std::min(150, line.getWidth() / 2);
+                fr.name.setBounds(line.removeFromLeft(nameW));
+                fr.state.setBounds(line);
             }
             in = {};
         }

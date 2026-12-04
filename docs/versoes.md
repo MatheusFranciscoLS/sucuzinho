@@ -87,3 +87,7 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - **Alternar com o preset anterior** (padrão Ctrl+Shift+F6): troca entre o preset de agora e o usado logo antes. Aperte de novo e volta; serve para ir e voltar entre duas vozes com uma tecla. Usa a lista de usados recentemente e ignora presets apagados.
 - **Atalhos por efeito** (aba Por efeito na tela Atalhos): um atalho opcional para ligar ou desligar só um dos 11 efeitos, sem trocar de preset. Todos começam vazios; Limpar remove. Bipe agudo ao ligar e grave ao desligar, como nos outros atalhos. O Editor e o Painel acompanham a mudança (o Painel marca "modificado" até você escolher o preset de novo).
 - Versão **1.4.0**.
+
+## 1.4.1 (04/12/2026) — estado de cada efeito na aba Por efeito
+- Na aba **Por efeito**, cada linha mostra se o efeito está **Ligado agora** (verde) ou **Desligado agora** no preset de agora, atualizado na hora, para saber o que a tecla vai fazer. Sugestão da revisão do ChatGPT sobre a 1.4.0.
+- Versão **1.4.1**.

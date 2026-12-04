@@ -17,6 +17,7 @@ private:
     void refreshVoices();
     void capture(int index);
     void showTab(bool effects);
+    void refreshEffectStates();
 
     struct Row {
         juce::Label name, help;
@@ -24,7 +25,7 @@ private:
         juce::TextButton reset{txt("Padrão")};
     };
     struct FxRow {
-        juce::Label name;
+        juce::Label name, state; // state: "Ligado" / "Desligado" no preset de agora
         ui::KeyButton key;
         juce::TextButton clear{txt("Limpar")};
     };

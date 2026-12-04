@@ -300,3 +300,10 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Bipes ao trocar não foram ouvidos nesta rodada.
 - Instalar por cima da versão anterior (a 1.1.1 do dono está aberta), e os itens antigos da lista de não verificados.
 - A instância de teste usa as configurações do dono: depois do teste, tirei as chaves novas, voltei a lista de recentes e o estado atual para ASMR suave.
+
+## 04/12/2026 — Versão 1.4.1 (estado de cada efeito)
+**Executado de verdade**
+- App compila sem aviso; `vc_tests` 229/229 (nada mudou na lógica testável).
+- Janela real (instância de teste, 1100x720): a aba Por efeito mostrou Ligado agora em Redutor de ruído, Equalizador, Compressor e Reverberação, e Desligado agora nos demais, no preset ASMR suave.
+**Não verificado**
+- A mudança do texto ao apertar um atalho por efeito com a aba aberta não foi vista de novo nesta versão (a atualização é a mesma verificação a 5 Hz que atualiza o resto da tela).
