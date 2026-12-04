@@ -12,7 +12,7 @@ EditorPage::EditorPage(AppState& state) : s_(state) {
     testHelp_.setColour(juce::Label::textColourId, ui::kMuted);
     testHelp_.setMinimumHorizontalScale(1.0f);
     testStatus_.setFont(juce::FontOptions(13.0f));
-    device_.setFont(juce::FontOptions(12.0f));
+    device_.setFont(juce::FontOptions(13.0f));
     device_.setColour(juce::Label::textColourId, ui::kMuted);
     secondsLabel_.setText(txt("Duração"), juce::dontSendNotification);
     secondsLabel_.setFont(juce::FontOptions(13.0f));
@@ -168,7 +168,7 @@ void EditorPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
     ui::drawCard(g, headCard_.toFloat());
     ui::drawCard(g, testCard_.toFloat());
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.setColour(ui::kMuted);
     g.drawText(txt("TESTE DE VOZ"), testCard_.getX() + 16, testCard_.getY() + 14, testCard_.getWidth() - 32, 16,
                juce::Justification::centredLeft, false);
@@ -193,7 +193,7 @@ void EditorPage::paintChain(juce::Graphics& g) {
     const auto area = chainArea_.toFloat();
     const float h = 22.0f, y = area.getCentreY() - h / 2.0f;
     float x = area.getX();
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.setColour(ui::kMuted);
     g.drawText(txt("CADEIA"), juce::Rectangle<float>(x, area.getY(), 64.0f, area.getHeight()), juce::Justification::centredLeft, false);
     x += 64.0f;
@@ -222,8 +222,8 @@ void EditorPage::paintChain(juce::Graphics& g) {
         x += arrow(x);
         const auto note = txt("nenhum efeito ligado: a voz passa limpa");
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(12.5f));
-        const float w = juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(12.5f)), note) + 4.0f;
+        g.setFont(juce::FontOptions(13.0f));
+        const float w = juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(13.0f)), note) + 4.0f;
         g.drawText(note, juce::Rectangle<float>(x + 2.0f, y, w, h), juce::Justification::centredLeft, false);
         x += w + 4.0f;
     }
@@ -291,7 +291,7 @@ void EditorPage::resized() {
     chainArea_ = in.removeFromTop(26);
 
     const bool roomy = r.getWidth() >= 1040;
-    testCard_ = r.removeFromRight(roomy ? 320 : 290);
+    testCard_ = r.removeFromRight(roomy ? 286 : 262);
     r.removeFromRight(12);
     view_.setBounds(r);
     panel_.setSize(r.getWidth() - view_.getScrollBarThickness() - 6, panel_.contentHeight());

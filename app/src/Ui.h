@@ -11,7 +11,7 @@ namespace ui {
 // Paleta "Signal Studio" adaptada ao logo (suquinho): fundo roxo-escuro, menta como destaque, laranja e rosa de apoio.
 // Contrastes conferidos (docs/decisoes.md, Rodada 22): texto 13:1 ou mais, texto apagado 6:1 ou mais em todos os fundos.
 inline const juce::Colour kBg{0xff15101f}, kCard{0xff1e1830}, kLine{0xff352b4d}, kField{0xff0f0b18},
-    kButton{0xff2b2142}, kRowA{0xff1a1428}, kRowB{0xff211a35}, kText{0xfff1eef8}, kMuted{0xffa89fc0},
+    kButton{0xff2b2142}, kRowA{0xff1a1428}, kRowB{0xff211a35}, kText{0xfff1eef8}, kMuted{0xffc6bedb},
     kAccent{0xff3fe0c5}, kOnAccent{0xff0f0b18}, kOrange{0xffff9a4d}, kPink{0xffff5c9e}, kGood{0xff6edc7a},
     kWarn{0xffffb84d}, kDanger{0xffff5a6e};
 

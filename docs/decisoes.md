@@ -343,3 +343,11 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **Textos:** rótulos sem parênteses no Painel (Proteção contra estouro, Redução de ruído, Ouvir minha voz no fone, Tom da saída em semitons), Configurações (Saída, modos, buffer "960 amostras · 20.0 ms"), Editor (tipos de distorção e modulação), Guia e caixas de diálogo. As explicações foram para as dicas. As dicas do tom de saída não citam mais outro programa.
 - **Biblioteca:** lista vazia mostra uma frase (filtro sem resultado, pasta vazia ou biblioteca vazia).
 - Versão **1.3.0**.
+
+## Rodada 30 (04/12/2026): 1.3.1, revisão do ChatGPT sobre a 1.3.0
+- O ChatGPT viu os 8 prints da 1.3.0, aprovou o redesign ("não faria outro") e pediu uma 1.3.1 só de ajustes. As sugestões foram **conferidas no programa antes de agir**: procederam o contraste de textos pequenos, a timeline vazia do Gravador, o cartão vazio da Biblioteca, a coluna larga do Editor e a altura das sugestões do Painel. **Não procederam** "indicar som tocando no Soundboard" (já existe: quadro menta e três barras) e "mensagem de favoritos sem atalho" (já existe; só ficou maior).
+- `ui::kMuted` de `a89fc0` para `c6bedb`. Textos de 12 e 12,5 px viraram 13 px; legendas em maiúsculas de 11 para 11,5 px. Contraste medido do texto apagado: sobre o cartão de 6,8:1 para 9,6:1; no fundo mais claro (botão) de 6,0:1 para 8,4:1.
+- Gravador: estado vazio "Pronto para gravar". Tentei uma borda menta no cartão de transporte ao reproduzir, mas o cartão não era redesenhado nessa hora; a ideia foi **retirada** em vez de ficar pela metade.
+- Exportar áudio em menta quando há gravação e o app está parado.
+- O ChatGPT sugeriu para uma 1.4 falar com a voz alterada só enquanto uma tecla é segurada, mas isso **já existe** (Segurar para alterar a voz, Ctrl+Shift+F10). Sobram para a 1.4 alternar entre dois presets com uma tecla e atalhos por efeito.
+- Versão **1.3.1**.

@@ -14,7 +14,7 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     for (auto* l : {&status_, &latency_, &load_, &channels_})
         l->setFont(juce::FontOptions(14.0f));
     for (auto* l : {&latency_, &load_, &channels_}) {
-        l->setFont(juce::FontOptions(12.0f));
+        l->setFont(juce::FontOptions(13.0f));
         l->setColour(juce::Label::textColourId, ui::kMuted);
     }
     status_.setFont(juce::FontOptions(13.5f, juce::Font::bold));
@@ -286,7 +286,7 @@ void DashboardPage::paint(juce::Graphics& g) {
         ui::drawIcon(g, ic, e->preset.icon, s_.lib());
     }
     // títulos das seções
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.setColour(ui::kMuted);
     const auto caption = [&g](const juce::Rectangle<int>& card, const juce::String& text) {
         if (!card.isEmpty())
@@ -325,7 +325,7 @@ void DashboardPage::drawTile(juce::Graphics& g, const Tile& t) {
     g.setFont(juce::FontOptions(13.5f, juce::Font::bold));
     g.drawText(AppState::fromUtf8(e->preset.name), b.removeFromTop(b.getHeight() / 2 + 2), juce::Justification::bottomLeft, true);
     g.setColour(active ? ui::kAccent : ui::kMuted);
-    g.setFont(juce::FontOptions(11.5f));
+    g.setFont(juce::FontOptions(12.5f));
     g.drawText(active ? txt("em uso") : cat, b.withTrimmedTop(1), juce::Justification::topLeft, true);
 }
 
@@ -433,11 +433,17 @@ void DashboardPage::resized() {
         layoutTiles(recentTiles_, rc, 1);
         r.removeFromTop(gap);
     }
-    favCard_ = r;
+    {   // o cartão de sugestões tem só a altura do que mostra, sem esticar até o fim da janela
+        const int maxRows = recentTiles_.empty() ? 2 : 1;
+        const int cols = std::max(1, (r.getWidth() - 36 + 8) / (170 + 8));
+        const int rowsNeeded = std::min(maxRows, std::max(1, (static_cast<int>(tiles_.size()) + cols - 1) / cols));
+        const int needed = 14 + 16 + 6 + (favEmpty_.isVisible() ? 22 : 0) + 8 + rowsNeeded * 66 + 6;
+        favCard_ = r.removeFromTop(std::min(r.getHeight(), needed));
+    }
     auto f = favCard_.reduced(18, 14);
     favTitle_.setBounds(f.removeFromTop(16).translated(0, -2));
     f.removeFromTop(6);
     favEmpty_.setBounds(f.removeFromTop(favEmpty_.isVisible() ? 22 : 0));
     f.removeFromTop(8);
-    layoutTiles(tiles_, f, 99);
+    layoutTiles(tiles_, f, recentTiles_.empty() ? 2 : 1);
 }

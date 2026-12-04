@@ -17,7 +17,7 @@ HotkeysPage::HotkeysPage(AppState& state, Hotkeys& hotkeys) : s_(state), hk_(hot
     intro_.setMinimumHorizontalScale(1.0f);
     setup(status_, txt("Clique num atalho e aperte a nova combinação. Esc cancela; Delete remove o atalho."), 12.5f,
           false, ui::kMuted);
-    setup(markersHint_, txt("Atalhos de marcador, que valem gravando, ficam no Gravador, em Marcadores."), 12.5f, false,
+    setup(markersHint_, txt("Atalhos de marcador, que valem gravando, ficam no Gravador, em Marcadores."), 13.0f, false,
           ui::kMuted);
     setup(favEmpty_,
           txt("Marque ★ nos presets da Biblioteca: o 1º favorito vira Ctrl + Shift + 1, o 2º Ctrl + Shift + 2, até o 9º."),
@@ -153,7 +153,7 @@ void HotkeysPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
     for (const auto& c : {nowCard_, listCard_, favCard_, optCard_})
         ui::drawCard(g, c.toFloat());
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.setColour(ui::kMuted);
     const auto caption = [&g](const juce::Rectangle<int>& card, const juce::String& text) {
         g.drawText(text, card.getX() + 18, card.getY() + 14, card.getWidth() - 36, 16, juce::Justification::centredLeft, false);

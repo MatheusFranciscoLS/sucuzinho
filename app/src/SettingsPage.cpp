@@ -61,7 +61,7 @@ public:
         g.setFont(juce::FontOptions(14.0f, juce::Font::bold));
         g.drawText(getButtonText(), t.removeFromTop(t.getHeight() / 2.0f), juce::Justification::bottomLeft, true);
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(12.0f));
+        g.setFont(juce::FontOptions(13.0f));
         g.drawText(sub_, t, juce::Justification::topLeft, true);
     }
 
@@ -310,7 +310,7 @@ void SettingsPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
     ui::drawCard(g, navCard_.toFloat());
     ui::drawCard(g, contentCard_.toFloat());
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.setColour(ui::kMuted);
     g.drawText(txt("CONFIGURAÇÕES"), navCard_.getX() + 18, navCard_.getY() + 14, navCard_.getWidth() - 36, 16,
                juce::Justification::centredLeft, false);

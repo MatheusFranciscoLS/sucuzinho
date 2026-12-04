@@ -74,3 +74,11 @@ O Sucuzinho foi redesenhado do zero, tela por tela. Nada mudou no som: os preset
 - **Configurações** em 5 categorias, **Soundboard** com quadros desenhados e **Atalhos** com as teclas desenhadas e o estado atual da voz.
 - **Caixas de diálogo** no visual novo. As caixas de digitar (Nova pasta, Renomear, Ganho…) já abrem com o cursor no campo e o texto selecionado; antes era preciso clicar no campo.
 - Rótulos mais curtos, sem explicações entre parênteses; os detalhes foram para as dicas do mouse e para o manual.
+
+## 1.3.1 (04/12/2026) — ajustes de leitura e telas vazias
+Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações não mudaram.
+- **Textos mais claros e maiores**: o cinza dos textos de apoio ficou mais claro e as letras de 12 px passaram para 13 px (descrições, categorias, dicas e legendas).
+- **Gravador**: a timeline vazia agora diz "Pronto para gravar" com um botão de gravação desenhado e a orientação de como começar. Com áudio carregado, **Exportar áudio** fica em menta, como a ação principal da entrega.
+- **Biblioteca**: o cartão de detalhes sem preset escolhido ganhou ícone e uma explicação em vez de ficar quase em branco.
+- **Editor**: a coluna do Teste de voz ficou mais estreita e os módulos ganharam espaço.
+- **Painel**: as sugestões ocupam uma fileira (duas, se não há usados recentemente) e o cartão tem só a altura do conteúdo.

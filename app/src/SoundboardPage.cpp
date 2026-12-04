@@ -272,7 +272,7 @@ void SoundboardPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
     for (const auto& c : {topCard_, gridCard_, sideCard_})
         ui::drawCard(g, c.toFloat());
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.setColour(ui::kMuted);
     const auto caption = [&g](const juce::Rectangle<int>& card, const juce::String& text) {
         g.drawText(text, card.getX() + 18, card.getY() + 14, card.getWidth() - 36, 16, juce::Justification::centredLeft, false);

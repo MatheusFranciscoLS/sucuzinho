@@ -274,3 +274,15 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Os botões Mover, Ícone, Importar zip e Exportar zip da Biblioteca nova, e Salvar como novo, Sobrescrever e Gravar teste do Editor novo, não foram clicados nesta rodada. A lógica deles não mudou desde a 1.2.1 e tem testes.
 - No Gravador novo não foram clicados Exportar, Pacote do Resolve e Regravar trecho. Na lista de vozes favoritas por tecla não houve teste com favoritos, porque o dono não tem nenhum e não foram marcados por ele. Também não houve teste com um som tocando no Soundboard.
 - Leitor de tela: os nomes dos controles foram lidos pela automação do Windows, mas nenhum leitor de tela real foi usado.
+
+## 04/12/2026 — Versão 1.3.1 (ajustes de leitura e telas vazias)
+**Executado de verdade**
+- `vc_tests`: **224/224**. App compila sem aviso.
+- **Janela real (instância de teste)**: Painel, Biblioteca sem seleção, Editor, Gravador vazio e com áudio, Soundboard, Atalhos e Configurações a 1344 px; Editor a 1000 px. Nenhum texto cortado com as letras maiores.
+- **Exportar áudio** (antes na lista de não testados): abriu o arquivo `f0.wav` (4,776 s, 48 kHz, mono, 16 bits), escolheu WAV 16 bits, Gravação inteira, Taxa da sessão, salvou pela caixa "Exportar como". O arquivo exportado tem os mesmos 229224 quadros, 48 kHz, mono, 16 bits, 4,776 s; a barra de estado mostrou "Exportado: … (447.8 KB)".
+- **Pacote do Resolve** (antes na lista de não testados): gerou a pasta `…_Entrega` com Master.wav (mono, 24 bits, 48 kHz, 4,776 s), Vozes.xml (bem-formado, 1 clipe), Marcadores.edl (cabeçalho, 0 marcadores, como esperado sem marcadores) e Informacoes.txt (formato, duração, 24 fps, início 01:00:00:00 e passo a passo de importação).
+**Achado**
+- O XML aponta o WAV por **caminho absoluto** (`file:///C:/…`). Se a pasta de entrega for movida para outro computador, o Resolve vai pedir para localizar o arquivo; o TXT já diz "Se pedir, aponte a pasta onde está o WAV". Não foi mudado nesta versão.
+**Não verificado**
+- Instalar por cima da versão anterior (a 1.1.1 do dono está aberta). Mover, Ícone e Importar/Exportar zip na Biblioteca; Salvar como novo, Sobrescrever e Gravar teste no Editor; Regravar trecho no Gravador; favoritos por tecla preenchidos; um som tocando no Soundboard; leitor de tela real.
+- **Nada foi aberto no DaVinci Resolve** e o som do Remover cliques, da rampa e da emenda do punch continua sem ser ouvido por pessoa.

@@ -95,13 +95,13 @@ struct LibraryPage::PresetModel final : juce::ListBoxModel {
         juce::String sub = AppState::fromUtf8(e.preset.category);
         g.setColour(ui::kMuted);
         if (compact) {
-            g.setFont(juce::FontOptions(12.5f));
+            g.setFont(juce::FontOptions(13.0f));
             g.drawText(sub, juce::Rectangle<float>(after + 4.0f, 0.0f, std::max(0.0f, right - after - 4.0f), static_cast<float>(h)),
                        juce::Justification::centredLeft, true);
         } else {
             if (e.preset.description.size() > 0)
                 sub += (sub.isEmpty() ? juce::String() : txt("  ·  ")) + AppState::fromUtf8(e.preset.description);
-            g.setFont(juce::FontOptions(12.5f));
+            g.setFont(juce::FontOptions(13.0f));
             g.drawText(sub, juce::Rectangle<float>(x, 31.0f, right - x, 20.0f), juce::Justification::centredLeft, true);
         }
     }
@@ -547,7 +547,7 @@ void LibraryPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
     for (const auto& c : {folderCard_, listCard_, detailCard_})
         ui::drawCard(g, c.toFloat());
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.setColour(ui::kMuted);
     const auto caption = [&g](const juce::Rectangle<int>& card, const juce::String& text) {
         g.drawText(text, card.getX() + 16, card.getY() + 14, card.getWidth() - 32, 16, juce::Justification::centredLeft, false);
@@ -567,10 +567,23 @@ void LibraryPage::paint(juce::Graphics& g) {
     if (const auto* e = selectedPreset()) {
         paintDetails(g, detailText_, *e);
     } else {
+        auto box = detailText_.withTrimmedTop(70).removeFromTop(210).reduced(10, 0);
+        const auto ring = box.removeFromTop(64).withSizeKeepingCentre(56, 56).toFloat();
+        g.setColour(ui::kAccent.withAlpha(0.10f));
+        g.fillEllipse(ring);
+        g.setColour(ui::kAccent.withAlpha(0.55f));
+        g.drawEllipse(ring.reduced(0.75f), 1.5f);
+        g.setFont(juce::FontOptions(22.0f, juce::Font::bold));
+        g.drawText(txt("♪"), ring.toNearestInt(), juce::Justification::centred, false);
+        box.removeFromTop(12);
+        g.setColour(ui::kText);
+        g.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+        g.drawText(txt("Nenhum preset selecionado"), box.removeFromTop(24), juce::Justification::centred, false);
+        box.removeFromTop(6);
         g.setColour(ui::kMuted);
         g.setFont(juce::FontOptions(13.5f));
-        g.drawFittedText(txt("Escolha um preset na lista para ver os detalhes e as ações.\n\nClique duplo aplica na hora."),
-                         detailText_.reduced(8, 0).withTrimmedTop(40), juce::Justification::centredTop, 6);
+        g.drawFittedText(txt("Escolha um preset na lista para ver os efeitos e as ações. Clique duplo aplica na hora."), box,
+                         juce::Justification::centredTop, 4);
     }
 }
 
@@ -601,7 +614,7 @@ void LibraryPage::paintDetails(juce::Graphics& g, juce::Rectangle<int> area, con
     r.removeFromTop(30);
 
     g.setColour(ui::kMuted);
-    g.setFont(juce::FontOptions(12.5f));
+    g.setFont(juce::FontOptions(13.0f));
     g.drawText(txt("Pasta: ") + (e.folder.empty() ? txt("raiz da biblioteca") : AppState::fromUtf8(e.folder)), r.removeFromTop(20),
                juce::Justification::centredLeft, true);
     r.removeFromTop(8);
@@ -611,7 +624,7 @@ void LibraryPage::paintDetails(juce::Graphics& g, juce::Rectangle<int> area, con
     auto foot = r.removeFromBottom(18);
     if (date.isNotEmpty()) {
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(12.0f));
+        g.setFont(juce::FontOptions(13.0f));
         g.drawText(txt("Alterado em ") + date, foot, juce::Justification::centredLeft, false);
     }
     r.removeFromBottom(6);
@@ -640,10 +653,10 @@ void LibraryPage::paintDetails(juce::Graphics& g, juce::Rectangle<int> area, con
     auto fxCaption = r.removeFromBottom(22);
     r.removeFromBottom(8);
     g.setColour(ui::kMuted);
-    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
     g.drawText(txt("EFEITOS LIGADOS  ·  ") + juce::String(static_cast<int>(fx.size())), fxCaption, juce::Justification::centredLeft, false);
     if (fx.empty()) {
-        g.setFont(juce::FontOptions(12.5f));
+        g.setFont(juce::FontOptions(13.0f));
         g.drawText(txt("Nenhum: a voz passa sem efeito."), fxArea, juce::Justification::centredLeft, false);
     } else {
         float fxX = static_cast<float>(fxArea.getX()), fxY = static_cast<float>(fxArea.getY());

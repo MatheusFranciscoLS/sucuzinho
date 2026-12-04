@@ -55,7 +55,7 @@ struct RecorderPage::LabelList final : juce::ListBoxModel {
         if (l.end > l.start)
             t << " – " << WaveformView::formatTime(static_cast<double>(l.end) / sr);
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(12.0f));
+        g.setFont(juce::FontOptions(13.0f));
         g.drawText(t, 18, 2, w - 22, h / 2 - 1, juce::Justification::centredLeft, true);
         g.setColour(juce::Colours::white);
         g.setFont(juce::FontOptions(13.0f));
@@ -96,7 +96,7 @@ struct RecorderPage::TakeList final : juce::ListBoxModel {
         g.setFont(juce::FontOptions(13.0f));
         g.drawText(txt("Voz ") + juce::String::fromUTF8(t.text.c_str()) + (t.name.empty() ? juce::String() : "  " + juce::String::fromUTF8(t.name.c_str())), 58, 3, w - 64, h / 2 - 2, juce::Justification::centredLeft, true);
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(12.0f));
+        g.setFont(juce::FontOptions(13.0f));
         g.drawText(WaveformView::formatTime(static_cast<double>(t.start) / sr, false) + " a " +
                        WaveformView::formatTime(static_cast<double>(t.end) / sr, false) + "   " +
                        secs(static_cast<double>(t.end - t.start) / sr),
@@ -135,7 +135,7 @@ struct RecorderPage::VoiceList final : juce::ListBoxModel {
         g.drawText((e.preset.favorite ? juce::String::fromUTF8("★ ") : juce::String()) + AppState::fromUtf8(e.preset.name), 10, 2, w - 16, h / 2 - 1,
                    juce::Justification::centredLeft, true);
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(12.0f));
+        g.setFont(juce::FontOptions(13.0f));
         g.drawText(AppState::fromUtf8(e.preset.category), 10, h / 2, w - 16, h / 2 - 2, juce::Justification::centredLeft, true);
     }
     void listBoxItemClicked(int row, const juce::MouseEvent&) override {
@@ -201,7 +201,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     listTitle_.setText("Marcadores", juce::dontSendNotification);
     listTitle_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
     markTitle_.setText(txt("clique ou use a tecla · valem no início da voz · com seleção, marcam o trecho"), juce::dontSendNotification);
-    markTitle_.setFont(juce::FontOptions(12.5f));
+    markTitle_.setFont(juce::FontOptions(13.0f));
     timeBig_.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 27.0f, juce::Font::plain));
     timeBig_.setJustificationType(juce::Justification::centred);
     timeBig_.setColour(juce::Label::textColourId, ui::kText);
@@ -594,6 +594,8 @@ void RecorderPage::refreshUi() {
     revert_.setEnabled(idle && projectFile_.existsAsFile() && rec_.modified());
     export_.setEnabled(idle && has);
     resolve_.setEnabled(idle && has);
+    export_.setColour(juce::TextButton::buttonColourId, idle && has ? juce::Colour(ui::kAccent) : juce::Colour(ui::kButton));
+    export_.setColour(juce::TextButton::textColourOffId, idle && has ? juce::Colour(ui::kOnAccent) : juce::Colour(ui::kText));
     labelsMenu_.setEnabled(idle && has);
     labelEdit_.setEnabled(labelList_.getSelectedRow() >= 0);
     labelRemove_.setEnabled(labelList_.getSelectedRow() >= 0);
@@ -1431,7 +1433,7 @@ struct MarkerKeysPanel final : juce::Component {
         title.setColour(juce::Label::textColourId, ui::kMuted);
         title.setJustificationType(juce::Justification::topLeft);
         addAndMakeVisible(title);
-        status.setFont(juce::FontOptions(12.5f));
+        status.setFont(juce::FontOptions(13.0f));
         status.setColour(juce::Label::textColourId, ui::kMuted);
         addAndMakeVisible(status);
         for (int i = 0; i < Hotkeys::kMarkers; ++i) {
@@ -1541,13 +1543,13 @@ struct RecorderPage::CompactWindow final : juce::DocumentWindow, private juce::T
         explicit Content(CompactWindow& w) : win(w) {
             for (auto* l : {&state, &time, &line1, &line2})
                 addAndMakeVisible(*l);
-            state.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+            state.setFont(juce::FontOptions(11.5f, juce::Font::bold).withKerningFactor(0.08f));
             time.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 26.0f, juce::Font::plain));
             time.setJustificationType(juce::Justification::centredRight);
             time.setTitle(txt("Tempo"));
             line1.setFont(juce::FontOptions(13.0f));
             line1.setColour(juce::Label::textColourId, ui::kText);
-            line2.setFont(juce::FontOptions(12.5f));
+            line2.setFont(juce::FontOptions(13.0f));
             line2.setColour(juce::Label::textColourId, ui::kMuted);
             line2.setMinimumHorizontalScale(1.0f);
             rec.onClick = [this] { win.p.toggleRecordFromOutside(); };

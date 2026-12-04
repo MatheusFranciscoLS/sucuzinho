@@ -326,10 +326,23 @@ void WaveformView::paint(juce::Graphics& g) {
     }
 
     if (rec_.frames() == 0) {
+        auto box = wave.withSizeKeepingCentre(std::min(wave.getWidth() - 40, 520), 150);
+        const auto dot = box.removeFromTop(54).withSizeKeepingCentre(54, 54).toFloat();
+        g.setColour(ui::kDanger.withAlpha(0.12f));
+        g.fillEllipse(dot);
+        g.setColour(ui::kDanger.withAlpha(0.6f));
+        g.drawEllipse(dot.reduced(0.75f), 1.5f);
+        g.setColour(ui::kDanger);
+        g.fillEllipse(dot.reduced(19.0f));
+        box.removeFromTop(10);
+        g.setColour(ui::kText);
+        g.setFont(juce::FontOptions(20.0f, juce::Font::bold));
+        g.drawText(juce::String::fromUTF8("Pronto para gravar"), box.removeFromTop(28), juce::Justification::centred, false);
+        box.removeFromTop(4);
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(15.0f));
-        g.drawText(juce::String::fromUTF8("Nada gravado ainda. Aperte \"Gravar\" ou abra um arquivo de áudio."), wave,
-                   juce::Justification::centred, false);
+        g.setFont(juce::FontOptions(14.0f));
+        g.drawFittedText(juce::String::fromUTF8("Aperte Gravar para começar a sua voz, já com os efeitos do preset ativo. Ou abra um arquivo de áudio no menu Arquivo."),
+                         box, juce::Justification::centredTop, 3);
     }
 }
 
