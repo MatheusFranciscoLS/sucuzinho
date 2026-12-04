@@ -60,6 +60,20 @@ void drawCard(juce::Graphics& g, juce::Rectangle<float> r) {
     g.drawRoundedRectangle(r.reduced(0.5f), 12.0f, 1.0f);
 }
 
+float chipWidth(const juce::String& text) {
+    return juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(11.5f, juce::Font::bold)), text) + 16.0f;
+}
+
+float drawChip(juce::Graphics& g, float x, float y, const juce::String& text, juce::Colour colour, float h) {
+    const float w = chipWidth(text);
+    g.setColour(colour.withAlpha(0.16f));
+    g.fillRoundedRectangle(x, y, w, h, h / 2.0f);
+    g.setColour(colour);
+    g.setFont(juce::FontOptions(11.5f, juce::Font::bold));
+    g.drawText(text, juce::Rectangle<float>(x, y, w, h), juce::Justification::centred, false);
+    return w;
+}
+
 void askText(juce::Component* parent, const juce::String& title, const juce::String& message,
              const juce::String& initial, std::function<void(juce::String)> onOk) {
     auto* w = new juce::AlertWindow(title, message, juce::MessageBoxIconType::NoIcon, parent);

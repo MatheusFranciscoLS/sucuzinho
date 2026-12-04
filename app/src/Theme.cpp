@@ -142,7 +142,8 @@ void VcLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, b
     }
 
     g.setColour(b.findColour(juce::ToggleButton::textColourId).withMultipliedAlpha(enabled ? 1.0f : 0.5f));
-    g.setFont(juce::FontOptions(14.0f));
+    // "vcBold": nome de módulo do Editor, em negrito
+    g.setFont(b.getProperties().getWithDefault("vcBold", false) ? juce::FontOptions(15.0f, juce::Font::bold) : juce::FontOptions(14.0f));
     g.drawText(b.getButtonText(), area.withTrimmedLeft(w + 12.0f), juce::Justification::centredLeft, true);
 }
 

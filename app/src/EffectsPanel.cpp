@@ -1,5 +1,7 @@
 #include "EffectsPanel.h"
 
+#include "Ui.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -25,10 +27,16 @@ EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
 
         s.toggle = std::make_unique<juce::ToggleButton>(txt(fx.name()));
         s.toggle->setToggleState(chain_.isEnabled(id), juce::dontSendNotification);
-        s.toggle->onClick = [this, id, t = s.toggle.get()] { chain_.setEnabled(id, t->getToggleState()); };
+        s.toggle->getProperties().set("vcBold", true);
+        s.toggle->setTooltip(txt("Liga ou desliga este efeito. Desligado, o cartão fica recolhido."));
+        s.toggle->onClick = [this, id, t = s.toggle.get()] {
+            chain_.setEnabled(id, t->getToggleState());
+            layout();
+        };
         addAndMakeVisible(*s.toggle);
 
         s.reset = std::make_unique<juce::TextButton>(txt("Padrão"));
+        s.reset->setTooltip(txt("Volta os ajustes deste efeito para os valores originais"));
         s.reset->onClick = [this, id] {
             chain_.effect(id).resetParams();
             for (auto& sec : sections_)
@@ -55,6 +63,7 @@ EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
             r.label->setText(options.isEmpty() ? txt(info.name) : txt(info.name).upToFirstOccurrenceOf(" (", false, false),
                              juce::dontSendNotification);
             r.label->setFont(juce::FontOptions(13.0f));
+            r.label->setColour(juce::Label::textColourId, ui::kMuted);
             addAndMakeVisible(*r.label);
 
             if (!options.isEmpty()) {
@@ -90,41 +99,94 @@ EffectsPanel::EffectsPanel(vc::EffectChain& chain) : chain_(chain) {
     }
 
     refreshOrder();
-    int h = 0;
-    for (auto& s : sections_)
-        h += kHeadH + static_cast<int>(s.rows.size()) * kRowH + kSectionGap;
-    contentHeight_ = h;
+}
+
+int EffectsPanel::moduleTop(int id) const {
+    for (const auto& s : sections_)
+        if (s.id == id)
+            return s.box.getY();
+    return -1;
+}
+
+void EffectsPanel::layout() {
+    int y = 0;
+    for (auto& s : sections_) {
+        const bool on = s.toggle->getToggleState();
+        const int h = kHeadH + (on && !s.rows.empty() ? static_cast<int>(s.rows.size()) * kRowH + kPadB : 0);
+        s.box = {0, y, getWidth(), h};
+        s.toggle->setColour(juce::ToggleButton::textColourId, on ? ui::kText : ui::kMuted);
+        for (auto& row : s.rows) {
+            row.label->setVisible(on);
+            row.control().setVisible(on);
+        }
+        y += h + kGap;
+    }
+    contentHeight_ = std::max(0, y - kGap);
+    if (getWidth() > 0 && getHeight() != contentHeight_)
+        setSize(getWidth(), contentHeight_); // chama resized()
+    else
+        resized();
+    repaint();
+    if (onLayoutChanged)
+        onLayoutChanged();
+}
+
+void EffectsPanel::paint(juce::Graphics& g) {
+    for (std::size_t i = 0; i < sections_.size(); ++i) {
+        const auto& s = sections_[i];
+        const bool on = s.toggle->getToggleState();
+        const auto b = s.box.toFloat().reduced(0.5f);
+        g.setColour(on ? ui::kCard : ui::kRowA);
+        g.fillRoundedRectangle(b, 10.0f);
+        g.setColour(on ? ui::kAccent.withAlpha(0.35f) : ui::kLine);
+        g.drawRoundedRectangle(b, 10.0f, 1.0f);
+        if (on) {
+            g.setColour(ui::kAccent);
+            g.fillRoundedRectangle(b.getX() + 1.0f, b.getY() + 12.0f, 3.0f, static_cast<float>(kHeadH) - 24.0f, 1.5f);
+        }
+        g.setColour(on ? ui::kAccent : ui::kMuted.withAlpha(0.7f));
+        g.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 12.0f, juce::Font::plain));
+        g.drawText(juce::String(static_cast<int>(i) + 1).paddedLeft('0', 2), s.box.getX() + 14, s.box.getY(), 26, kHeadH,
+                   juce::Justification::centredLeft, false);
+        if (on && !s.rows.empty()) {
+            g.setColour(ui::kLine.withAlpha(0.7f));
+            g.fillRect(s.box.getX() + 14, s.box.getY() + kHeadH - 4, s.box.getWidth() - 28, 1);
+        }
+    }
 }
 
 void EffectsPanel::resized() {
-    auto r = getLocalBounds();
     for (auto& s : sections_) {
-        auto head = r.removeFromTop(kHeadH);
-        s.reset->setBounds(head.removeFromRight(70).reduced(0, 3));
+        s.box.setWidth(getWidth());
+        auto head = s.box.withHeight(kHeadH).reduced(14, 9);
+        head.removeFromLeft(30);
+        s.reset->setBounds(head.removeFromRight(78));
+        head.removeFromRight(8);
+        s.down->setBounds(head.removeFromRight(30));
         head.removeFromRight(4);
-        s.down->setBounds(head.removeFromRight(30).reduced(0, 3));
-        s.up->setBounds(head.removeFromRight(30).reduced(0, 3));
+        s.up->setBounds(head.removeFromRight(30));
+        head.removeFromRight(10);
         s.toggle->setBounds(head);
+        int y = s.box.getY() + kHeadH;
         for (auto& row : s.rows) {
-            auto line = r.removeFromTop(kRowH);
-            line.removeFromLeft(14);
-            row.label->setBounds(line.removeFromLeft(170));
+            auto line = juce::Rectangle<int>(s.box.getX() + 44, y, s.box.getWidth() - 44 - 16, kRowH).reduced(0, 2);
+            y += kRowH;
+            row.label->setBounds(line.removeFromLeft(180));
             if (row.combo)
                 row.combo->setBounds(line.removeFromLeft(260));
             else
                 row.slider->setBounds(line);
         }
-        r.removeFromTop(kSectionGap);
     }
 }
 
 void EffectsPanel::syncFromChain() {
-    refreshOrder();
     for (auto& s : sections_) {
         s.toggle->setToggleState(chain_.isEnabled(s.id), juce::dontSendNotification);
         for (std::size_t p = 0; p < s.rows.size(); ++p)
             s.rows[p].setValue(chain_.effect(s.id).getParam(static_cast<int>(p)));
     }
+    refreshOrder();
 }
 
 void EffectsPanel::move(int id, int direction) {
@@ -147,5 +209,5 @@ void EffectsPanel::refreshOrder() {
         sections_[i].up->setEnabled(i > 0);
         sections_[i].down->setEnabled(i + 1 < sections_.size());
     }
-    resized();
+    layout();
 }

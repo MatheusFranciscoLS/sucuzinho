@@ -10,17 +10,7 @@ int depth(const std::string& p) { return static_cast<int>(std::count(p.begin(), 
 
 juce::FontOptions monoFont(float size) { return juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), size, juce::Font::plain); }
 
-// Etiqueta arredondada ("em uso", categoria, efeito). Devolve a largura usada.
-float drawChip(juce::Graphics& g, float x, float y, const juce::String& text, juce::Colour colour, float h = 20.0f) {
-    const juce::Font font(juce::FontOptions(11.5f, juce::Font::bold));
-    const float w = juce::GlyphArrangement::getStringWidth(font, text) + 16.0f;
-    g.setColour(colour.withAlpha(0.16f));
-    g.fillRoundedRectangle(x, y, w, h, h / 2.0f);
-    g.setColour(colour);
-    g.setFont(font);
-    g.drawText(text, juce::Rectangle<float>(x, y, w, h), juce::Justification::centred, false);
-    return w;
-}
+using ui::drawChip;
 
 void drawFolderGlyph(juce::Graphics& g, float x, float y, juce::Colour c) {
     juce::Path p;

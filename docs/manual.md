@@ -56,11 +56,13 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
   e ignora o que for inseguro ou inválido; os presets importados entram numa pasta nova, sem sobrescrever os seus.
 
 **Editor** — mexe nos efeitos do preset atual.
+- No alto, a **Cadeia** mostra o caminho da voz: Microfone → efeitos ligados, na ordem → Saída. Clique num efeito da cadeia para ir até ele.
+- Cada efeito é um cartão numerado na ordem de processamento. **Desligado, o cartão fica recolhido**: ligue para ver e ajustar os controles.
 - Parâmetros de opção (tipo da distorção, tipo da modulação, manter timbre) são caixas de seleção. Cada efeito tem caixa de ligar/desligar, um controle deslizante e um campo numérico (clique no número para digitar), e **Padrão** para voltar ao valor original.
 - **▲ ▼** mudam a ordem dos efeitos (a ordem muda o som: por exemplo, distorção antes ou depois do eco).
-- O título fica laranja com "modificado" quando você mexeu. **Salvar como novo** cria um preset em "Meus presets"; **Sobrescrever** atualiza o atual
+- Aparece a etiqueta **modificado** ao lado do nome quando você mexeu. **Salvar como novo** cria um preset em "Meus presets"; **Sobrescrever** atualiza o atual
   (os de fábrica não são sobrescritos; guarde uma cópia com "Salvar como novo"); **Desfazer mudanças** volta ao preset salvo.
-- **Teste de voz:** *Gravar teste* grava de 3 a 10 s da sua voz já com os efeitos; depois *Ouvir original* e *Ouvir com efeito* tocam **no seu fone** (escolha o
+- **Teste de voz:** *Gravar teste* grava de 3 a 10 s da sua voz já com os efeitos; depois *▶ Original* e *▶ Com efeito* tocam **no seu fone** (escolha o
   dispositivo em Configurações → "Fone do teste"). O teste nunca vai para o cabo, então ninguém no Discord ouve.
 
 **Soundboard** — efeitos sonoros que tocam no microfone virtual.

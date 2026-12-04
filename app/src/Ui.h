@@ -21,6 +21,10 @@ void drawIcon(juce::Graphics& g, juce::Rectangle<float> r, const std::string& ic
 // Cartão com borda arredondada.
 void drawCard(juce::Graphics& g, juce::Rectangle<float> r);
 
+// Etiqueta arredondada ("em uso", categoria, efeito) com fundo translúcido da cor. Devolve a largura usada.
+float drawChip(juce::Graphics& g, float x, float y, const juce::String& text, juce::Colour colour, float h = 20.0f);
+float chipWidth(const juce::String& text);
+
 // Pede um texto (nome de preset/pasta). `onOk` só roda se o usuário confirmar com texto não vazio.
 void askText(juce::Component* parent, const juce::String& title, const juce::String& message,
              const juce::String& initial, std::function<void(juce::String)> onOk);
