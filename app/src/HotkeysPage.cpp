@@ -5,30 +5,38 @@ HotkeysPage::HotkeysPage(AppState& state, Hotkeys& hotkeys) : s_(state), hk_(hot
         l.setText(t, juce::dontSendNotification);
         l.setFont(juce::FontOptions(size, bold ? juce::Font::bold : juce::Font::plain));
         l.setColour(juce::Label::textColourId, c);
+        l.setBorderSize({});
         addAndMakeVisible(l);
     };
-    setup(title_, txt("Trocar a voz com uma tecla (sem mexer no microfone)"), 16.0f, true, juce::Colours::white);
+    setup(state_, {}, 20.0f, true, ui::kGood);
     setup(intro_,
-          txt("Deixe o Discord, o OBS ou o jogo sempre com o microfone \"CABLE Output\". Fale normalmente: o "
-              "Sucuzinho decide se a sua voz sai original ou alterada. Para mudar, use os atalhos abaixo (funcionam "
-              "com qualquer programa na frente) ou a chave \"Efeitos ligados\" do Painel."),
+          txt("Deixe o Discord, o OBS ou o jogo sempre com o microfone \"CABLE Output\" e fale normalmente: o Sucuzinho "
+              "decide se a voz sai original ou alterada. Os atalhos funcionam com qualquer programa na frente."),
           13.0f, false, ui::kMuted);
     intro_.setJustificationType(juce::Justification::topLeft);
-    setup(state_, {}, 15.0f, true, ui::kGood);
-    setup(voices_, {}, 12.0f, false, ui::kMuted);
-    voices_.setJustificationType(juce::Justification::topLeft);
-    setup(listTitle_, txt("Atalhos"), 16.0f, true, juce::Colours::white);
-    setup(status_, txt("Clique num atalho e aperte a nova combinação. Esc cancela; Delete remove o atalho."), 12.0f,
+    intro_.setMinimumHorizontalScale(1.0f);
+    setup(status_, txt("Clique num atalho e aperte a nova combinação. Esc cancela; Delete remove o atalho."), 12.5f,
           false, ui::kMuted);
-    setup(optTitle_, txt("Opções"), 16.0f, true, juce::Colours::white);
+    setup(markersHint_, txt("Atalhos de marcador, que valem gravando, ficam no Gravador, em Marcadores."), 12.5f, false,
+          ui::kMuted);
+    setup(favEmpty_,
+          txt("Marque ★ nos presets da Biblioteca: o 1º favorito vira Ctrl + Shift + 1, o 2º Ctrl + Shift + 2, até o 9º."),
+          13.0f, false, ui::kMuted);
+    favEmpty_.setJustificationType(juce::Justification::topLeft);
+    favEmpty_.setMinimumHorizontalScale(1.0f); // quebra linha em vez de espremer
+    for (auto& l : voiceNames_)
+        setup(l, {}, 13.5f, false, ui::kText);
 
     for (int i = 0; i < Hotkeys::kCount; ++i) {
         auto& r = rows_[static_cast<std::size_t>(i)];
         const auto a = static_cast<HotAction>(i);
-        setup(r.name, Hotkeys::actionName(a), 14.0f, false, juce::Colours::white);
-        setup(r.help, Hotkeys::actionHelp(a), 12.0f, false, ui::kMuted);
+        setup(r.name, Hotkeys::actionName(a), 14.0f, true, ui::kText);
+        setup(r.help, Hotkeys::actionHelp(a), 12.5f, false, ui::kMuted);
+        r.key.setTooltip(txt("Clique e aperte a nova combinação"));
+        r.key.setTitle(Hotkeys::actionName(a));
         addAndMakeVisible(r.key);
         addAndMakeVisible(r.reset);
+        r.reset.setTooltip(txt("Volta para o atalho original"));
         r.key.onClick = [this, i] { capture(i); };
         r.reset.onClick = [this, i] {
             juce::String err;
@@ -37,23 +45,63 @@ HotkeysPage::HotkeysPage(AppState& state, Hotkeys& hotkeys) : s_(state), hk_(hot
             refreshButtons();
         };
     }
-    for (auto* t : {&enabled_, &sound_, &startOriginal_})
-        addAndMakeVisible(*t);
-    enabled_.setToggleState(hk_.enabled(), juce::dontSendNotification);
-    sound_.setToggleState(hk_.soundOn(), juce::dontSendNotification);
-    startOriginal_.setToggleState(hk_.startOriginal(), juce::dontSendNotification);
-    enabled_.onClick = [this] { hk_.setEnabled(enabled_.getToggleState()); };
-    sound_.onClick = [this] { hk_.setSoundOn(sound_.getToggleState()); };
-    startOriginal_.onClick = [this] { hk_.setStartOriginal(startOriginal_.getToggleState()); };
+
+    const std::array<std::pair<const char*, const char*>, 3> opts{{
+        {"Atalhos ligados", "Valem mesmo com outro programa na frente."},
+        {"Bipe ao trocar", "Toca só no fone: agudo ao ligar, grave ao desligar."},
+        {"Começar com a voz original", "Ao abrir o app, a voz começa sem efeitos."},
+    }};
+    for (std::size_t i = 0; i < options_.size(); ++i) {
+        auto& o = options_[i];
+        o.toggle.setButtonText(txt(opts[i].first));
+        o.toggle.getProperties().set("vcBold", true);
+        addAndMakeVisible(o.toggle);
+        setup(o.help, txt(opts[i].second), 12.5f, false, ui::kMuted);
+    }
+    options_[0].toggle.setToggleState(hk_.enabled(), juce::dontSendNotification);
+    options_[1].toggle.setToggleState(hk_.soundOn(), juce::dontSendNotification);
+    options_[2].toggle.setToggleState(hk_.startOriginal(), juce::dontSendNotification);
+    options_[0].toggle.onClick = [this] { hk_.setEnabled(options_[0].toggle.getToggleState()); };
+    options_[1].toggle.onClick = [this] { hk_.setSoundOn(options_[1].toggle.getToggleState()); };
+    options_[2].toggle.onClick = [this] { hk_.setStartOriginal(options_[2].toggle.getToggleState()); };
     refreshButtons();
+    refreshVoices();
     startTimerHz(5);
 }
 
 HotkeysPage::~HotkeysPage() { stopTimer(); }
 
 void HotkeysPage::refreshButtons() {
-    for (int i = 0; i < Hotkeys::kCount; ++i)
-        rows_[static_cast<std::size_t>(i)].key.setButtonText(Hotkeys::describe(hk_.combo(static_cast<HotAction>(i))));
+    for (int i = 0; i < Hotkeys::kCount; ++i) {
+        auto& key = rows_[static_cast<std::size_t>(i)].key;
+        key.setWaiting(false);
+        key.setButtonText(Hotkeys::describe(hk_.combo(static_cast<HotAction>(i))));
+    }
+}
+
+// Quais vozes cada Ctrl+Shift+número chama agora (os favoritos, na ordem da Biblioteca).
+void HotkeysPage::refreshVoices() {
+    std::size_t n = 0;
+    juce::String sig;
+    for (const auto& e : s_.lib().presets()) {
+        if (!e.preset.favorite || n >= voiceNames_.size())
+            continue;
+        const auto combo = Hotkeys::describe(hk_.combo(Hotkeys::kCount + Hotkeys::kPads + static_cast<int>(n)));
+        const auto name = AppState::fromUtf8(e.preset.name);
+        voiceCombos_[n] = combo;
+        voiceNames_[n].setText(name, juce::dontSendNotification);
+        voiceNames_[n].setTitle(combo + ": " + name);
+        sig << combo << name << ';';
+        ++n;
+    }
+    for (std::size_t i = 0; i < voiceNames_.size(); ++i)
+        voiceNames_[i].setVisible(i < n);
+    favEmpty_.setVisible(n == 0);
+    if (sig != voicesSig_) {
+        voicesSig_ = sig;
+        resized();
+        repaint();
+    }
 }
 
 void HotkeysPage::capture(int index) {
@@ -61,6 +109,7 @@ void HotkeysPage::capture(int index) {
         return;
     auto& btn = rows_[static_cast<std::size_t>(index)].key;
     btn.setButtonText(txt("Aperte a combinação..."));
+    btn.setWaiting(true);
     status_.setText(txt("Aguardando você apertar as teclas (Esc cancela)..."), juce::dontSendNotification);
     status_.setColour(juce::Label::textColourId, ui::kWarn);
     juce::Component::SafePointer<HotkeysPage> self(this);
@@ -76,75 +125,119 @@ void HotkeysPage::capture(int index) {
 void HotkeysPage::timerCallback() {
     if (!isShowing())
         return;
-    auto& e = s_.engine();
+    auto& engine = s_.engine();
     juce::String t;
     juce::Colour c = ui::kGood;
-    if (e.muted()) {
-        t = txt("Agora: microfone MUDO");
-        c = ui::kWarn;
-    } else if (e.effectsEnabled()) {
+    if (engine.muted()) {
+        t = txt("Microfone mudo");
+        c = ui::kDanger;
+    } else if (engine.effectsEnabled()) {
         const auto* p = s_.current();
-        t = txt("Agora: VOZ ALTERADA") + (p ? " (" + AppState::fromUtf8(p->preset.name) + ")" : juce::String());
+        t = txt("Voz alterada") + (p ? txt(" · ") + AppState::fromUtf8(p->preset.name) : juce::String());
         c = ui::kAccent;
     } else {
-        t = txt("Agora: sua VOZ ORIGINAL");
+        t = txt("Voz original, sem efeitos");
     }
-    state_.setText(t, juce::dontSendNotification);
-    state_.setColour(juce::Label::textColourId, c);
-    {   // quais vozes cada Ctrl+Shift+número chama agora (os favoritos, na ordem da Biblioteca)
-        juce::String v = txt("Vozes favoritas por tecla: ");
-        int n = 0;
-        for (const auto& e : s_.lib().presets())
-            if (e.preset.favorite && n < Hotkeys::kVoices)
-                v << (n++ ? "  ·  " : "") << Hotkeys::describe(hk_.combo(Hotkeys::kCount + Hotkeys::kPads + n - 1))
-                  << " = " << AppState::fromUtf8(e.preset.name);
-        if (n == 0)
-            v << txt("marque favoritos (★) na Biblioteca: o 1º vira Ctrl + Shift + 1, o 2º Ctrl + Shift + 2... (até 9).");
-        v << txt("  ·  Atalhos de marcador (valem gravando): aba Gravador, Marcadores, Atalhos de marcador.");
-        voices_.setText(v, juce::dontSendNotification);
+    if (t != state_.getText() || c != stateColour_) {
+        state_.setText(t, juce::dontSendNotification);
+        state_.setColour(juce::Label::textColourId, c);
+        stateColour_ = c;
+        repaint(nowCard_);
     }
-    if (enabled_.getToggleState() != hk_.enabled())
-        enabled_.setToggleState(hk_.enabled(), juce::dontSendNotification);
+    refreshVoices();
+    if (options_[0].toggle.getToggleState() != hk_.enabled())
+        options_[0].toggle.setToggleState(hk_.enabled(), juce::dontSendNotification);
 }
 
 void HotkeysPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
-    for (auto& c : cards_)
+    for (const auto& c : {nowCard_, listCard_, favCard_, optCard_})
         ui::drawCard(g, c.toFloat());
+    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setColour(ui::kMuted);
+    const auto caption = [&g](const juce::Rectangle<int>& card, const juce::String& text) {
+        g.drawText(text, card.getX() + 18, card.getY() + 14, card.getWidth() - 36, 16, juce::Justification::centredLeft, false);
+    };
+    caption(nowCard_, txt("AGORA"));
+    caption(listCard_, txt("ATALHOS"));
+    caption(favCard_, txt("VOZES FAVORITAS POR TECLA"));
+    caption(optCard_, txt("OPÇÕES"));
+
+    // ponto de estado ao lado do texto
+    const auto sb = state_.getBounds().toFloat();
+    g.setColour(stateColour_);
+    g.fillEllipse(sb.getX() - 18.0f, sb.getCentreY() - 5.0f, 10.0f, 10.0f);
+    g.setColour(stateColour_.withAlpha(0.25f));
+    g.drawEllipse(sb.getX() - 21.0f, sb.getCentreY() - 8.0f, 16.0f, 16.0f, 1.5f);
+
+    // divisórias entre os atalhos
+    g.setColour(ui::kLine.withAlpha(0.7f));
+    for (std::size_t i = 1; i < rows_.size(); ++i) {
+        const int y = rows_[i].name.getY() - 9;
+        g.fillRect(listCard_.getX() + 18, y, listCard_.getWidth() - 36, 1);
+    }
+    // teclas das vozes favoritas
+    for (std::size_t i = 0; i < voiceNames_.size(); ++i)
+        if (voiceNames_[i].isVisible()) {
+            const auto b = voiceNames_[i].getBounds();
+            ui::drawKeycaps(g, static_cast<float>(favCard_.getX() + 18), static_cast<float>(b.getCentreY()), voiceCombos_[i], 20.0f);
+        }
 }
 
 void HotkeysPage::resized() {
-    cards_.clear();
-    auto r = getLocalBounds().reduced(14);
-    const auto card = [&](int h) {
-        auto c = r.removeFromTop(h);
-        cards_.push_back(c);
-        r.removeFromTop(12);
-        return c.reduced(14, 10);
-    };
-    auto a = card(28 + 62 + 32 + 44 + 20);
-    title_.setBounds(a.removeFromTop(28));
-    intro_.setBounds(a.removeFromTop(62));
-    state_.setBounds(a.removeFromTop(32));
-    voices_.setBounds(a.removeFromTop(44));
-
-    auto l = card(28 + Hotkeys::kCount * 48 + 26 + 20);
-    listTitle_.setBounds(l.removeFromTop(28));
-    for (auto& row : rows_) {
-        auto line = l.removeFromTop(44);
-        auto top = line.removeFromTop(26);
-        row.name.setBounds(top.removeFromLeft(280));
-        row.reset.setBounds(top.removeFromRight(80).reduced(0, 1));
-        top.removeFromRight(6);
-        row.key.setBounds(top.removeFromRight(220).reduced(0, 1));
-        row.help.setBounds(line);
-        l.removeFromTop(4);
+    auto r = getLocalBounds().reduced(16);
+    nowCard_ = r.removeFromTop(112);
+    r.removeFromTop(12);
+    {
+        auto in = nowCard_.reduced(18, 14);
+        in.removeFromTop(22);
+        state_.setBounds(in.removeFromTop(30).withTrimmedLeft(26));
+        in.removeFromTop(6);
+        intro_.setBounds(in);
     }
-    status_.setBounds(l.removeFromTop(24));
 
-    auto o = card(28 + 3 * 30 + 20);
-    optTitle_.setBounds(o.removeFromTop(28));
-    enabled_.setBounds(o.removeFromTop(30));
-    sound_.setBounds(o.removeFromTop(30));
-    startOriginal_.setBounds(o.removeFromTop(30));
+    const int sideW = r.getWidth() >= 1040 ? 360 : 320;
+    auto side = r.removeFromRight(sideW);
+    r.removeFromRight(12);
+    listCard_ = r;
+    optCard_ = side.removeFromBottom(3 * 54 + 44);
+    side.removeFromBottom(12);
+    favCard_ = side;
+
+    {
+        auto in = listCard_.reduced(18, 14);
+        in.removeFromTop(26);
+        markersHint_.setBounds(in.removeFromBottom(20));
+        status_.setBounds(in.removeFromBottom(22));
+        in.removeFromBottom(6);
+        const int rowH = std::min(66, in.getHeight() / Hotkeys::kCount);
+        const int keyW = in.getWidth() >= 560 ? 230 : 190;
+        for (auto& row : rows_) {
+            auto line = in.removeFromTop(rowH).withSizeKeepingCentre(in.getWidth(), 44);
+            row.reset.setBounds(line.removeFromRight(80).withSizeKeepingCentre(80, 32));
+            line.removeFromRight(8);
+            row.key.setBounds(line.removeFromRight(keyW).withSizeKeepingCentre(keyW, 34));
+            line.removeFromRight(16);
+            row.name.setBounds(line.removeFromTop(22));
+            row.help.setBounds(line);
+        }
+    }
+    {
+        auto in = favCard_.reduced(18, 14);
+        in.removeFromTop(28);
+        if (favEmpty_.isVisible())
+            favEmpty_.setBounds(in.removeFromTop(60));
+        const float capsW = ui::keycapsWidth("Ctrl + Shift + 9", 20.0f) + 12.0f;
+        for (auto& l : voiceNames_)
+            l.setBounds(in.removeFromTop(28).withTrimmedLeft(static_cast<int>(capsW)));
+    }
+    {
+        auto in = optCard_.reduced(18, 14);
+        in.removeFromTop(28);
+        for (auto& o : options_) {
+            o.toggle.setBounds(in.removeFromTop(26));
+            o.help.setBounds(in.removeFromTop(20).withTrimmedLeft(46));
+            in.removeFromTop(8);
+        }
+    }
 }

@@ -74,6 +74,67 @@ float drawChip(juce::Graphics& g, float x, float y, const juce::String& text, ju
     return w;
 }
 
+namespace {
+juce::StringArray keyParts(const juce::String& combo) {
+    juce::StringArray parts;
+    parts.addTokens(combo, "+", {});
+    parts.trim();
+    parts.removeEmptyStrings();
+    if (combo.trim().endsWith("+")) // a própria tecla "+"
+        parts.add("+");
+    return parts;
+}
+juce::Font keyFont(float h) { return juce::Font(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), h * 0.55f, juce::Font::plain)); }
+} // namespace
+
+float keycapsWidth(const juce::String& combo, float h) {
+    float w = 0.0f;
+    for (const auto& p : keyParts(combo))
+        w += std::max(h, juce::GlyphArrangement::getStringWidth(keyFont(h), p) + h * 0.6f) + 5.0f;
+    return std::max(0.0f, w - 5.0f);
+}
+
+float drawKeycaps(juce::Graphics& g, float x, float cy, const juce::String& combo, float h) {
+    const float x0 = x;
+    const auto font = keyFont(h);
+    for (const auto& p : keyParts(combo)) {
+        const float w = std::max(h, juce::GlyphArrangement::getStringWidth(font, p) + h * 0.6f);
+        const juce::Rectangle<float> k(x, cy - h / 2.0f, w, h);
+        g.setColour(kButton);
+        g.fillRoundedRectangle(k, 5.0f);
+        g.setColour(kLine.brighter(0.25f));
+        g.drawRoundedRectangle(k.reduced(0.5f), 5.0f, 1.0f);
+        g.setColour(kLine.brighter(0.25f));
+        g.fillRect(k.getX() + 3.0f, k.getBottom() - 2.0f, k.getWidth() - 6.0f, 1.0f); // "base" da tecla
+        g.setColour(kText);
+        g.setFont(font);
+        g.drawText(p, k.withTrimmedBottom(1.0f), juce::Justification::centred, false);
+        x += w + 5.0f;
+    }
+    return std::max(0.0f, x - x0 - 5.0f);
+}
+
+void KeyButton::paintButton(juce::Graphics& g, bool highlighted, bool down) {
+    auto r = getLocalBounds().toFloat().reduced(0.5f);
+    g.setColour(down ? kField.brighter(0.05f) : kField);
+    g.fillRoundedRectangle(r, 8.0f);
+    g.setColour(waiting_ ? kWarn : (highlighted && isEnabled() ? kAccent.withAlpha(0.7f) : kLine));
+    g.drawRoundedRectangle(r, 8.0f, waiting_ ? 1.5f : 1.0f);
+    if (hasKeyboardFocus(true)) {
+        g.setColour(kAccent.withAlpha(0.8f));
+        g.drawRoundedRectangle(r.expanded(1.0f), 9.0f, 1.5f);
+    }
+    const auto text = getButtonText();
+    const auto inner = r.reduced(10.0f, 0.0f);
+    if (waiting_ || !isEnabled() || text.isEmpty() || text.startsWithChar('(') || text == "-") {
+        g.setColour(waiting_ ? kWarn : kMuted.withMultipliedAlpha(isEnabled() ? 1.0f : 0.6f));
+        g.setFont(juce::FontOptions(13.0f));
+        g.drawText(waiting_ ? text : txt("sem atalho"), inner, juce::Justification::centredLeft, true);
+        return;
+    }
+    drawKeycaps(g, inner.getX(), inner.getCentreY(), text, std::min(22.0f, r.getHeight() - 8.0f));
+}
+
 void askText(juce::Component* parent, const juce::String& title, const juce::String& message,
              const juce::String& initial, std::function<void(juce::String)> onOk) {
     auto* w = new juce::AlertWindow(title, message, juce::MessageBoxIconType::NoIcon, parent);

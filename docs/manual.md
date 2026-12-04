@@ -24,8 +24,8 @@ Para desinstalar: Configurações do Windows → Aplicativos → Sucuzinho. O de
 
 ## 2. Primeiro uso
 
-0. Na primeira abertura o **Guia de configuração** confere sozinho microfone, cabo virtual e fone (bolinha verde = ok, laranja = falta algo) e faz um teste de 4 segundos. Para abrir de novo: Configurações > "Guia de configuração".
-1. Abra o Sucuzinho. Na aba **Configurações**, confira:
+0. Na primeira abertura o **Guia de configuração** confere sozinho microfone, cabo virtual e fone (bolinha verde = ok, laranja = falta algo) e faz um teste de 4 segundos. Para abrir de novo: Configurações > Sobre e ajuda > "Guia de configuração".
+1. Abra o Sucuzinho. Em **Configurações > Áudio**, confira:
    - **Microfone:** o seu microfone/headset.
    - **Saída (cabo virtual):** `CABLE Input (VB-Audio Virtual Cable)`.
    - **Taxa de amostragem:** 48000 Hz e buffer padrão funcionam bem.
@@ -63,23 +63,29 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 - Aparece a etiqueta **modificado** ao lado do nome quando você mexeu. **Salvar como novo** cria um preset em "Meus presets"; **Sobrescrever** atualiza o atual
   (os de fábrica não são sobrescritos; guarde uma cópia com "Salvar como novo"); **Desfazer mudanças** volta ao preset salvo.
 - **Teste de voz:** *Gravar teste* grava de 3 a 10 s da sua voz já com os efeitos; depois *▶ Original* e *▶ Com efeito* tocam **no seu fone** (escolha o
-  dispositivo em Configurações → "Fone do teste"). O teste nunca vai para o cabo, então ninguém no Discord ouve.
+  dispositivo em Configurações > Teste de voz). O teste nunca vai para o cabo, então ninguém no Discord ouve.
 
 **Soundboard** — efeitos sonoros que tocam no microfone virtual.
-- 24 posições. Clique num quadro vazio (ou **Adicionar som...**, ou arraste arquivos para a janela) para escolher um WAV, MP3, FLAC, OGG (Vorbis ou Opus, inclusive áudios de voz do WhatsApp) ou AIFF de até 30 s. O arquivo é copiado para `%APPDATA%\Sucuzinho\Sounds`.
-- Clique num som para tocar. Ele vai para o Discord/OBS junto com a sua voz, **mesmo com o microfone mudo** e com os efeitos de voz desligados. **Parar todos** corta na hora.
-- À direita: volume do som, **atalho de teclado** só para ele, pré-escuta no fone (nunca no cabo), renomear, trocar o arquivo e remover. "Ouvir também no meu fone" faz você escutar o que está mandando.
+- 24 quadros numerados. Clique num quadro vazio (**+ Adicionar**, ou o botão **+ Adicionar som…**, ou arraste arquivos para a janela) para escolher um WAV, MP3, FLAC, OGG (Vorbis ou Opus, inclusive áudios de voz do WhatsApp) ou AIFF de até 30 s. O arquivo é copiado para `%APPDATA%\Sucuzinho\Sounds`.
+- Clique num som para tocar: o quadro fica com borda menta e barrinhas enquanto toca. Ele vai para o Discord/OBS junto com a sua voz, **mesmo com o microfone mudo** e com os efeitos de voz desligados. **Parar todos** corta na hora.
+- À direita, em **Som selecionado**: volume do som, **atalho de teclado** só para ele (clique e aperte a combinação; **Tirar** remove), **▶ Ouvir no fone** (nunca no cabo), renomear, trocar o arquivo e remover. O atalho aparece também no quadro. "Ouvir também no fone", no alto, faz você escutar o que está mandando.
 - O limitador de saída protege contra estouro quando a voz e o som tocam juntos.
 
 **Atalhos** — troca a voz com uma tecla, sem mexer no microfone dos outros apps.
-- Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O Sucuzinho decide se sai sua voz original ou alterada.
+- No alto, **Agora** mostra o estado da voz (alterada, original ou mudo). Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O Sucuzinho decide se sai sua voz original ou alterada.
 - Atalhos padrão (valem mesmo com outro programa na frente): **Ctrl+Shift+F9** liga/desliga a voz alterada; **Ctrl+Shift+F10** altera a voz **só enquanto você segura**;
   **Ctrl+Shift+F8** silencia o microfone; **Ctrl+Shift+F7** liga/desliga a redução de ruído; **Ctrl+Shift+F12 / F11** próximo/anterior preset (entre os favoritos).
-- Para trocar um atalho: clique nele e aperte a nova combinação (Esc cancela, Delete remove). Letras precisam de Ctrl, Shift ou Alt junto; teclas F1 a F24 podem ir sozinhas.
+- As teclas aparecem desenhadas (Ctrl, Shift, F9). Para trocar um atalho: clique nele (a moldura fica amarela) e aperte a nova combinação (Esc cancela, Delete remove). Letras precisam de Ctrl, Shift ou Alt junto; teclas F1 a F24 podem ir sozinhas.
   Uma combinação não pode ser usada em duas ações.
-- Há um bipe opcional no fone ao trocar (agudo = voz alterada, grave = original) e a opção de abrir o app já com a voz original.
+- **Vozes favoritas por tecla** (à direita): Ctrl+Shift+1 a 9 e o favorito que cada uma aplica.
+- **Opções:** Atalhos ligados; Bipe ao trocar (agudo = voz alterada, grave = original, só no fone); Começar com a voz original.
 
-**Configurações** — dispositivos, fone do teste, "Iniciar com o Windows", abrir as pastas de presets e backups, **Fazer backup agora** e **Restaurar presets de fábrica**.
+**Configurações** — cinco categorias no menu à esquerda:
+- **Áudio:** modo do Windows, microfone, saída (cabo virtual), taxa e buffer, com a latência atual embaixo.
+- **Teste de voz:** o fone onde o teste de voz toca.
+- **Aplicativo:** Iniciar com o Windows; Fechar vai para a bandeja.
+- **Presets e backup:** caminhos das pastas, abrir as pastas, **Fazer backup agora** e **Restaurar presets de fábrica**.
+- **Sobre e ajuda:** versão, **Guia de configuração** e o registro do motor (`engine.log`).
 
 ## 4. Os efeitos
 
@@ -113,9 +119,9 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 | Os outros não me ouvem | No Discord/OBS o microfone tem que ser **CABLE Output**. No Painel, o medidor **Saída** precisa mexer quando você fala. Veja se "Microfone mudo" está desmarcado. |
 | Ouço eco de mim mesmo | O Discord/OBS está devolvendo o áudio, ou o "Ouvir este dispositivo" do Windows está ligado no microfone/cabo. Desligue. |
 | Voz atrasada | A latência soma: driver (~40 ms) + efeito de Tom (~50 ms) + cabo virtual (~120 ms medidos). Sem o efeito de Tom ela cai bastante. Veja a linha "Latência" no Painel. |
-| Voz picotando | Aumente o buffer em Configurações (ex.: 960 ou 1440 amostras). Veja "falhas de buffer" no Painel. |
+| Voz picotando | Aumente o buffer em Configurações > Áudio (ex.: 960 ou 1440 amostras). Veja "falhas de buffer" no Painel. |
 | Fone do teste não toca | Em Configurações escolha o fone em "Fone do teste". O app recusa de propósito o CABLE Input para o teste não vazar. |
-| Preset estragado | Biblioteca → apague; ou Configurações → Restaurar presets de fábrica. Cópias antigas ficam em `.backups` (por preset) e em Backups (zip). |
+| Preset estragado | Biblioteca → apague; ou Configurações > Presets e backup > Restaurar presets de fábrica. Cópias antigas ficam em `.backups` (por preset) e em Backups (zip). |
 
 ## 7. Limites conhecidos
 
@@ -147,11 +153,11 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 
 ## Painel: pitch da saída, retorno da voz e recentes
 - **Pitch da saída** (slider no Painel): muda tom e timbre da sua voz depois do preset, em semitons, como o "Custom pitch" do Clownfish. Exemplos medidos no Clownfish: voz de mulher **1,85**; voz grossa **-4,5**. Duplo clique ou "Zerar" volta a 0 (desligado, sem atraso). Faixa -12 a +12.
-- **Ouvir minha voz no fone (retorno)**: toca a sua voz já com os efeitos no fone escolhido em Configurações > "Fone do teste". Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~50 ms).
+- **Ouvir minha voz no fone (retorno)**: toca a sua voz já com os efeitos no fone escolhido em Configurações > Teste de voz. Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~50 ms).
 - **Usados recentemente**: os últimos 8 presets que você aplicou, com um clique para voltar.
 
 ## Bandeja, atalhos por voz e Ouvir (novidades)
-- **Bandeja do sistema**: o ícone azul (microfone) fica perto do relógio. Clique abre a janela; botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela (X) só esconde** o app e a voz continua funcionando; para fechar de verdade use "Sair" no menu da bandeja (ou desligue a opção em Configurações). "Iniciar com o Windows" abre já escondido na bandeja. Abrir o Sucuzinho de novo traz a janela que já está aberta.
+- **Bandeja do sistema**: o ícone azul (microfone) fica perto do relógio. Clique abre a janela; botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela (X) só esconde** o app e a voz continua funcionando; para fechar de verdade use "Sair" no menu da bandeja (ou desligue "Fechar vai para a bandeja" em Configurações > Aplicativo). "Iniciar com o Windows" abre já escondido na bandeja. Abrir o Sucuzinho de novo traz a janela que já está aberta.
 - **Vozes favoritas por tecla**: Ctrl + Shift + 1 a 9 aplicam o 1º a 9º favorito (ordem da Biblioteca). A aba Atalhos mostra qual voz cada tecla chama agora.
 - **Biblioteca > ▶ Ouvir**: toca o preset selecionado com a sua voz (gravada 4 s na primeira vez; Shift+clique grava outra) só no fone, sem trocar a voz atual e sem ir para o Discord.
 - **Painel**: botões "Mulher 1,85", "Grossa −4,5" e "Zerar" ao lado do pitch.

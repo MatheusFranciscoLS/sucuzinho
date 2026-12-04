@@ -1,7 +1,11 @@
 #pragma once
-// Configurações: dispositivos de áudio, fone do teste, iniciar com o Windows, pastas, backup e fábrica.
+// Configurações (1.3): menu de categorias à esquerda (Áudio, Teste de voz, Aplicativo, Presets e backup, Sobre e ajuda)
+// e, à direita, um cartão com os ajustes da categoria escolhida.
 #include "AppState.h"
 #include "Ui.h"
+
+#include <array>
+#include <memory>
 
 class SettingsPage final : public juce::Component, private juce::Timer {
 public:
@@ -15,24 +19,34 @@ public:
     static void setStartWithWindows(bool on);
 
 private:
+    class CategoryButton;
+    static constexpr int kCategories = 5;
+
     void timerCallback() override;
     void refreshDeviceLists();
     void refreshFormatLists();
+    void refreshAudioInfo();
     void applyChoice();
     void refreshMonitorList();
+    void showCategory(int index);
 
     AppState& s_;
-    juce::Label audioTitle_, modeLabel_, inLabel_, outLabel_, rateLabel_, bufLabel_, cableHint_;
+    std::array<std::unique_ptr<CategoryButton>, kCategories> cats_;
+    std::array<std::vector<juce::Component*>, kCategories> items_;
+    int category_ = 0;
+    juce::Label pageTitle_, pageSub_;
+
+    juce::Label modeLabel_, inLabel_, outLabel_, rateLabel_, bufLabel_, cableHint_, audioInfo_;
     juce::ComboBox modeBox_, inBox_, outBox_, rateBox_, bufBox_;
-    juce::Label testTitle_, monitorLabel_, monitorHint_;
+    juce::Label monitorLabel_, monitorHint_;
     juce::ComboBox monitorBox_;
-    juce::Label appTitle_, pathLabel_, aboutLabel_;
-    juce::ToggleButton startup_{"Iniciar com o Windows (minimizado na bandeja)"};
-    juce::ToggleButton closeToTray_{juce::String::fromUTF8("Fechar a janela só minimiza para a bandeja (a voz continua)")};
+    juce::Label pathLabel_, aboutLabel_, startupHelp_, trayHelp_, factoryHelp_;
+    juce::ToggleButton startup_{"Iniciar com o Windows"};
+    juce::ToggleButton closeToTray_{"Fechar vai para a bandeja"};
     juce::TextButton openLib_{"Abrir pasta dos presets"}, backupNow_{"Fazer backup agora"},
         openBackups_{"Abrir pasta dos backups"}, restoreFactory_{txt("Restaurar presets de fábrica")},
-        openLog_{"Abrir registro do motor (engine.log)"}, guide_{txt("Guia de configuração")};
+        openLog_{"Abrir registro do motor"}, guide_{txt("Guia de configuração")};
     bool updating_ = false;
     int ticks_ = 0;
-    std::vector<juce::Rectangle<int>> cards_;
+    juce::Rectangle<int> navCard_, contentCard_;
 };

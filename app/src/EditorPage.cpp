@@ -97,7 +97,7 @@ void EditorPage::refresh() {
     revert_.setEnabled(modified);
     const auto dev = s_.player().chosenName();
     device_.setText(txt("Fone do teste: ") + (dev.isEmpty() ? txt("saída padrão do Windows") : dev) +
-                        txt(". Troque em Configurações."),
+                        txt(". Troque em Configurações > Teste de voz."),
                     juce::dontSendNotification);
 }
 

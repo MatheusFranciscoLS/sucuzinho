@@ -25,6 +25,22 @@ void drawCard(juce::Graphics& g, juce::Rectangle<float> r);
 float drawChip(juce::Graphics& g, float x, float y, const juce::String& text, juce::Colour colour, float h = 20.0f);
 float chipWidth(const juce::String& text);
 
+// Combinação de teclas ("Ctrl + Shift + F7") desenhada como teclinhas, centradas na vertical em cy. Devolve a largura.
+float drawKeycaps(juce::Graphics& g, float x, float cy, const juce::String& combo, float h = 22.0f);
+float keycapsWidth(const juce::String& combo, float h = 22.0f);
+
+// Botão de atalho: mostra a combinação em teclinhas; clicar começa a captura (quem usa decide o que fazer).
+// setButtonText guarda a combinação (ou o aviso "Aperte a combinação..."), que também é o nome para o leitor de tela.
+class KeyButton final : public juce::Button {
+public:
+    KeyButton() : juce::Button({}) {}
+    void setWaiting(bool w) { waiting_ = w; repaint(); }
+    void paintButton(juce::Graphics&, bool highlighted, bool down) override;
+
+private:
+    bool waiting_ = false;
+};
+
 // Pede um texto (nome de preset/pasta). `onOk` só roda se o usuário confirmar com texto não vazio.
 void askText(juce::Component* parent, const juce::String& title, const juce::String& message,
              const juce::String& initial, std::function<void(juce::String)> onOk);

@@ -35,13 +35,13 @@ juce::String LiveMonitor::start() {
     auto* dev = dm_.getCurrentAudioDevice();
     if (error.isNotEmpty() || dev == nullptr) {
         dm_.closeAudioDevice();
-        return txt("Não foi possível abrir o fone. Escolha a saída em Configurações (\"Fone do teste\"). ") + error;
+        return txt("Não foi possível abrir o fone. Escolha a saída em Configurações > Teste de voz. ") + error;
     }
     const auto name = dev->getName();
     if (isCable(name) || name == engine_.choice().output || (wanted.isNotEmpty() && name != wanted)) {
         dm_.closeAudioDevice();
         return txt("A saída do retorno (\"") + name +
-               txt("\") é o cabo virtual ou a saída do aplicativo. Escolha o seu fone em Configurações (\"Fone do teste\"), "
+               txt("\") é o cabo virtual ou a saída do aplicativo. Escolha o seu fone em Configurações > Teste de voz, "
                    "para a sua voz não ir duas vezes para o Discord/OBS.");
     }
     engine_.setMonitorTap(true);

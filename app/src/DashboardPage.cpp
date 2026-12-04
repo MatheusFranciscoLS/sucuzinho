@@ -87,7 +87,7 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
         s_.engine().settings().setValue("monitorVolume", monitorVol_.getValue() / 100.0);
         s_.engine().settings().saveIfNeeded();
     };
-    monitor_.setTooltip(txt("Toca a sua voz (já com os efeitos) no fone escolhido em Configurações > \"Fone do teste\". Use FONE: "
+    monitor_.setTooltip(txt("Toca a sua voz (já com os efeitos) no fone escolhido em Configurações > Teste de voz. Use FONE: "
                             "com caixas de som o microfone capta o retorno e dá microfonia."));
     monitor_.onClick = [this] {
         if (monitor_.getToggleState()) {
