@@ -2,6 +2,7 @@
 #include "Text.h"
 
 #include "AudioExport.h"
+#include "ClipboardImage.h"
 
 #include <vc_core/AudioTools.h>
 #include <vc_core/ResolveExport.h>
@@ -117,38 +118,6 @@ struct RecorderPage::TakeList final : juce::ListBoxModel {
     RecorderPage& p;
 };
 
-// Biblioteca de vozes: os presets do Sucuzinho; clicar aplica a voz na hora (vale para a próxima gravação).
-struct RecorderPage::VoiceList final : juce::ListBoxModel {
-    explicit VoiceList(RecorderPage& page) : p(page) {}
-    int getNumRows() override { return static_cast<int>(p.voiceRows_.size()); }
-    void paintListBoxItem(int row, juce::Graphics& g, int w, int h, bool selected) override {
-        if (row < 0 || row >= getNumRows())
-            return;
-        const auto& e = *p.voiceRows_[static_cast<std::size_t>(row)];
-        const bool current = e.preset.id == p.s_.currentId();
-        if (selected || current) {
-            g.setColour(current ? juce::Colour(ui::kAccent).withAlpha(0.22f) : juce::Colours::white.withAlpha(0.10f));
-            g.fillRect(0, 0, w, h);
-        }
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::FontOptions(13.0f, current ? juce::Font::bold : juce::Font::plain));
-        g.drawText((e.preset.favorite ? juce::String::fromUTF8("★ ") : juce::String()) + AppState::fromUtf8(e.preset.name), 10, 2, w - 16, h / 2 - 1,
-                   juce::Justification::centredLeft, true);
-        g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(13.0f));
-        g.drawText(AppState::fromUtf8(e.preset.category), 10, h / 2, w - 16, h / 2 - 2, juce::Justification::centredLeft, true);
-    }
-    void listBoxItemClicked(int row, const juce::MouseEvent&) override {
-        if (row < 0 || row >= getNumRows())
-            return;
-        const auto& e = *p.voiceRows_[static_cast<std::size_t>(row)];
-        if (p.s_.apply(e.preset.id))
-            p.setStatus(txt("Voz ativa: ") + AppState::fromUtf8(e.preset.name) + txt(". Vale para o que você gravar daqui em diante."));
-        p.voiceList_.repaint();
-    }
-    RecorderPage& p;
-};
-
 // ---------------------------------------------------------------------------------------------------------------
 RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(state.engine().sampleRate()), hk_(hotkeys) {
     labelModel_ = std::make_unique<LabelList>(*this);
@@ -160,10 +129,26 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     takeModel_ = std::make_unique<TakeList>(*this);
     takeList_.setModel(takeModel_.get());
     takeList_.setRowHeight(42);
-    voiceModel_ = std::make_unique<VoiceList>(*this);
-    voiceList_.setModel(voiceModel_.get());
-    voiceList_.setRowHeight(38);
-    for (juce::ListBox* l : std::initializer_list<juce::ListBox*>{&takeList_, &voiceList_}) {
+    voiceView_.setViewedComponent(&voiceGrid_, false);
+    voiceView_.setScrollBarsShown(true, false);
+    voiceGrid_.onPick = [this](const std::string& id) {
+        if (const auto* e = s_.lib().find(id); e && s_.apply(id)) {
+            setStatus(txt("Voz ativa: ") + AppState::fromUtf8(e->preset.name) + txt(". Vale para o que você gravar daqui em diante."));
+            voiceGrid_.setCurrent(id);
+        }
+    };
+    voiceGrid_.onMenu = [this](const std::string& id, juce::Point<int> p) { voiceMenu(id, p); };
+    voiceGrid_.onPaste = [this](const std::string& id) { pasteVoiceImage(id); };
+    voiceFolder_.onChange = [this] {
+        const int i = voiceFolder_.getSelectedId() - 10;
+        voiceFolderFilter_ = i >= 0 && i < static_cast<int>(voiceFolders_.size()) ? voiceFolders_[static_cast<std::size_t>(i)] : std::string();
+        refreshVoices();
+    };
+    voiceNewFolder_.onClick = [this] { newVoiceFolder(); };
+    voiceSaveHere_.onClick = [this] { saveVoiceHere(); };
+    voiceNewFolder_.setTooltip(txt("Cria uma pasta de vozes, por exemplo uma para cada personagem"));
+    voiceSaveHere_.setTooltip(txt("Guarda a voz que está ativa agora, com os ajustes atuais, na pasta escolhida"));
+    for (juce::ListBox* l : std::initializer_list<juce::ListBox*>{&takeList_}) {
         l->setColour(juce::ListBox::backgroundColourId, ui::kCard);
         l->setColour(juce::ListBox::outlineColourId, ui::kLine);
         l->setOutlineThickness(1);
@@ -252,7 +237,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     compact_.onClick = [this] { openCompact(); };
     more_.onClick = [this] { moreMenu(); };
     for (auto* c : std::initializer_list<juce::Component*>{&view_, &overview_, &labelList_, &info_, &status_, &markTitle_, &timeBig_, &labelsMenu_,
-                                                           &record_, &play_, &loopBtn_, &punchBtn_, &source_, &compact_, &dirty_, &labelEdit_, &labelRemove_, &takeList_, &voiceList_, &voiceSearch_,
+                                                           &record_, &play_, &loopBtn_, &punchBtn_, &source_, &compact_, &dirty_, &labelEdit_, &labelRemove_, &takeList_, &voiceView_, &voiceFolder_, &voiceNewFolder_, &voiceSaveHere_, &voiceSearch_,
                                                            &tabTakes_, &tabMarks_, &tabVoices_, &takeBack_, &takeFwd_, &takeDelete_, &takeRetake_, &takeRename_})
         addAndMakeVisible(*c);
     for (auto* b : toolbarButtons_)
@@ -532,7 +517,17 @@ void RecorderPage::resized() {
     labelList_.setBounds(right);
     voiceSearch_.setBounds(right.removeFromTop(28));
     right.removeFromTop(6);
-    voiceList_.setBounds(right);
+    {
+        auto folderRow = right.removeFromTop(28);
+        voiceNewFolder_.setBounds(folderRow.removeFromRight(76));
+        folderRow.removeFromRight(6);
+        voiceFolder_.setBounds(folderRow);
+        right.removeFromTop(6);
+        voiceSaveHere_.setBounds(right.removeFromBottom(30));
+        right.removeFromBottom(6);
+    }
+    voiceView_.setBounds(right);
+    voiceGrid_.layoutFor(voiceView_.getMaximumVisibleWidth());
     repaint();
 }
 
@@ -832,7 +827,7 @@ void RecorderPage::timerCallback() {
     }
     if (seenApplied_ != s_.appliedCounter()) {
         seenApplied_ = s_.appliedCounter();
-        voiceList_.repaint();
+        voiceGrid_.setCurrent(s_.currentId());
     }
     if (mode_ == Mode::Recording) {
         drainRecording();
@@ -1249,17 +1244,163 @@ void RecorderPage::deleteSelectedTake() {
 }
 
 void RecorderPage::refreshVoices() {
+    // combo de pastas: Todas, Favoritas e cada pasta da biblioteca (subpastas com " › ")
+    {
+        const auto keep = voiceFolderFilter_;
+        voiceFolders_.clear();
+        voiceFolder_.clear(juce::dontSendNotification);
+        voiceFolders_.push_back("");
+        voiceFolder_.addItem(txt("Todas as vozes"), 10);
+        voiceFolders_.push_back("*");
+        voiceFolder_.addItem(txt("★ Favoritas"), 11);
+        for (const auto& f : s_.lib().folders()) {
+            auto shown = AppState::fromUtf8(f).replace("/", juce::String::fromUTF8(" › "));
+            voiceFolders_.push_back(f);
+            voiceFolder_.addItem(shown, 10 + static_cast<int>(voiceFolders_.size()) - 1);
+        }
+        int sel = 10;
+        for (std::size_t i = 0; i < voiceFolders_.size(); ++i)
+            if (voiceFolders_[i] == keep)
+                sel = 10 + static_cast<int>(i);
+        voiceFolder_.setSelectedId(sel, juce::dontSendNotification);
+        voiceFolderFilter_ = voiceFolders_[static_cast<std::size_t>(sel - 10)];
+    }
     const auto q = voiceSearch_.getText().trim().toLowerCase();
-    voiceRows_.clear();
+    std::vector<const vc::PresetEntry*> rows;
     for (const auto& e : s_.lib().presets()) {
         const auto name = AppState::fromUtf8(e.preset.name), cat = AppState::fromUtf8(e.preset.category);
-        if (q.isEmpty() || name.toLowerCase().contains(q) || cat.toLowerCase().contains(q))
-            voiceRows_.push_back(&e);
+        const auto& f = voiceFolderFilter_;
+        const bool inFolder = f.empty() || (f == "*" ? e.preset.favorite : (e.folder == f || e.folder.rfind(f + "/", 0) == 0));
+        if (inFolder && (q.isEmpty() || name.toLowerCase().contains(q) || cat.toLowerCase().contains(q)))
+            rows.push_back(&e);
     }
-    std::stable_sort(voiceRows_.begin(), voiceRows_.end(),
-                     [](const vc::PresetEntry* a, const vc::PresetEntry* b) { return a->preset.favorite && !b->preset.favorite; });
-    voiceList_.updateContent();
-    voiceList_.repaint();
+    std::stable_sort(rows.begin(), rows.end(), [](const vc::PresetEntry* a, const vc::PresetEntry* b) { return a->preset.favorite && !b->preset.favorite; });
+    std::vector<VoiceGrid::Tile> tiles;
+    for (const auto* e : rows)
+        tiles.push_back({e->preset.id, e->preset.name, e->preset.icon, e->preset.favorite});
+    voiceGrid_.setTiles(std::move(tiles));
+    voiceGrid_.setCurrent(s_.currentId());
+    voiceGrid_.layoutFor(voiceView_.getMaximumVisibleWidth());
+}
+
+void RecorderPage::newVoiceFolder() {
+    ui::askText(this, txt("Nova pasta de vozes"), txt("Nome da pasta. Ex.: o nome do projeto ou da série que você vai narrar."), "", [this](juce::String name) {
+        name = name.trim();
+        const auto st = s_.lib().createFolder(AppState::toUtf8(name));
+        if (!st) {
+            setStatus(AppState::fromUtf8(st.message), true);
+            return;
+        }
+        voiceFolderFilter_ = AppState::toUtf8(name);
+        refreshVoices();
+        setStatus(txt("Pasta \"") + name + txt("\" criada. Escolha uma voz, ajuste e use Salvar aqui para guardar cada personagem nela."));
+    });
+}
+
+// Guarda a voz ativa (com os ajustes de agora) como um preset novo na pasta escolhida. A imagem da voz base vem junto.
+void RecorderPage::saveVoiceHere() {
+    const auto& f = voiceFolderFilter_;
+    if (f.empty() || f == "*") {
+        setStatus(txt("Escolha uma pasta primeiro (ou crie uma com + Pasta). Aí a voz ativa é guardada nela."), true);
+        return;
+    }
+    const auto* cur = s_.current();
+    ui::askText(this, txt("Salvar voz na pasta"), txt("Nome da nova voz (ex.: o nome do personagem). Ela guarda os ajustes que estão ativos agora."),
+                cur ? AppState::fromUtf8(cur->preset.name) : juce::String(), [this, f](juce::String name) {
+                    const auto st = s_.saveAsNew(name, f);
+                    if (!st) {
+                        setStatus(AppState::fromUtf8(st.message), true);
+                        return;
+                    }
+                    refreshVoices();
+                    voiceGrid_.select(s_.currentId());
+                    setStatus(txt("Voz \"") + name.trim() + txt("\" guardada na pasta. Clique com o botão direito nela e cole uma imagem para achar fácil."));
+                });
+}
+
+void RecorderPage::pasteVoiceImage(const std::string& id) {
+    const auto img = clipboardimage::read();
+    if (!img.isValid()) {
+        setStatus(txt("Não há imagem copiada. Copie uma imagem (PNG ou JPEG) e aperte Ctrl+V com a voz escolhida."), true);
+        return;
+    }
+    const auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("sucuzinho-voz-colada.png");
+    std::string ref;
+    vc::Status st = clipboardimage::saveSquarePng(img, tmp) ? s_.lib().importIcon(AppState::toPath(tmp), &ref) : vc::Status::fail("Não foi possível preparar a imagem.");
+    tmp.deleteFile();
+    if (st)
+        st = s_.setIcon(id, ref);
+    refreshVoices();
+    setStatus(st ? txt("Imagem colada na voz.") : AppState::fromUtf8(st.message), !st);
+}
+
+void RecorderPage::voiceMenu(const std::string& id, juce::Point<int> screenPos) {
+    const auto* e = s_.lib().find(id);
+    if (!e)
+        return;
+    const bool fav = e->preset.favorite, factory = e->preset.factory;
+    juce::PopupMenu m, move;
+    m.addItem(1, txt("Usar esta voz"));
+    m.addItem(2, txt("Colar imagem     Ctrl+V"), clipboardimage::available());
+    m.addItem(3, txt("Escolher imagem…"));
+    m.addItem(4, fav ? txt("Tirar dos favoritos") : txt("Marcar como favorita"));
+    m.addItem(5, txt("Renomear…"), !factory);
+    m.addItem(6, txt("Duplicar"));
+    const auto& folders = s_.lib().folders();
+    for (std::size_t i = 0; i < folders.size(); ++i)
+        move.addItem(static_cast<int>(100 + i), AppState::fromUtf8(folders[i]).replace("/", juce::String::fromUTF8(" › ")), true, folders[i] == e->folder);
+    m.addSubMenu(txt("Mover para a pasta"), move);
+    m.addSeparator();
+    m.addItem(7, txt("Mover para a lixeira"), !factory);
+    juce::WeakReference<RecorderPage> weak(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea({screenPos.x, screenPos.y, 1, 1}), [weak, id, fav, folders](int r) {
+        auto* self = weak.get();
+        if (!self || r == 0)
+            return;
+        auto& lib = self->s_.lib();
+        if (r == 1) {
+            self->voiceGrid_.onPick(id);
+        } else if (r == 2) {
+            self->pasteVoiceImage(id);
+        } else if (r == 3) {
+            self->chooser_ = std::make_unique<juce::FileChooser>(txt("Escolha uma imagem"), juce::File(), "*.png;*.jpg;*.jpeg");
+            self->chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [weak, id](const juce::FileChooser& fc) {
+                auto* s = weak.get();
+                if (!s || fc.getResult() == juce::File())
+                    return;
+                std::string ref;
+                auto st = s->s_.lib().importIcon(AppState::toPath(fc.getResult()), &ref);
+                if (st)
+                    st = s->s_.setIcon(id, ref);
+                s->refreshVoices();
+                s->setStatus(st ? txt("Imagem definida.") : AppState::fromUtf8(st.message), !st);
+            });
+        } else if (r == 4) {
+            lib.setFavorite(id, !fav);
+            self->refreshVoices();
+        } else if (r == 5) {
+            const auto* cur = lib.find(id);
+            ui::askText(self, txt("Renomear voz"), txt("Novo nome:"), cur ? AppState::fromUtf8(cur->preset.name) : juce::String(), [weak, id](juce::String n) {
+                if (auto* s = weak.get()) {
+                    const auto st = s->s_.lib().renamePreset(id, AppState::toUtf8(n.trim()));
+                    s->refreshVoices();
+                    if (!st)
+                        s->setStatus(AppState::fromUtf8(st.message), true);
+                }
+            });
+        } else if (r == 6) {
+            lib.duplicate(id);
+            self->refreshVoices();
+        } else if (r == 7) {
+            lib.deletePreset(id);
+            self->refreshVoices();
+            self->setStatus(txt("Voz movida para a lixeira da biblioteca."));
+        } else if (r >= 100 && r - 100 < static_cast<int>(folders.size())) {
+            const auto st = lib.movePreset(id, folders[static_cast<std::size_t>(r - 100)]);
+            self->refreshVoices();
+            self->setStatus(st ? txt("Voz movida.") : AppState::fromUtf8(st.message), !st);
+        }
+    });
 }
 
 void RecorderPage::rebuildSideLists() {
@@ -1284,7 +1425,10 @@ void RecorderPage::setSideTab(int tab) {
     labelList_.setVisible(tab == 1);
     labelEdit_.setVisible(tab == 1);
     labelRemove_.setVisible(tab == 1);
-    voiceList_.setVisible(tab == 2);
+    voiceView_.setVisible(tab == 2);
+    voiceFolder_.setVisible(tab == 2);
+    voiceNewFolder_.setVisible(tab == 2);
+    voiceSaveHere_.setVisible(tab == 2);
     voiceSearch_.setVisible(tab == 2);
     for (int i = 0; i < 3; ++i) {
         auto* b = i == 0 ? &tabTakes_ : i == 1 ? &tabMarks_ : &tabVoices_;

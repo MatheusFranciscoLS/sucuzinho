@@ -58,7 +58,7 @@ void VoiceGrid::paint(juce::Graphics& g) {
             g.setColour(juce::Colours::white.withAlpha(0.45f));
             g.drawRoundedRectangle(r.toFloat().reduced(0.7f), 8.0f, 1.0f);
         }
-        const auto thumb = juce::Rectangle<float>(static_cast<float>(r.getX() + kPad), static_cast<float>(r.getY() + kPad),
+        auto thumb = juce::Rectangle<float>(static_cast<float>(r.getX() + kPad), static_cast<float>(r.getY() + kPad),
                                                   static_cast<float>(r.getWidth() - 2 * kPad), static_cast<float>(r.getWidth() - 2 * kPad));
         ui::drawIcon(g, thumb, t.icon, lib_);
         if (t.favorite) {

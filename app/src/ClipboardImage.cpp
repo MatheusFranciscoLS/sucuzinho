@@ -1,6 +1,9 @@
 #include "ClipboardImage.h"
 
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <shellapi.h>
 #endif
@@ -103,13 +106,13 @@ bool saveSquarePng(const juce::Image& img, const juce::File& file, int side) {
     const int s = std::min(img.getWidth(), img.getHeight());
     auto square = img.getClippedImage({(img.getWidth() - s) / 2, (img.getHeight() - s) / 2, s, s});
     const int out = std::min(side, s);
-    auto small = square.rescaled(out, out, juce::Graphics::highResamplingQuality);
+    auto scaledImg = square.rescaled(out, out, juce::Graphics::highResamplingQuality);
     file.deleteFile();
     juce::FileOutputStream os(file);
     if (!os.openedOk())
         return false;
     juce::PNGImageFormat png;
-    return png.writeImageToStream(small, os);
+    return png.writeImageToStream(scaledImg, os);
 }
 
 } // namespace clipboardimage

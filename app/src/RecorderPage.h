@@ -4,6 +4,7 @@
 // e marcadores está em vc_core (Recording); aqui fica só a interface.
 #include "AppState.h"
 #include "Hotkeys.h"
+#include "VoiceGrid.h"
 #include "Ui.h"
 #include "WaveformView.h"
 
@@ -151,7 +152,6 @@ private:
 
     struct LabelList;
     struct TakeList;
-    struct VoiceList;
 
     AppState& s_;
     vc::Recording rec_;
@@ -162,10 +162,17 @@ private:
     std::vector<int> markerRows_; // linha da lista de marcadores -> índice em rec_.labels() (takes ficam de fora)
     std::unique_ptr<TakeList> takeModel_;
     TakeListBox takeList_;
-    std::unique_ptr<VoiceList> voiceModel_;
-    juce::ListBox voiceList_;
-    std::vector<const vc::PresetEntry*> voiceRows_;
+    VoiceGrid voiceGrid_{s_.lib()};
+    juce::Viewport voiceView_;
+    juce::ComboBox voiceFolder_;
+    juce::TextButton voiceNewFolder_{juce::String::fromUTF8("+ Pasta")}, voiceSaveHere_{juce::String::fromUTF8("Salvar aqui")};
+    std::vector<std::string> voiceFolders_; // pasta de cada item do combo (índice = id - 10); "" = todas, "*" = favoritas
+    std::string voiceFolderFilter_;
     juce::TextEditor voiceSearch_;
+    void voiceMenu(const std::string& id, juce::Point<int> screenPos);
+    void pasteVoiceImage(const std::string& id);
+    void saveVoiceHere();
+    void newVoiceFolder();
     juce::TextButton tabTakes_{"Takes"}, tabMarks_{"Marcadores"}, tabVoices_{"Vozes"}, takeBack_{juce::String::fromUTF8("Para trás")},
         takeFwd_{"Para frente"}, takeDelete_{"Apagar voz"},
         takeRetake_{juce::String::fromUTF8("Regravar voz")}, takeRename_{"Dar nome"};
