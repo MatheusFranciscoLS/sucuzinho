@@ -240,3 +240,20 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - **Exportar com 48 kHz** pelo diálogo e a opção de taxa de quadros 23,976 / 29,97 / drop frame na janela de entrega não foram clicadas (a lógica tem testes; o clique, não).
 - Regravar uma voz com taxa do dispositivo diferente da sessão (reamostragem automática) só tem teste de reamostragem, não foi provocada na tela.
 - Gravação longa: as medições de 30 e 60 minutos (seção da 1.1.2) foram feitas no caminho de captura, que a 1.2.0 não mudou; a regravação de voz usa um buffer separado e só foi exercitada por 3 a 5 segundos pela interface.
+
+## 04/12/2026 — Versão 1.2.1
+**Executado de verdade**
+- `vc_tests`: **224/224** (eram 213). Novos: rampa de volume em dB (primeiro, meio e último valor, desfazer, só o trecho escolhido), dividir voz (números refeitos, nome na primeira metade, limites recusados, desfazer), trocar um trecho dentro de uma voz (marcadores e vozes seguintes andam; gravar além do fim estende a última voz), remover cliques (estalo de 1 e de 3 amostras removidos com erro abaixo de 0,02, nada muda longe deles, fala limpa e chiado ficam iguais, rajada de 20 ms não é estalo, pulsos agudos repetidos não contam), emenda de regravação, leitura de tempo digitado (vírgula, minutos, horas, inválidos).
+- **Janela real (instância de teste, 1.2.1)**
+  - Arquivo de fala de 10,5 s com 4 estalos injetados: *Remover cliques* achou **4** (a primeira versão achava 81; ver Rodada 20). O áudio não foi ouvido por pessoa.
+  - **Repetir**: ligado e tocando uma seleção de 10,5 s, o botão seguiu como "■ Parar" depois de 14 s; Esc parou e voltou para "▶ Reproduzir".
+  - **Ctrl+E** (abriu a janela Exportar áudio), **Ctrl+X** (total 10 s → 9 s) e **Ctrl+V** (voltou a 10 s) conferidos depois da correção; Ctrl+S e Ctrl+C não foram apertados um a um.
+  - **Ctrl+A, Ctrl+L, Ctrl+Z, Ctrl+Y** (estado dos botões Desfazer e Refazer conferido), **Ctrl+G** (digitado "2,5 4": selecionou 0:02.500 a 0:04.000 e o cursor foi para o início), **Ctrl+I** (duas vozes viraram três: 0-2 s, 2-4 s, 4-9 s), setas (0,1 s e Ctrl 1 s), Page Up e Page Down (pararam nos marcadores e avisaram no fim), Shift+End.
+  - **Regravar trecho** com seleção de 1,5 s: tocou a pré-escuta ("■ Cancelar" no botão), começou a gravar sozinho ("● REGRAVANDO trecho"), o diálogo disse "O trecho novo (8,6 s)… substitui o trecho de 0:02.500 (1,5 s)", o Sim trocou (total passou de 10 para 17 s) e Ctrl+Z voltou ao total de 10 s.
+  - **Rampa de volume** 0 → -12 dB aplicada pelo menu (mensagem de confirmação conferida; o resultado sonoro não foi ouvido).
+  - Janela "Atalhos de edição" aberta e relida.
+**Não verificado**
+- O resultado sonoro de **Remover cliques**, **Rampa de volume** e da **emenda do trecho regravado** não foi ouvido por pessoa. O microfone do teste estava em silêncio: a regravação de trecho provou o fluxo (pré-escuta, gravação, confirmação, troca, desfazer), não a qualidade da voz.
+- Em fala sintética sem estalos (8 arquivos, cerca de 85 s) o detector marcou 4 pontos na simulação em JavaScript do algoritmo (consoantes secas); no programa real só foi medido o arquivo com os 4 estalos. Em voz humana real o número de falsos pontos pode ser diferente.
+- Regravar trecho com taxa do dispositivo diferente da sessão (reamostragem) só tem teste de reamostragem. Cancelar a pré-escuta pelo botão não foi clicado (só o caminho normal).
+- Nada foi aberto no DaVinci Resolve; a janela de instalação sobre a versão anterior não foi repetida.

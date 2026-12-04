@@ -222,11 +222,17 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     dirty_.setJustificationType(juce::Justification::centredLeft);
     dirty_.setFont(juce::FontOptions(13.0f, juce::Font::bold));
     compact_.setTooltip(txt("Janela pequena sempre na frente: mostra o tempo, o nível, o botão Parar e os marcadores sem abrir o Gravador."));
-    more_.setTooltip(txt("Fade, ganho, normalizar, inverter, aplicar preset e manter só a seleção."));
+    more_.setTooltip(txt("Fade, ganho, rampa de volume, normalizar, remover cliques, dividir voz, selecionar por tempo e outras ferramentas."));
+    loopBtn_.setClickingTogglesState(true);
+    loopBtn_.setColour(juce::TextButton::buttonOnColourId, ui::kAccent);
+    loopBtn_.setTooltip(txt("Repete a seleção sem parar (ou a gravação toda, se nada estiver selecionado). Tecla L."));
+    loopBtn_.onClick = [this] { setLoop(loopBtn_.getToggleState()); };
+    punchBtn_.setTooltip(txt("Regrava só um trecho: selecione o trecho (ou ponha o cursor onde começa). Você ouve os 2 segundos antes, a gravação começa sozinha e a troca só vale depois que você confirmar."));
+    punchBtn_.onClick = [this] { startPunch(); };
     compact_.onClick = [this] { openCompact(); };
     more_.onClick = [this] { moreMenu(); };
     for (auto* c : std::initializer_list<juce::Component*>{&view_, &labelList_, &info_, &status_, &markTitle_,
-                                                           &record_, &play_, &source_, &compact_, &dirty_, &labelEdit_, &labelRemove_, &takeList_, &voiceList_, &voiceSearch_,
+                                                           &record_, &play_, &loopBtn_, &punchBtn_, &source_, &compact_, &dirty_, &labelEdit_, &labelRemove_, &takeList_, &voiceList_, &voiceSearch_,
                                                            &tabTakes_, &tabMarks_, &tabVoices_, &takeBack_, &takeFwd_, &takeDelete_, &takeRetake_, &takeRename_})
         addAndMakeVisible(*c);
     for (auto* b : toolbarButtons_)
@@ -350,6 +356,10 @@ void RecorderPage::resized() {
     top.removeFromLeft(8);
     play_.setBounds(top.removeFromLeft(130));
     top.removeFromLeft(8);
+    loopBtn_.setBounds(top.removeFromLeft(84));
+    top.removeFromLeft(8);
+    punchBtn_.setBounds(top.removeFromLeft(150));
+    top.removeFromLeft(8);
     compact_.setBounds(top.removeFromLeft(140));
     r.removeFromTop(4);
     auto line2 = r.removeFromTop(22);
@@ -447,9 +457,12 @@ void RecorderPage::refreshUi() {
     const bool has = rec_.frames() > 0;
     const bool sel = view_.hasSelection();
     const bool playing = s_.player().playing();
-    record_.setButtonText(mode_ == Mode::Recording ? txt("■ Parar gravação") : txt("● Gravar"));
+    record_.setButtonText(prerollWaiting_ ? txt("■ Cancelar") : mode_ == Mode::Recording ? txt("■ Parar gravação") : txt("● Gravar"));
     record_.setColour(juce::TextButton::buttonColourId, mode_ == Mode::Recording ? juce::Colour(0xffc62828) : juce::Colour(0xff7a1f1f));
-    record_.setEnabled(mode_ != Mode::Busy);
+    record_.setEnabled(mode_ != Mode::Busy || prerollWaiting_);
+    punchBtn_.setEnabled(idle && has);
+    loopBtn_.setEnabled(mode_ != Mode::Busy);
+    loopBtn_.setToggleState(loopOn_, juce::dontSendNotification);
     play_.setButtonText(playing ? txt("■ Parar") : txt("▶ Reproduzir"));
     more_.setEnabled(idle && has);
     compact_.setEnabled(true);
@@ -489,7 +502,8 @@ void RecorderPage::refreshUi() {
     } else {
         t << "Cursor " << WaveformView::formatTime(static_cast<double>(view_.cursor()) / sr);
         if (sel)
-            t << txt("   Seleção ") << secs(static_cast<double>(view_.selEnd() - view_.selStart()) / sr);
+            t << txt("   Seleção ") << WaveformView::formatTime(static_cast<double>(view_.selStart()) / sr) << " a " << WaveformView::formatTime(static_cast<double>(view_.selEnd()) / sr)
+              << " (" << secs(static_cast<double>(view_.selEnd() - view_.selStart()) / sr) << ")";
         t << "   Total " << WaveformView::formatTime(rec_.seconds(), false) << "   " << juce::String(juce::roundToInt(sr)) << " Hz";
         if (projectFile_ != juce::File())
             t << "   " << projectFile_.getFileName();
@@ -521,6 +535,10 @@ void RecorderPage::commit(bool changed, const juce::String& message) {
 
 // ---- gravar ----------------------------------------------------------------------------------------------------
 void RecorderPage::toggleRecord() {
+    if (prerollWaiting_) {
+        cancelPreroll();
+        return;
+    }
     if (mode_ == Mode::Recording)
         stopRecording();
     else if (mode_ == Mode::Idle) {
@@ -534,7 +552,7 @@ void RecorderPage::toggleRecord() {
 
 void RecorderPage::startRecording() {
     stopPlayback();
-    if (retakeIndex_ < 0)
+    if (!toPending())
         pending_.clear();
     auto& eng = s_.engine();
     const int src = source_.getSelectedId() == 1 ? AudioEngine::kRecOriginal : AudioEngine::kRecOutput;
@@ -554,7 +572,7 @@ void RecorderPage::startRecording() {
     diskShown_ = vc::DiskLevel::Ok;
     diskIn_ = 0.0;
     const bool appending = rec_.frames() > 0 && std::abs(rec_.sampleRate() - recordingRate_) < 0.5;
-    if (retakeIndex_ < 0 && !appending) {
+    if (!toPending() && !appending) {
         rec_.reset({}, recordingRate_);
         projectFile_ = juce::File();
     }
@@ -562,15 +580,19 @@ void RecorderPage::startRecording() {
     lost_ = 0;
     livePeak_ = 0.0f;
     silentSecs_ = 0.0;
-    view_.clearSelection();
-    view_.setCursor(rec_.frames());
-    view_.setFollowEnd(true);
+    if (!punchActive_) { // regravando um trecho, a tela fica onde está
+        view_.clearSelection();
+        view_.setCursor(rec_.frames());
+        view_.setFollowEnd(true);
+    }
     view_.modelChanged();
     mode_ = Mode::Recording;
-    if (retakeIndex_ < 0)
+    if (!toPending())
         startRecovery();
     if (src == AudioEngine::kRecOutput && eng.muted())
         setStatus(txt("Atenção: o MUDO está ligado, a gravação sairá em silêncio. Gravando…"), true);
+    else if (punchActive_)
+        setStatus(txt("Regravando o trecho. Aperte Parar gravação ao terminar: o áudio antigo só é trocado depois que você confirmar."));
     else if (retakeIndex_ >= 0)
         setStatus(txt("Regravando a voz ") + juce::String(retakeIndex_ + 1) + txt(". Aperte Parar gravação ao terminar: a voz antiga só é trocada depois que você confirmar."));
     else
@@ -593,7 +615,7 @@ void RecorderPage::drainRecording() {
             sumSq += static_cast<double>(tmp[i]) * tmp[i];
         }
         total += n;
-        if (retakeIndex_ >= 0) {
+        if (toPending()) {
             pending_.insert(pending_.end(), tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(n));
             continue;
         }
@@ -612,9 +634,9 @@ void RecorderPage::drainRecording() {
 juce::String RecorderPage::liveSummary() const {
     if (mode_ != Mode::Recording)
         return {};
-    const double secsNow = retakeIndex_ >= 0 ? static_cast<double>(pending_.size()) / recordingRate_
+    const double secsNow = toPending() ? static_cast<double>(pending_.size()) / recordingRate_
                                                 : static_cast<double>(rec_.frames() - takeStart_) / rec_.sampleRate();
-    juce::String t = (retakeIndex_ >= 0 ? txt("● REGRAVANDO voz ") + juce::String(retakeIndex_ + 1) : txt("● GRAVANDO voz ") + juce::String(rec_.takeCount() + 1)) + "   " +
+    juce::String t = (punchActive_ ? txt("● REGRAVANDO trecho") : retakeIndex_ >= 0 ? txt("● REGRAVANDO voz ") + juce::String(retakeIndex_ + 1) : txt("● GRAVANDO voz ") + juce::String(rec_.takeCount() + 1)) + "   " +
                      WaveformView::formatTime(secsNow, false);
     if (silentSecs_ > 2.0)
         t << txt("   Sem sinal: confira o microfone");
@@ -647,6 +669,10 @@ void RecorderPage::checkDisk(bool) {
 void RecorderPage::stopRecording() {
     s_.engine().stopLongRecording();
     drainRecording();
+    if (punchActive_) {
+        finishPunch();
+        return;
+    }
     if (retakeIndex_ >= 0) {
         finishRetake();
         return;
@@ -671,6 +697,11 @@ void RecorderPage::stopRecording() {
 }
 
 void RecorderPage::timerCallback() {
+    if (prerollWaiting_ && !s_.player().playing()) { // acabou de tocar o que vem antes: começa a gravar
+        prerollWaiting_ = false;
+        mode_ = Mode::Idle;
+        beginPunchRecording();
+    }
     if (seenApplied_ != s_.appliedCounter()) {
         seenApplied_ = s_.appliedCounter();
         voiceList_.repaint();
@@ -725,27 +756,32 @@ void RecorderPage::togglePlay() {
         stopPlayback();
         return;
     }
-    if (rec_.frames() == 0)
+    startPlayback();
+}
+
+void RecorderPage::startPlayback() {
+    if (mode_ != Mode::Idle || rec_.frames() == 0)
         return;
     std::int64_t a = view_.cursor(), b = rec_.frames();
     if (view_.hasSelection()) {
         a = view_.selStart();
         b = view_.selEnd();
-    } else if (a >= b - 1) {
-        a = 0;
+    } else if (a >= b - 1 || loopOn_) {
+        a = 0; // repetindo sem seleção, toca a gravação toda
     }
     const auto n = static_cast<int>(b - a);
     juce::AudioBuffer<float> buf(1, n);
     std::memcpy(buf.getWritePointer(0), rec_.samples().data() + a, sizeof(float) * static_cast<std::size_t>(n));
-    const auto err = s_.player().playBuffer(buf, rec_.sampleRate());
+    const auto err = s_.player().playBuffer(buf, rec_.sampleRate(), loopOn_);
     if (err.isNotEmpty()) {
         setStatus(err, true);
         return;
     }
+    loopPlaying_ = loopOn_;
     playStart_ = a;
     playLen_ = n;
     wasPlaying_ = true;
-    setStatus(txt("Reproduzindo no fone de teste, nunca no cabo virtual."));
+    setStatus(loopOn_ ? txt("Repetindo no fone de teste. Espaço ou Esc param.") : txt("Reproduzindo no fone de teste, nunca no cabo virtual."));
     refreshUi();
 }
 
@@ -754,6 +790,7 @@ void RecorderPage::stopPlayback() {
         s_.player().stop();
     view_.setPlayhead(-1);
     wasPlaying_ = false;
+    loopPlaying_ = false;
     refreshUi();
 }
 
@@ -930,7 +967,11 @@ bool RecorderPage::addMarker(int category, const juce::String& via) {
     // O marcador fica sempre no INÍCIO da voz (take): gravando, no início do take atual; parado, no início do take
     // que contém o cursor. Com seleção, marca o trecho selecionado; sem takes, vale o ponto do cursor.
     std::int64_t pos;
-    if (mode_ == Mode::Recording && retakeIndex_ >= 0) {
+    if (mode_ == Mode::Recording && punchActive_) {
+        pos = rec_.takeStartAt(punchA_);
+        if (pos < 0)
+            pos = punchA_;
+    } else if (mode_ == Mode::Recording && retakeIndex_ >= 0) {
         const auto tk = rec_.takes();
         pos = retakeIndex_ < static_cast<int>(tk.size()) ? tk[static_cast<std::size_t>(retakeIndex_)].start : 0;
     } else if (mode_ == Mode::Recording) {
@@ -958,7 +999,7 @@ bool RecorderPage::addMarker(int category, const juce::String& via) {
         idx = rec_.addLabel(pos, pos, category);
     else
         idx = rec_.addLabel(view_.selStart(), view_.selEnd(), category);
-    if (mode_ == Mode::Recording && retakeIndex_ < 0)
+    if (mode_ == Mode::Recording && !toPending())
         writeRecoveryMeta();
     view_.setSelectedLabel(idx);
     refreshUi();
@@ -1202,6 +1243,13 @@ void RecorderPage::moreMenu() {
     m.addItem(8, txt("Normalizar por loudness…"), has);
     m.addItem(9, txt("Reduzir ruído…"), has);
     m.addItem(10, txt("Cortar silêncios…"), has);
+    m.addItem(11, txt("Remover cliques…"), has);
+    m.addSeparator();
+    m.addItem(12, txt("Rampa de volume…"), has);
+    m.addItem(13, txt("Dividir voz no cursor     Ctrl+I"), has);
+    m.addItem(14, txt("Selecionar por tempo…     Ctrl+G"), has);
+    m.addSeparator();
+    m.addItem(15, txt("Atalhos de edição…"));
     juce::WeakReference<RecorderPage> weak(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&more_), [weak](int r) {
         auto* self = weak.get();
@@ -1217,6 +1265,11 @@ void RecorderPage::moreMenu() {
         case 7: self->doTrim(); break;
         case 8: self->doLoudness(); break;
         case 9: self->doDenoise(); break;
+        case 11: self->doDeclick(); break;
+        case 12: self->doRamp(); break;
+        case 13: self->doSplitTake(); break;
+        case 14: self->doSelectByTime(); break;
+        case 15: self->showEditKeys(); break;
         case 10: self->doSilences(); break;
         default: break;
         }
@@ -1538,12 +1591,28 @@ bool RecorderPage::keyPressed(const juce::KeyPress& key) {
         return true;
     }
     if (key == juce::KeyPress::escapeKey) {
-        stopPlayback();
+        if (prerollWaiting_)
+            cancelPreroll();
+        else
+            stopPlayback();
         return true;
     }
     if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey) {
         if (mode_ == Mode::Idle && view_.hasSelection())
             doDelete();
+        return true;
+    }
+    if (mode_ == Mode::Idle && m.isShiftDown() && (key.getKeyCode() == juce::KeyPress::homeKey || key.getKeyCode() == juce::KeyPress::endKey)) {
+        moveCursorBy(key.getKeyCode() == juce::KeyPress::homeKey ? -1.0e9 : 1.0e9, true);
+        return true;
+    }
+    if (mode_ == Mode::Idle && (key.getKeyCode() == juce::KeyPress::leftKey || key.getKeyCode() == juce::KeyPress::rightKey)) {
+        const double step = ctrl ? 1.0 : (m.isAltDown() ? 0.01 : 0.1);
+        moveCursorBy(key.getKeyCode() == juce::KeyPress::leftKey ? -step : step, m.isShiftDown());
+        return true;
+    }
+    if (mode_ == Mode::Idle && (key.getKeyCode() == juce::KeyPress::pageUpKey || key.getKeyCode() == juce::KeyPress::pageDownKey)) {
+        jumpToMarker(key.getKeyCode() == juce::KeyPress::pageUpKey ? -1 : 1);
         return true;
     }
     if (key == juce::KeyPress::homeKey) {
@@ -1557,7 +1626,10 @@ bool RecorderPage::keyPressed(const juce::KeyPress& key) {
         return true;
     }
     if (ctrl) {
-        const auto ch = static_cast<juce::juce_wchar>(juce::CharacterFunctions::toLowerCase(static_cast<juce::juce_wchar>(key.getKeyCode())));
+        // No Windows, Ctrl+letra chega como caractere de controle (Ctrl+A = 1 ... Ctrl+Z = 26), não como a letra
+        const int code = key.getKeyCode();
+        const auto ch = (code >= 1 && code <= 26) ? static_cast<juce::juce_wchar>('a' + code - 1)
+                                                  : static_cast<juce::juce_wchar>(juce::CharacterFunctions::toLowerCase(static_cast<juce::juce_wchar>(code)));
         if (ch == 'z') {
             m.isShiftDown() ? doRedo() : doUndo();
             return true;
@@ -1578,6 +1650,13 @@ bool RecorderPage::keyPressed(const juce::KeyPress& key) {
             if (ch == 'x') { doCut(); return true; }
             if (ch == 'c') { doCopy(); return true; }
             if (ch == 'v') { doPaste(); return true; }
+            if (ch == 'i') { doSplitTake(); return true; }
+            if (ch == 'g') { doSelectByTime(); return true; }
+            if (ch == 'l') { doSilence(); return true; }
+            if (ch == 't') { doTrim(); return true; }
+            if (ch == '1') { zoomIn_.onClick(); return true; }
+            if (ch == '3') { zoomOut_.onClick(); return true; }
+            if (ch == 'f') { view_.zoomAll(); return true; }
             if (ch == 'a' && rec_.frames() > 0) {
                 view_.setSelection(0, rec_.frames());
                 return true;
@@ -1587,6 +1666,10 @@ bool RecorderPage::keyPressed(const juce::KeyPress& key) {
     }
     if (!m.isAltDown()) {
         const auto ch = juce::CharacterFunctions::toLowerCase(key.getTextCharacter());
+        if (ch == 'l' && mode_ != Mode::Busy) {
+            setLoop(!loopOn_);
+            return true;
+        }
         const int idx = ch > 0 ? kMarkKeys.indexOfChar(ch) : -1;
         if (idx >= 0) {
             addMarker(idx);
@@ -2187,6 +2270,288 @@ void RecorderPage::doSilences() {
                     view_.clearSelection();
                     view_.modelChanged();
                     commit(ok, juce::String(n) + txt(" silêncios cortados. Ctrl+Z desfaz."));
+                });
+}
+
+// ---- repetir, regravar trecho, rampa, cliques, divisão e seleção por tempo ---------------------------------------
+void RecorderPage::setLoop(bool on) {
+    loopOn_ = on;
+    loopBtn_.setToggleState(on, juce::dontSendNotification);
+    if (!on && loopPlaying_ && s_.player().playing())
+        stopPlayback();
+    setStatus(on ? txt("Repetir ligado: ao reproduzir, a seleção (ou a gravação toda) toca sem parar. Espaço ou Esc param.")
+                 : txt("Repetir desligado."));
+}
+
+void RecorderPage::moveCursorBy(double seconds, bool extend) {
+    if (mode_ != Mode::Idle || rec_.frames() == 0)
+        return;
+    const auto cur = view_.cursor();
+    std::int64_t anchor = cur;
+    if (extend && view_.hasSelection()) // a ponta mais longe do cursor fica parada
+        anchor = std::abs(cur - view_.selStart()) < std::abs(cur - view_.selEnd()) ? view_.selEnd() : view_.selStart();
+    const auto target = std::clamp<std::int64_t>(cur + static_cast<std::int64_t>(std::llround(seconds * rec_.sampleRate())), 0, rec_.frames());
+    view_.setCursor(target);
+    if (extend)
+        view_.setSelection(std::min(anchor, target), std::max(anchor, target));
+    else if (view_.hasSelection())
+        view_.clearSelection();
+    view_.scrollToFrame(target);
+}
+
+void RecorderPage::jumpToMarker(int direction) {
+    if (mode_ != Mode::Idle)
+        return;
+    const auto cur = view_.cursor();
+    int found = -1;
+    const auto& ls = rec_.labels();
+    for (int i = 0; i < static_cast<int>(ls.size()); ++i) {
+        const auto& l = ls[static_cast<std::size_t>(i)];
+        if (l.take)
+            continue;
+        if (direction > 0 && l.start > cur) {
+            found = i;
+            break;
+        }
+        if (direction < 0 && l.start < cur)
+            found = i; // continua: o último antes do cursor
+    }
+    if (found < 0) {
+        setStatus(direction > 0 ? txt("Não há marcador depois do cursor.") : txt("Não há marcador antes do cursor."), true);
+        return;
+    }
+    pickLabel(found);
+    view_.setCursor(ls[static_cast<std::size_t>(found)].start);
+    selectLabel(found);
+    setStatus(txt("Marcador em ") + WaveformView::formatTime(static_cast<double>(ls[static_cast<std::size_t>(found)].start) / rec_.sampleRate()) + ".");
+}
+
+void RecorderPage::doSplitTake() {
+    if (mode_ != Mode::Idle || rec_.frames() == 0)
+        return;
+    const auto at = view_.cursor();
+    if (!rec_.splitTake(at)) {
+        setStatus(txt("Ponha o cursor no meio de uma voz para dividi-la (não no começo nem no fim)."), true);
+        return;
+    }
+    int idx = 0;
+    for (const auto& t : rec_.takes())
+        if (t.start < at)
+            ++idx;
+    commit(true, txt("Voz dividida em duas. O áudio não mudou; os marcadores ficam onde estavam. Ctrl+Z desfaz."));
+    takeList_.selectRow(std::max(0, idx - 1), false, true);
+}
+
+void RecorderPage::doRamp() {
+    if (rec_.frames() == 0)
+        return;
+    const auto [a, b] = rangeOrAll();
+    ui::askText(this, txt("Rampa de volume"),
+                txt("Dois valores em dB: o ganho no começo e no fim do trecho. Ex.: 0 -12 (o som some aos poucos) ou -12 0 (aparece aos poucos). Vale para a seleção (ou a gravação toda)."),
+                "0 -12", [this, a, b](juce::String v) {
+                    const auto parts = juce::StringArray::fromTokens(v.replaceCharacter(',', '.'), " ;", "");
+                    if (parts.size() != 2) {
+                        setStatus(txt("Digite dois números separados por espaço, por exemplo: 0 -12."), true);
+                        return;
+                    }
+                    const auto from = parts[0].getFloatValue(), to = parts[1].getFloatValue();
+                    if (!(std::abs(from) <= 48.0f && std::abs(to) <= 48.0f)) {
+                        setStatus(txt("Use valores entre -48 e 48 dB."), true);
+                        return;
+                    }
+                    commit(rec_.gainRamp(a, b, from, to), txt("Rampa aplicada: de ") + juce::String(from, 1) + txt(" dB a ") + juce::String(to, 1) + " dB. Ctrl+Z desfaz.");
+                });
+}
+
+void RecorderPage::doDeclick() {
+    if (rec_.frames() == 0)
+        return;
+    const auto [a, b] = rangeOrAll();
+    auto piece = std::make_shared<std::vector<float>>(rec_.copyRange(a, b));
+    const double sr = rec_.sampleRate();
+    runBusy(txt("Procurando cliques…"), [piece, sr, a, b] {
+        int found = 0;
+        auto out = std::make_shared<std::vector<float>>(vc::declick(*piece, sr, 1.0f, &found));
+        return [out, found, a, b](RecorderPage& self) {
+            if (found == 0) {
+                self.refreshUi();
+                self.setStatus(txt("Não achei cliques curtos para remover no trecho."));
+                return;
+            }
+            const bool ok = self.rec_.replaceRange(a, b, std::move(*out));
+            self.view_.setSelection(a, b);
+            self.commit(ok, juce::String(found) + (found == 1 ? txt(" clique removido.") : txt(" cliques removidos.")) + txt(" Ouça antes de exportar; Ctrl+Z desfaz."));
+        };
+    });
+}
+
+void RecorderPage::doSelectByTime() {
+    if (mode_ != Mode::Idle || rec_.frames() == 0)
+        return;
+    const double sr = rec_.sampleRate();
+    juce::String initial = WaveformView::formatTime(static_cast<double>(view_.cursor()) / sr);
+    if (view_.hasSelection())
+        initial = WaveformView::formatTime(static_cast<double>(view_.selStart()) / sr) + " " + WaveformView::formatTime(static_cast<double>(view_.selEnd()) / sr);
+    ui::askText(this, txt("Selecionar por tempo"),
+                txt("Digite o início e o fim, separados por espaço. Ex.: 0:12,5 0:20 (minutos:segundos). Com um valor só, o cursor vai para esse ponto."),
+                initial, [this, sr](juce::String v) {
+                    double a = 0, b = -1;
+                    if (!vc::parseTimeRange(v.toStdString(), a, b)) {
+                        setStatus(txt("Não entendi o tempo. Use, por exemplo: 12,5 ou 0:12,5 0:20."), true);
+                        return;
+                    }
+                    const auto total = rec_.frames();
+                    const auto fa = static_cast<std::int64_t>(std::llround(a * sr));
+                    if (fa > total) {
+                        setStatus(txt("O início passa do fim da gravação (") + WaveformView::formatTime(rec_.seconds(), false) + ").", true);
+                        return;
+                    }
+                    if (b < 0.0) {
+                        view_.clearSelection();
+                        view_.setCursor(fa);
+                        view_.scrollToFrame(fa);
+                        setStatus(txt("Cursor em ") + WaveformView::formatTime(a) + ".");
+                        return;
+                    }
+                    const auto fb = std::min<std::int64_t>(total, static_cast<std::int64_t>(std::llround(b * sr)));
+                    if (fb <= fa) {
+                        setStatus(txt("O fim precisa ser depois do início."), true);
+                        return;
+                    }
+                    view_.setSelection(fa, fb);
+                    view_.setCursor(fa);
+                    view_.scrollToFrame(fa);
+                    setStatus(txt("Selecionado de ") + WaveformView::formatTime(a) + " a " + WaveformView::formatTime(static_cast<double>(fb) / sr) + ".");
+                });
+}
+
+void RecorderPage::showEditKeys() {
+    ui::showMessage(txt("Atalhos de edição"),
+                    txt("Espaço: tocar ou parar        L: repetir ligado ou desligado        Esc: parar\n"
+                        "Setas: cursor 0,1 s (Ctrl 1 s, Alt 0,01 s)        Shift junto: estende a seleção\n"
+                        "Home e End: início e fim (com Shift, selecionam até lá)\n"
+                        "Page Up e Page Down: marcador anterior e seguinte\n"
+                        "Ctrl+Z e Ctrl+Y: desfazer e refazer\n"
+                        "Ctrl+X, Ctrl+C, Ctrl+V: cortar, copiar, colar        Delete: apagar\n"
+                        "Ctrl+A: selecionar tudo        Ctrl+G: selecionar por tempo\n"
+                        "Ctrl+I: dividir a voz no cursor\n"
+                        "Ctrl+L: silenciar a seleção        Ctrl+T: manter só a seleção\n"
+                        "Ctrl+1 e Ctrl+3: aproximar e afastar        Ctrl+F: ver tudo\n"
+                        "Ctrl+S: salvar sessão        Ctrl+E: exportar áudio\n"
+                        "Teclas 1 a 0 e Q a Y: marcadores"));
+}
+
+void RecorderPage::startPunch() {
+    if (prerollWaiting_) {
+        cancelPreroll();
+        return;
+    }
+    if (mode_ != Mode::Idle || rec_.frames() == 0)
+        return;
+    stopPlayback();
+    std::int64_t a = view_.cursor(), b = -1;
+    if (view_.hasSelection()) {
+        a = view_.selStart();
+        b = view_.selEnd();
+    }
+    if (a >= rec_.frames()) {
+        setStatus(txt("Ponha o cursor dentro da gravação, onde a regravação deve começar (ou selecione o trecho a trocar)."), true);
+        return;
+    }
+    punchActive_ = true;
+    punchA_ = a;
+    punchB_ = b;
+    pending_.clear();
+    const double sr = rec_.sampleRate();
+    const auto pre = std::min<std::int64_t>(a, static_cast<std::int64_t>(std::llround(2.0 * sr)));
+    if (static_cast<double>(pre) >= 0.3 * sr) { // ouve o que vem antes; a gravação começa sozinha quando acabar
+        juce::AudioBuffer<float> buf(1, static_cast<int>(pre));
+        std::memcpy(buf.getWritePointer(0), rec_.samples().data() + (a - pre), sizeof(float) * static_cast<std::size_t>(pre));
+        const auto err = s_.player().playBuffer(buf, sr);
+        if (err.isNotEmpty()) {
+            punchActive_ = false;
+            setStatus(err, true);
+            return;
+        }
+        playStart_ = a - pre;
+        playLen_ = pre;
+        wasPlaying_ = true;
+        loopPlaying_ = false;
+        prerollWaiting_ = true;
+        mode_ = Mode::Busy;
+        setStatus(txt("Ouvindo os segundos antes do ponto. A gravação começa sozinha quando acabar. Esc ou Cancelar desistem."));
+        refreshUi();
+        return;
+    }
+    beginPunchRecording();
+}
+
+void RecorderPage::beginPunchRecording() {
+    startRecording();
+    if (mode_ != Mode::Recording)
+        punchActive_ = false; // não conseguiu começar (a mensagem já foi mostrada)
+}
+
+void RecorderPage::cancelPreroll() {
+    prerollWaiting_ = false;
+    punchActive_ = false;
+    mode_ = Mode::Idle;
+    stopPlayback();
+    setStatus(txt("Regravação do trecho cancelada. Nada mudou."));
+    refreshUi();
+}
+
+void RecorderPage::finishPunch() {
+    const auto a = punchA_, b = punchB_;
+    punchActive_ = false;
+    mode_ = Mode::Idle;
+    view_.setFollowEnd(false);
+    view_.modelChanged();
+    std::vector<float> fresh = std::move(pending_);
+    pending_.clear();
+    refreshUi();
+    if (fresh.empty()) {
+        setStatus(txt("Nada foi gravado: o áudio continua como estava."), true);
+        return;
+    }
+    if (std::abs(recordingRate_ - rec_.sampleRate()) > 0.5)
+        fresh = vc::resample(fresh, recordingRate_, rec_.sampleRate());
+    const auto total = rec_.frames();
+    // com seleção, o trecho novo toma o lugar dela (qualquer tamanho); sem seleção, sobrescreve a partir do cursor pelo tempo gravado
+    const std::int64_t endOld = b >= 0 ? std::min(b, total) : std::min<std::int64_t>(total, a + static_cast<std::int64_t>(fresh.size()));
+    if (endOld < a) {
+        setStatus(txt("A gravação mudou durante a regravação: nada foi trocado."), true);
+        return;
+    }
+    const bool sameEnd = b >= 0 || (a + static_cast<std::int64_t>(fresh.size()) <= total);
+    vc::crossfadeEdges(fresh, rec_.copyRange(a, endOld), static_cast<std::size_t>(std::llround(0.005 * rec_.sampleRate())), sameEnd);
+    {   // ouve o trecho novo antes de decidir
+        juce::AudioBuffer<float> buf(1, static_cast<int>(fresh.size()));
+        std::memcpy(buf.getWritePointer(0), fresh.data(), sizeof(float) * fresh.size());
+        const auto err = s_.player().playBuffer(buf, rec_.sampleRate());
+        if (err.isNotEmpty())
+            setStatus(err, true);
+    }
+    const double sr = rec_.sampleRate();
+    const double newSecs = static_cast<double>(fresh.size()) / sr, oldSecs = static_cast<double>(endOld - a) / sr;
+    auto data = std::make_shared<std::vector<float>>(std::move(fresh));
+    juce::WeakReference<RecorderPage> weak(this);
+    ui::confirm(txt("Trocar o trecho?"),
+                txt("O trecho novo (") + secs(newSecs) + txt(") está tocando no fone de teste. Ele substitui o trecho de ") + WaveformView::formatTime(static_cast<double>(a) / sr) +
+                    txt(" (") + secs(oldSecs) + txt(" de áudio antigo). As emendas são suavizadas e o que vem depois anda se o tamanho mudou. Dá para desfazer com Ctrl+Z."),
+                [weak, data, a, endOld] {
+                    auto* self = weak.get();
+                    if (!self || self->mode_ != Mode::Idle)
+                        return;
+                    self->stopPlayback();
+                    const auto len = static_cast<std::int64_t>(data->size());
+                    if (self->rec_.replaceRange(a, endOld, std::move(*data))) {
+                        self->view_.modelChanged();
+                        self->view_.setSelection(a, a + len);
+                        self->view_.setCursor(a);
+                        self->refreshUi();
+                        self->setStatus(txt("Trecho regravado. Ctrl+Z volta para o antigo."));
+                    }
                 });
 }
 

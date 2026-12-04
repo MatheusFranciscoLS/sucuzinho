@@ -168,3 +168,13 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 - **Exportar áudio → Taxa de amostragem**: *Taxa da sessão* ou *48 kHz* (padrão de vídeo).
 - **Gerar pacote para o Resolve…** (veja também o arquivo Informacoes.txt gerado): informe o nome base, a taxa de quadros do projeto de vídeo e o timecode onde a gravação começa (o padrão 01:00:00:00 é o início usual de uma linha do tempo do Resolve), escolha a pasta e o programa cria `<nome>_Entrega` com `_Master.wav`, `_Vozes.xml`, `_Marcadores.edl` e `_Informacoes.txt`. No Resolve: *File > Import > Timeline* para o XML e *Timelines > Import > Timeline Markers from EDL* para o EDL. **Esses arquivos seguem convenções públicas, mas ainda não foram abertos no Resolve: se uma cor, nome ou posição não bater, avise.**
 - **SYNC**: *Marcadores ▾ → Marcar ponto de sincronismo no cursor* põe um marcador "SYNC" para alinhar com uma palma ou batida do vídeo.
+
+## Gravador: novidades da 1.2.1
+- **Atalhos com Ctrl corrigidos**: Ctrl+Z, Ctrl+Y, Ctrl+S, Ctrl+E, Ctrl+X, Ctrl+C, Ctrl+V e Ctrl+A passam a funcionar (antes não respondiam). A lista completa está em **Mais ▾ → Atalhos de edição**.
+- **Repetir** (botão ou tecla L): ao reproduzir, a seleção (ou a gravação toda, se nada estiver selecionado) toca em volta sem pausa até você apertar Parar, Espaço ou Esc. Desligue o botão para voltar ao normal.
+- **Regravar trecho**: serve para corrigir uma frase sem regravar a voz inteira. Selecione o trecho errado (ou ponha o cursor onde a nova fala começa) e aperte **Regravar trecho**. O programa toca os 2 segundos antes e começa a gravar sozinho. Aperte **Parar gravação** quando terminar: o trecho novo toca no fone de teste e uma janela pergunta se ele troca o antigo. Com seleção, o trecho novo ocupa o lugar dela (pode ficar maior ou menor, e o que vem depois se ajusta); sem seleção, ele sobrescreve a partir do cursor pelo tempo que você gravou. Ctrl+Z desfaz.
+- **Selecionar por tempo** (Mais ▾ ou Ctrl+G): digite o início e o fim separados por espaço, como 0:12,5 0:20. Um valor só leva o cursor até ali.
+- **Mover pelo teclado**: setas movem o cursor (0,1 s; com Ctrl 1 s; com Alt 0,01 s); com Shift a seleção cresce. Page Up e Page Down vão ao marcador anterior e ao seguinte. Ctrl+I divide a voz no cursor.
+- **Mais ▾ → Remover cliques**: procura estalos curtos que se destacam do resto (clique de boca, estalo de cabo) e os apaga. Só pega estalos bem marcados, para não estragar a fala; diz quantos tirou. Ouça depois; Ctrl+Z desfaz.
+- **Mais ▾ → Rampa de volume**: dois valores em dB (começo e fim do trecho). Exemplo: 0 -12 faz o som sumir aos poucos; -12 0 faz aparecer aos poucos.
+- **Mais ▾ → Dividir voz no cursor**: separa uma voz em duas, sem mexer no áudio.

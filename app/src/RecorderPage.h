@@ -73,6 +73,17 @@ private:
     void doFade(bool in), doGain(), doNormalize(), doReverse(), doApplyPreset();
     void finishApply(std::int64_t a, std::int64_t b, bool atEnd, juce::AudioBuffer<float> out);
     void doUndo(), doRedo();
+    void startPlayback();
+    void setLoop(bool on);
+    void doRamp(), doDeclick(), doSplitTake(), doSelectByTime(), showEditKeys();
+    void moveCursorBy(double seconds, bool extend);
+    void jumpToMarker(int direction);
+    // regravar só um trecho dentro da gravação (punch and roll)
+    void startPunch();
+    void beginPunchRecording();
+    void cancelPreroll();
+    void finishPunch();
+    bool toPending() const { return retakeIndex_ >= 0 || punchActive_; } // o que se grava espera em pending_ até confirmar
 
     // ---- marcadores
     bool addMarker(int category, const juce::String& via = {});
@@ -165,7 +176,8 @@ private:
     struct CompactWindow;
     std::unique_ptr<CompactWindow> compactWin_;
     juce::Label info_, status_, listTitle_, markTitle_;
-    juce::TextButton record_{juce::String::fromUTF8("● Gravar")}, play_{juce::String::fromUTF8("▶ Reproduzir")};
+    juce::TextButton record_{juce::String::fromUTF8("● Gravar")}, play_{juce::String::fromUTF8("▶ Reproduzir")},
+        loopBtn_{"Repetir"}, punchBtn_{"Regravar trecho"};
     juce::ComboBox source_;
     juce::TextButton undo_{juce::String::fromUTF8("↶ Desfazer")}, redo_{juce::String::fromUTF8("↷ Refazer")},
         cut_{"Cortar"}, copy_{"Copiar"}, paste_{"Colar"}, delete_{"Apagar"}, silence_{"Silenciar"},
@@ -195,6 +207,9 @@ private:
     int lastRate_ = 0;                    // 0 = taxa da sessão, 1 = 48 kHz (exportar áudio)
     int retakeIndex_ = -1;                // >= 0: regravando essa voz (o áudio novo espera em pending_ até confirmar)
     std::vector<float> pending_;
+    bool loopOn_ = false, loopPlaying_ = false;   // repetir a seleção (ou tudo) até parar
+    bool prerollWaiting_ = false, punchActive_ = false; // regravar trecho: ouvindo o que vem antes / gravando
+    std::int64_t punchA_ = 0, punchB_ = -1;       // trecho a trocar (B = -1: sobrescreve a partir de A pelo tempo gravado)
     int resolveFps_ = 1;                  // índice em vc::frameRates()
     juce::String resolveStart_{"01:00:00:00"};
 

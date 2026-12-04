@@ -47,6 +47,12 @@ std::vector<float> denoise(const std::vector<float>& in, double sampleRate, floa
 // (opcional) diz quantos estalos foram trocados.
 std::vector<float> declick(const std::vector<float>& in, double sampleRate, float sensitivity, int* clicksFound = nullptr);
 
+// ---- emenda de regravação ----------------------------------------------------------------------------------------
+// Antes de trocar um trecho por um novo, mistura as pontas do novo com o áudio antigo (n amostras de cada lado), para a
+// emenda não estalar. O começo casa com o começo de old; o fim casa com o fim de old só se blendEnd (o trecho novo
+// termina onde o antigo terminava). n é reduzido se os trechos forem curtos.
+void crossfadeEdges(std::vector<float>& fresh, const std::vector<float>& old, std::size_t n, bool blendEnd);
+
 // ---- tempo digitado -----------------------------------------------------------------------------------------------
 // "12,5", "1:05.230", "1:02:03" (segundos, minutos:segundos ou horas:minutos:segundos). false se não for tempo válido.
 bool parseTimeText(std::string_view text, double& seconds);

@@ -262,10 +262,11 @@ std::vector<float> declick(const std::vector<float>& in, double sr, float sensit
             tmp.assign(d.begin() + static_cast<std::ptrdiff_t>(lo), d.begin() + static_cast<std::ptrdiff_t>(hi));
             std::nth_element(tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(tmp.size() / 2), tmp.end());
             const float median = tmp[tmp.size() / 2];
-            thr[b] = std::max(0.004f / sens, median * (10.0f / sens)); // piso fixo evita mexer no chiado de fundo
+            thr[b] = std::max(0.05f / sens, median * (10.0f / sens)); // piso fixo: estalos fracos demais se confundem com o som da fala
         }
     }
     const auto maxLen = static_cast<std::int64_t>(std::llround(0.003 * sr));
+    const auto around = static_cast<std::int64_t>(std::llround(0.025 * sr)); // vizinhança onde o estalo precisa se destacar
     std::vector<float> out = in;
     int count = 0;
     const auto flagged = [&](std::size_t i) { return d[i] > thr[i / kBlock]; };
@@ -290,6 +291,18 @@ std::vector<float> declick(const std::vector<float>& in, double sr, float sensit
         const std::int64_t end = std::max<std::int64_t>(static_cast<std::int64_t>(l) - 2, static_cast<std::int64_t>(f)) + 1;
         if (end - start + 1 > maxLen || start < 2 || end + 2 >= static_cast<std::int64_t>(n))
             continue;
+        {   // um estalo se destaca: o pico precisa ser bem maior que qualquer outro pico por perto (os pulsos da voz se repetem e são parecidos)
+            float peak = 0.0f, others = 0.0f;
+            for (std::size_t q = f; q <= l; ++q)
+                peak = std::max(peak, d[q]);
+            const auto lo = static_cast<std::size_t>(std::max<std::int64_t>(2, static_cast<std::int64_t>(f) - around));
+            const auto hi = static_cast<std::size_t>(std::min<std::int64_t>(static_cast<std::int64_t>(n), static_cast<std::int64_t>(l) + around));
+            for (std::size_t q = lo; q < hi; ++q)
+                if (q + 16 < f || q > l + 16)
+                    others = std::max(others, d[q]);
+            if (peak < 4.0f * others)
+                continue;
+        }
         const auto idx = [&](std::int64_t k) { return static_cast<std::size_t>(k); };
         const double p0 = in[idx(start - 1)], p1 = in[idx(end + 1)];
         const double gap = static_cast<double>(end - start + 2);
@@ -304,6 +317,21 @@ std::vector<float> declick(const std::vector<float>& in, double sr, float sensit
     if (clicksFound)
         *clicksFound = count;
     return out;
+}
+
+// ---- emenda de regravação ----------------------------------------------------------------------------------------
+void crossfadeEdges(std::vector<float>& fresh, const std::vector<float>& old, std::size_t n, bool blendEnd) {
+    n = std::min({n, fresh.size() / 2, old.size() / 2});
+    for (std::size_t i = 0; i < n; ++i) {
+        const float t = static_cast<float>(i + 1) / static_cast<float>(n + 1);
+        fresh[i] = fresh[i] * t + old[i] * (1.0f - t);
+    }
+    if (!blendEnd)
+        return;
+    for (std::size_t j = 0; j < n; ++j) {
+        const float t = static_cast<float>(j + 1) / static_cast<float>(n + 1);
+        fresh[fresh.size() - 1 - j] = fresh[fresh.size() - 1 - j] * t + old[old.size() - 1 - j] * (1.0f - t);
+    }
 }
 
 // ---- tempo digitado -----------------------------------------------------------------------------------------------

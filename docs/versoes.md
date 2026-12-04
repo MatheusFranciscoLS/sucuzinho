@@ -52,3 +52,13 @@ O Sucuzinho agora também grava e edita.
 - **Exportar áudio** com *Taxa de amostragem*: a da sessão ou 48 kHz (reamostragem de qualidade).
 - **Gerar pacote para o Resolve…**: cria uma pasta com o áudio (WAV 24 bits, 48 kHz), as vozes em XML, os marcadores coloridos em EDL e um texto de informações com o passo a passo. Taxa de quadros (inclui 23,976, 29,97 e drop frame) e timecode inicial à escolha.
 - **Marcador de sincronismo (SYNC)** no cursor: *Marcadores ▾ → Marcar ponto de sincronismo*.
+
+## 1.2.1 (04/12/2026) — atalhos que funcionam, repetir, regravar trecho e mais ferramentas de edição
+- **Correção importante:** os atalhos com Ctrl do Gravador (Ctrl+Z, Ctrl+Y, Ctrl+S, Ctrl+E, Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A) **não funcionavam** desde a 1.1.0: o Windows entrega Ctrl+letra como caractere de controle e o programa esperava a letra. Descoberto ao testar os atalhos novos; agora funcionam e foram conferidos na janela.
+- **Repetir** (botão ou tecla L): toca a seleção, ou a gravação toda, sem parar e sem pausa entre as voltas, até você parar (Espaço ou Esc).
+- **Regravar trecho** (punch and roll): selecione um trecho (ou ponha o cursor onde começa), aperte o botão, ouça os 2 segundos antes e a gravação começa sozinha; ao parar, o trecho novo toca no fone e só troca o antigo se você confirmar. As emendas são suavizadas (5 ms). Sem seleção, o trecho novo sobrescreve a partir do cursor pelo tempo gravado.
+- **Selecionar por tempo** (Mais ▾ ou Ctrl+G): digite início e fim, por exemplo 0:12,5 0:20; com um valor só, o cursor vai para lá. A barra de informações agora mostra início, fim e duração da seleção.
+- **Atalhos de edição**: setas movem o cursor (0,1 s; Ctrl 1 s; Alt 0,01 s) e com Shift estendem a seleção; Shift+Home e Shift+End; Page Up e Page Down pulam para o marcador anterior e o seguinte; Ctrl+I divide a voz no cursor; Ctrl+L silencia; Ctrl+T mantém só a seleção; Ctrl+G; Ctrl+1, Ctrl+3 e Ctrl+F (zoom). Lista completa em Mais ▾ → Atalhos de edição.
+- **Mais ▾ → Remover cliques**: acha estalos curtos (até 3 ms, como clique de boca) que se destacam do som em volta e os troca por uma curva que liga o antes e o depois. Fala normal e chiado não são mexidos.
+- **Mais ▾ → Rampa de volume**: o ganho vai de um valor a outro (em dB) ao longo do trecho, por exemplo 0 e -12 para sumir aos poucos. É uma rampa de dois pontos, não um envelope com pontos editáveis.
+- **Mais ▾ → Dividir voz no cursor**: uma voz vira duas (o áudio não muda); o nome fica na primeira.

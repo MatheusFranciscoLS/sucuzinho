@@ -261,3 +261,12 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **Não vale a pena (concordo com o ChatGPT):** multipista, MIDI, VST, espectrograma, separação por IA. O app é "voz → organizar vozes → entregar ao editor de vídeo", não uma DAW.
 - **Audacity:** não houve engenharia reversa e não faz sentido: o código é público (GPLv3). Só usamos o manual oficial como lista de funções. O Audacity não está instalado neste PC; comparar a saída dele com a nossa (loudness, redução de ruído) exigiria baixá-lo, o que depende do OK do dono.
 - Candidatos a 1.2.1, em ordem: loop, atalhos de navegação, seleção digitada, punch and roll, remover cliques.
+
+## Rodada 20 (04/12/2026): versão 1.2.1
+- **Pedido do dono:** fazer todas as melhorias que sobraram da 1.2 (lista da Rodada 19), bem redondinho, para testar em casa.
+- **Bug achado de verdade:** Ctrl+letra chega como caractere de controle no Windows (Ctrl+A = 1 ... Ctrl+Z = 26) e o código comparava com a letra; os atalhos com Ctrl do Gravador nunca funcionaram. Corrigido e visto funcionando pela janela (Ctrl+A, Ctrl+L, Ctrl+Z, Ctrl+Y, Ctrl+G, Ctrl+I).
+- **Repetir** usa a repetição do próprio leitor de áudio (volta ao início sem pausa), não um reinício por temporizador.
+- **Regravar trecho:** reaproveita o caminho da regravação de voz (o áudio novo espera num buffer até o usuário confirmar). Pré-escuta de 2 s no fone de teste; a gravação começa quando ela termina; Esc ou o botão Cancelar desistem. Emenda com mistura de 5 ms nas pontas.
+- **Remover cliques:** primeira versão só olhava a segunda diferença do sinal contra a mediana local e marcava 81 "cliques" numa fala sem estalos (pulsos da voz e consoantes). Medido em arquivos de fala reais; ficou com duas regras: piso de 0,05 na segunda diferença e o pico precisa ser 4 vezes maior que qualquer outro pico em 25 ms de cada lado. No arquivo de 10 s com 4 estalos injetados, achou exatamente 4. Estalos mais fracos que isso, ou colados em consoante forte, não são pegos de propósito.
+- **Envelope de volume:** entregue como **rampa de dois pontos** (dB inicial e final). Um envelope com pontos arrastáveis na onda ficou de fora: é bem mais desenho de interface do que valor para um app de voz.
+- **Dividir voz no cursor:** nova operação do modelo (`splitTake`), só mexe nas marcações das vozes.

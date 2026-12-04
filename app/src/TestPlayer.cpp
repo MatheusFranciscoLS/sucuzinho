@@ -43,7 +43,7 @@ juce::String TestPlayer::play(bool processed) {
     return playBuffer(processed ? clip_.processed : clip_.original, clip_.sampleRate);
 }
 
-juce::String TestPlayer::playBuffer(const juce::AudioBuffer<float>& src, double srcRate) {
+juce::String TestPlayer::playBuffer(const juce::AudioBuffer<float>& src, double srcRate, bool loop) {
     stop();
 
     const auto wanted = chosenName();
@@ -75,6 +75,7 @@ juce::String TestPlayer::playBuffer(const juce::AudioBuffer<float>& src, double 
     stereo_.copyFrom(0, 0, src, 0, 0, n);
     stereo_.copyFrom(1, 0, src, 0, 0, n);
     memory_ = std::make_unique<juce::MemoryAudioSource>(stereo_, false, false);
+    memory_->setLooping(loop); // em repetição o som volta ao início sem pausa e o "fim" nunca chega
     transport_.setSource(memory_.get(), 0, nullptr, srcRate, 2);
     transport_.setPosition(0.0);
     player_.setSource(&transport_);

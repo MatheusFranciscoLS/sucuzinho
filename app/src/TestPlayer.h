@@ -26,7 +26,7 @@ public:
     // Devolve "" se começou a tocar, senão a mensagem de erro para o usuário.
     juce::String play(bool processed);
     // Toca um trecho mono qualquer no fone (pré-escuta do soundboard). Mesmas proteções contra vazar para o cabo.
-    juce::String playBuffer(const juce::AudioBuffer<float>& mono, double sampleRate);
+    juce::String playBuffer(const juce::AudioBuffer<float>& mono, double sampleRate, bool loop = false);
     void stop();
     bool playing() const noexcept { return playing_; }
     double progress() const;

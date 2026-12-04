@@ -272,3 +272,42 @@ TEST_CASE("Tempo digitado: início e fim na mesma linha", "[audiotools]") {
     CHECK_FALSE(parseTimeRange("1 2 3", a, b));
     CHECK_FALSE(parseTimeRange("x y", a, b));
 }
+
+TEST_CASE("Emenda de regravação: as pontas se misturam e o meio fica do trecho novo", "[audiotools]") {
+    std::vector<float> fresh(100, 1.0f), old(100, 0.0f);
+    crossfadeEdges(fresh, old, 10, true);
+    CHECK(fresh[0] < 0.2f);       // começa quase no som antigo
+    CHECK(fresh[9] > 0.8f);       // e chega ao novo
+    CHECK(fresh[50] == 1.0f);     // meio intacto
+    CHECK(fresh[99] < 0.2f);      // termina quase no som antigo
+    CHECK(fresh[90] > 0.8f);
+    for (std::size_t i = 1; i < 10; ++i)
+        CHECK(fresh[i] > fresh[i - 1]); // sobe sem degrau
+    std::vector<float> f2(100, 1.0f);
+    crossfadeEdges(f2, old, 10, false); // sem casar o fim
+    CHECK(f2[99] == 1.0f);
+    CHECK(f2[0] < 0.2f);
+    std::vector<float> tiny(6, 1.0f), o2(6, 0.0f);
+    crossfadeEdges(tiny, o2, 50, true); // curto: reduz n, não passa do tamanho
+    CHECK(tiny.size() == 6);
+    std::vector<float> empty;
+    crossfadeEdges(empty, o2, 10, true);
+    CHECK(empty.empty());
+}
+
+TEST_CASE("Remover cliques: pulsos repetidos da voz não contam, só o que se destaca", "[audiotools]") {
+    const double sr = 48000.0;
+    std::vector<float> x(static_cast<std::size_t>(sr * 2.0), 0.0f);
+    for (std::size_t i = 0; i + 4 < x.size(); i += 300) { // pulsos agudos a cada 6,25 ms (voz aguda), cada um com d bem acima do piso
+        x[i] = 0.12f;
+        x[i + 1] = 0.05f;
+    }
+    int found = -1;
+    declick(x, sr, 1.0f, &found);
+    CHECK(found == 0);
+    x[48000] += 0.9f; // um estalo bem maior no meio
+    found = -1;
+    const auto y = declick(x, sr, 1.0f, &found);
+    CHECK(found == 1);
+    CHECK(std::abs(y[48000]) < 0.2f);
+}
