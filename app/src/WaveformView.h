@@ -36,6 +36,12 @@ public:
     void setHandleValue(int takeId, HandleKind k, double value);
     void clearHandleValues() { hv_.clear(); repaint(); }
 
+    // janela visível, em amostras (para a faixa de visão geral)
+    std::int64_t viewStart() const noexcept { return scroll_; }
+    std::int64_t viewLength() const noexcept { return visibleFrames(); }
+    void setViewStart(std::int64_t f);
+    std::int64_t playhead() const noexcept { return play_; }
+
     void zoomAll();
     void zoomSelection();
     void zoomBy(double factor, std::int64_t aroundFrame);
@@ -87,4 +93,28 @@ private:
     std::int64_t scroll_ = 0, cursor_ = 0, selA_ = 0, selB_ = 0, anchor_ = 0, play_ = -1;
     int selLabel_ = -1;
     bool follow_ = false, dragging_ = false;
+};
+
+// Visão geral da trilha inteira, logo abaixo da onda: mostra todas as vozes, marcadores, seleção e a janela que a onda de
+// cima está mostrando. Arrastar o retângulo da janela rola a onda; arrastar fora dele seleciona aquele trecho; um clique
+// leva a janela até lá. Serve para achar um erro na trilha toda sem rolar.
+class OverviewStrip final : public juce::Component, private juce::Timer {
+public:
+    OverviewStrip(vc::Recording& rec, WaveformView& view);
+    void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDrag(const juce::MouseEvent&) override;
+    void mouseUp(const juce::MouseEvent&) override;
+
+private:
+    void timerCallback() override;
+    std::int64_t xToFrame(int x) const;
+    int frameToX(std::int64_t f) const;
+    juce::Rectangle<int> windowRect() const;
+    vc::Recording& rec_;
+    WaveformView& view_;
+    enum class Mode { None, Pan, Select } mode_ = Mode::None;
+    std::int64_t anchor_ = 0, panOffset_ = 0;
+    bool moved_ = false;
+    std::int64_t lastKey_[6] = {};
 };

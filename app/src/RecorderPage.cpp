@@ -251,7 +251,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     punchBtn_.onClick = [this] { startPunch(); };
     compact_.onClick = [this] { openCompact(); };
     more_.onClick = [this] { moreMenu(); };
-    for (auto* c : std::initializer_list<juce::Component*>{&view_, &labelList_, &info_, &status_, &markTitle_, &timeBig_, &labelsMenu_,
+    for (auto* c : std::initializer_list<juce::Component*>{&view_, &overview_, &labelList_, &info_, &status_, &markTitle_, &timeBig_, &labelsMenu_,
                                                            &record_, &play_, &loopBtn_, &punchBtn_, &source_, &compact_, &dirty_, &labelEdit_, &labelRemove_, &takeList_, &voiceList_, &voiceSearch_,
                                                            &tabTakes_, &tabMarks_, &tabVoices_, &takeBack_, &takeFwd_, &takeDelete_, &takeRetake_, &takeRename_})
         addAndMakeVisible(*c);
@@ -496,6 +496,8 @@ void RecorderPage::resized() {
     // ---- onda à esquerda, painel de vozes/marcadores à direita
     auto right = r.removeFromRight(r.getWidth() < 900 ? 290 : 330);
     r.removeFromRight(10);
+    overview_.setBounds(r.removeFromBottom(48));
+    r.removeFromBottom(6);
     view_.setBounds(r);
     toast_.setBounds(r.getX() + 10, r.getBottom() - 100, std::min(520, r.getWidth() - 20), 44);
     auto tabs = right.removeFromTop(32);

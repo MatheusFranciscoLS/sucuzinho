@@ -65,6 +65,14 @@ void WaveformView::scrollBarMoved(juce::ScrollBar*, double newStart) {
     repaint();
 }
 
+void WaveformView::setViewStart(std::int64_t f) {
+    scroll_ = f;
+    follow_ = false;
+    clampScroll();
+    updateScrollBar();
+    repaint();
+}
+
 void WaveformView::notify() {
     repaint();
     if (onViewChanged)
@@ -595,5 +603,125 @@ void WaveformView::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWh
     follow_ = false;
     clampScroll();
     updateScrollBar();
+    repaint();
+}
+
+// ---- visão geral --------------------------------------------------------------------------------------------------
+OverviewStrip::OverviewStrip(vc::Recording& rec, WaveformView& view) : rec_(rec), view_(view) { startTimerHz(12); }
+
+std::int64_t OverviewStrip::xToFrame(int x) const {
+    const int w = std::max(1, getWidth() - 2);
+    return std::clamp<std::int64_t>(static_cast<std::int64_t>(static_cast<double>(x - 1) / w * static_cast<double>(rec_.frames())), 0, rec_.frames());
+}
+int OverviewStrip::frameToX(std::int64_t f) const {
+    const auto n = std::max<std::int64_t>(1, rec_.frames());
+    return 1 + static_cast<int>(static_cast<double>(f) / static_cast<double>(n) * std::max(1, getWidth() - 2));
+}
+juce::Rectangle<int> OverviewStrip::windowRect() const {
+    const int x0 = frameToX(view_.viewStart()), x1 = frameToX(std::min(rec_.frames(), view_.viewStart() + view_.viewLength()));
+    return {x0, 0, std::max(x1 - x0, 6), getHeight()};
+}
+
+void OverviewStrip::timerCallback() {
+    // só repinta quando algo que ela mostra mudou (rolagem, zoom, seleção, reprodução, tamanho do áudio)
+    const std::int64_t key[6] = {view_.viewStart(), view_.viewLength(), view_.hasSelection() ? view_.selStart() : -1,
+                                 view_.hasSelection() ? view_.selEnd() : -1, view_.playhead(), rec_.frames() * 4 + static_cast<std::int64_t>(rec_.labels().size())};
+    if (!std::equal(std::begin(key), std::end(key), std::begin(lastKey_))) {
+        std::copy(std::begin(key), std::end(key), std::begin(lastKey_));
+        repaint();
+    }
+}
+
+void OverviewStrip::paint(juce::Graphics& g) {
+    const auto b = getLocalBounds();
+    g.setColour(ui::kField);
+    g.fillRoundedRectangle(b.toFloat(), 6.0f);
+    if (rec_.frames() == 0) {
+        g.setColour(ui::kMuted);
+        g.setFont(juce::FontOptions(12.0f));
+        g.drawText(juce::String::fromUTF8("Visão geral da trilha: aparece aqui depois da primeira gravação."), b, juce::Justification::centred, false);
+        return;
+    }
+    const int w = getWidth(), mid = getHeight() / 2, half = getHeight() / 2 - 6;
+    // vozes: faixas alternadas, com a divisa visível
+    int k = 0;
+    for (const auto& t : rec_.takes()) {
+        const int xs = frameToX(t.start), xe = frameToX(t.end);
+        g.setColour(juce::Colours::white.withAlpha((k++ & 1) ? 0.05f : 0.0f));
+        g.fillRect(xs, 0, std::max(xe - xs, 1), getHeight());
+        if (t.start > 0) {
+            g.setColour(juce::Colours::white.withAlpha(0.22f));
+            g.drawVerticalLine(xs, 2.0f, static_cast<float>(getHeight() - 2));
+        }
+    }
+    if (view_.hasSelection()) {
+        const int xs = frameToX(view_.selStart()), xe = frameToX(view_.selEnd());
+        g.setColour(juce::Colours::white.withAlpha(0.14f));
+        g.fillRect(xs, 0, std::max(xe - xs, 1), getHeight());
+    }
+    const auto cx = juce::Colour(ui::kAccent).withAlpha(0.85f);
+    for (int x = 1; x < w - 1; ++x) {
+        const auto from = xToFrame(x), to = std::max(xToFrame(x + 1), from + 1);
+        float mn, mx;
+        rec_.minMax(from, to, mn, mx);
+        const float y0 = static_cast<float>(mid) - std::clamp(mx, -1.0f, 1.0f) * static_cast<float>(half);
+        const float y1 = static_cast<float>(mid) - std::clamp(mn, -1.0f, 1.0f) * static_cast<float>(half);
+        g.setColour(cx);
+        g.drawVerticalLine(x, y0, std::max(y1, y0 + 1.0f));
+    }
+    // marcadores: um tracinho colorido no topo de cada um
+    for (const auto& l : rec_.labels()) {
+        if (l.take)
+            continue;
+        g.setColour(catColour(l.category));
+        g.fillRect(frameToX(l.start), 0, std::max(3, frameToX(l.end) - frameToX(l.start)), 4);
+    }
+    if (view_.playhead() >= 0) {
+        g.setColour(ui::kGood);
+        g.fillRect(frameToX(view_.playhead()), 0, 2, getHeight());
+    }
+    const auto win = windowRect();
+    g.setColour(juce::Colours::white.withAlpha(0.10f));
+    g.fillRect(win);
+    g.setColour(juce::Colours::white.withAlpha(0.85f));
+    g.drawRect(win, 1);
+}
+
+void OverviewStrip::mouseDown(const juce::MouseEvent& e) {
+    if (rec_.frames() == 0)
+        return;
+    moved_ = false;
+    const auto f = xToFrame(e.x);
+    if (windowRect().contains(e.getPosition())) {
+        mode_ = Mode::Pan;
+        panOffset_ = f - view_.viewStart();
+    } else {
+        mode_ = Mode::Select;
+        anchor_ = f;
+    }
+}
+
+void OverviewStrip::mouseDrag(const juce::MouseEvent& e) {
+    if (mode_ == Mode::None)
+        return;
+    const auto f = xToFrame(e.x);
+    if (std::abs(e.getDistanceFromDragStartX()) > 3)
+        moved_ = true;
+    if (mode_ == Mode::Pan)
+        view_.setViewStart(f - panOffset_);
+    else if (moved_) {
+        view_.setSelection(anchor_, f);
+        view_.scrollToFrame(f);
+    }
+    repaint();
+}
+
+void OverviewStrip::mouseUp(const juce::MouseEvent& e) {
+    if (mode_ == Mode::Select && !moved_) { // clique simples: leva a janela até lá e põe o cursor
+        const auto f = xToFrame(e.x);
+        view_.setViewStart(f - view_.viewLength() / 2);
+        view_.setCursor(f);
+    }
+    mode_ = Mode::None;
     repaint();
 }

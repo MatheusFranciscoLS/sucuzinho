@@ -156,6 +156,7 @@ private:
     AppState& s_;
     vc::Recording rec_;
     WaveformView view_{rec_};
+    OverviewStrip overview_{rec_, view_};
     std::unique_ptr<LabelList> labelModel_;
     juce::ListBox labelList_;
     std::vector<int> markerRows_; // linha da lista de marcadores -> índice em rec_.labels() (takes ficam de fora)
