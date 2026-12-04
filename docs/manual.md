@@ -122,7 +122,7 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 
 ## Gravador
 A aba **Gravador** grava a sua voz e edita.
-- **Gravar**: escolha "Microfone modificado" (a voz como sai para o Discord/OBS, com o preset ativo) ou "Microfone original" e aperte Gravar. Parar mostra a gravação inteira. O limite é 30 minutos.
+- **Gravar**: escolha "Microfone modificado" (a voz como sai para o Discord/OBS, com o preset ativo) ou "Microfone original" e aperte Gravar. Parar mostra a gravação inteira. O limite é 2 horas.
 - **Selecionar**: arraste sobre a onda; duplo clique seleciona tudo. Zoom com Ctrl + roda do mouse. Espaço toca (no fone do teste).
 - **Editar**: Cortar, Copiar, Colar, Apagar, Silenciar, Manter só a seleção, Fade in/out, Ganho, Normalizar, Inverter e *Aplicar preset ativo* (passa o trecho pelo preset). Ctrl+Z desfaz, Ctrl+Y refaz.
 - **Marcadores**: clique numa das 16 cores (ou a tecla indicada) para marcar a seleção, ou o início da voz onde está o cursor, ou o início da voz que está sendo gravada. Duplo clique no marcador edita texto, categoria e tempos; botão direito troca a categoria.
@@ -150,3 +150,10 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 - **Vozes favoritas por tecla**: Ctrl + Shift + 1 a 9 aplicam o 1º a 9º favorito (ordem da Biblioteca). A aba Atalhos mostra qual voz cada tecla chama agora.
 - **Biblioteca > ▶ Ouvir**: toca o preset selecionado com a sua voz (gravada 4 s na primeira vez; Shift+clique grava outra) só no fone, sem trocar a voz atual e sem ir para o Discord.
 - **Painel**: botões "Mulher 1,85", "Grossa −4,5" e "Zerar" ao lado do pitch.
+
+## Gravador: novidades da 1.1.2
+- **Marcar com o jogo na frente**: *Marcadores ▾ → Atalhos de marcador* mostra as 16 combinações (padrão Alt+Shift+1..9, 0, Q, W, E, R, T, Y). Cada uma pode ser trocada (clique na linha e aperte a combinação nova), limpa ou voltar ao Padrão. Só valem enquanto você grava; um bipe curto confirma. As teclas não são tomadas do outro programa (o Sucuzinho só observa o teclado): se a combinação já faz algo no jogo, os dois acontecem; escolha uma que o jogo não use.
+- **Espaço em disco**: durante a gravação o programa confere o disco. Com menos de 2 GB livres aparece um aviso; com menos de 500 MB, um aviso forte; com menos de 100 MB a gravação para sozinha e o que foi gravado fica salvo. 1 minuto de gravação ocupa cerca de 11 MB na memória (mono, 48 kHz).
+- **Modo compacto** (*Mais ▾ → Modo compacto*): uma janela pequena que fica sempre por cima, com Gravar/Parar, o tempo e o nível. Os marcadores continuam pelos atalhos globais (Marcadores ▾ → Atalhos de marcador). Feche-a, ou use Abrir o Sucuzinho, para voltar à janela principal.
+- **Indicadores**: "● Sessão não salva" lembra de salvar; durante a gravação a barra mostra pico e volume médio, "sem sinal" e estouro.
+- O limite de uma gravação agora é de **2 horas**.

@@ -210,3 +210,18 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Exportar "um arquivo por voz" pelo seletor de pasta do Windows não foi executado (os nomes 1..N estão cobertos por teste de lógica).
 - Recuperação com várias vozes (apagar o app no meio do segundo take) não foi repetida nesta rodada.
 - Arrastar para reordenar não existe: a ordem muda pelos botões Para trás / Para frente.
+
+## 04/12/2026 — Versão 1.1.2 (Gravador)
+**Executado de verdade**
+- `vc_tests`: **213/213** (eram 172). Novos: guardas de gravação (limites de disco 2 GB / 500 MB / 100 MB, minutos restantes, texto escuro ou claro sobre cada cor), timecode (9 taxas de quadro, drop frame, ida e volta), EDL e XML do Resolve (cores, nomes, escape, caminhos, posições em quadros), operações de voz (nome, regravar, apagar vários trechos, identificador permanente), ferramentas de áudio (loudness, reamostragem, silêncios, redução de ruído). Detalhes dos testes de ferramentas na seção da 1.2.0.
+- **Atalho global de marcador com outro programa na frente**: com o Bloco de Notas em primeiro plano e a gravação rodando, Alt+Shift+7 criou o marcador "Sombrio" e Alt+Shift+E criou "Monstros"; repetir a mesma tecla no mesmo ponto mostrou o aviso "Já existe" e não duplicou.
+- **Interface (instância de teste, UI Automation e cliques reais)**: modo compacto abre uma janela pequena sempre à frente (a principal é minimizada), Gravar mostra "GRAVANDO voz 1", tempo, barra de nível e "Sem sinal: confira o microfone" (o microfone estava em silêncio), Parar volta ao estado parado, "Abrir o Sucuzinho" restaura a janela principal. Menu Marcadores ▾ abre com Exportar, Importar e Atalhos de marcador; a janela de atalhos lista as 16 combinações. A barra de botões por contexto e o indicador "Sessão não salva" foram vistos em print.
+- **Gravação longa (autoteste interno `--autoteste-longa`, microfone real em silêncio, taxa de 48 kHz)**
+  - 1 minuto: 60,02 s recebidos em 60,03 s de relógio, 0 amostras perdidas, memória 128 MB.
+  - **30 minutos: 1800,10 s recebidos em 1800,17 s de relógio (diferença -0,075 s), 0 amostras perdidas, memória máxima 434,7 MB, arquivo de recuperação 329,6 MB.** Durante esse teste, compilações do projeto e testes de interface rodaram no mesmo computador.
+**Não verificado**
+- Gravação de 60 minutos: veja a linha seguinte (preenchida quando terminou).
+- O sinal gravado foi silêncio (pico -50 dBFS): o teste prova que nenhuma amostra se perde e que a memória cresce de forma linear, não que a voz fica boa.
+- Nada foi ouvido por pessoa nesta versão. A janela de aviso de disco com pouco espaço real não foi provocada (só a lógica dos limites foi testada).
+- Instalador novo por cima da versão anterior: não repetido nesta rodada.
+- Nada disso foi aberto no DaVinci Resolve, no Discord ou no OBS.

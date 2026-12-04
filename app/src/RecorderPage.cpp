@@ -1215,7 +1215,8 @@ struct MarkerKeysPanel final : juce::Component {
         title.setBounds(r.removeFromTop(44));
         for (auto& row : rows) {
             auto line = r.removeFromTop(30);
-            row.name.setBounds(line.removeFromLeft(170));
+            line.removeFromLeft(16); // espaço da cor
+            row.name.setBounds(line.removeFromLeft(160));
             row.clear.setBounds(line.removeFromRight(64).reduced(0, 2));
             line.removeFromRight(4);
             row.reset.setBounds(line.removeFromRight(72).reduced(0, 2));
@@ -1256,7 +1257,7 @@ void RecorderPage::openMarkerKeys() {
 // Modo compacto: janela pequena sempre na frente, para gravar e marcar sem abrir a tela do Gravador.
 struct RecorderPage::CompactWindow final : juce::DocumentWindow, private juce::Timer {
     CompactWindow(RecorderPage& page, std::function<void()> onBack)
-        : juce::DocumentWindow(txt("Sucuzinho: gravando"), ui::kBg, juce::DocumentWindow::closeButton), p(page), back(std::move(onBack)) {
+        : juce::DocumentWindow(txt("Sucuzinho: modo compacto"), ui::kBg, juce::DocumentWindow::closeButton), p(page), back(std::move(onBack)) {
         setUsingNativeTitleBar(true);
         auto* c = new Content(*this);
         setContentOwned(c, true);
