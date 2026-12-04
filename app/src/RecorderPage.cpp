@@ -1096,24 +1096,38 @@ bool RecorderPage::addMarker(int category, const juce::String& via) {
         drainRecording();
         pos = takeStart_;
     } else if (view_.hasSelection()) {
-        pos = -1;
-        for (const auto& t : rec_.takes()) // a voz inteira selecionada na lista de takes também marca o início dela
-            if (t.start == view_.selStart() && t.end == view_.selEnd())
-                pos = t.start;
+        // Com seleção, o marcador vai para o início da voz onde a seleção começa: nunca uma região solta.
+        pos = rec_.takeStartAt(view_.selStart());
     } else {
         pos = rec_.takeStartAt(view_.cursor());
         if (pos < 0)
             pos = view_.cursor();
     }
+    // Uma voz tem um marcador só, no começo dela: escolher outra categoria troca a que já existe (e mantém o texto).
+    int existing = -1;
     if (pos >= 0)
-        for (const auto& l : rec_.labels())
-            if (!l.take && l.category == category && l.start == pos && l.end == pos) {
-                setStatus(txt("Já existe o marcador \"") + vc::markerCategory(category).name + txt("\" no início desta voz."));
-                showToast(txt("Já existe o marcador ") + juce::String::fromUTF8(vc::markerShortName(category)) + txt(" nesta voz"), juce::Colour(0xfff9a825));
-                return false;
+        for (std::size_t i = 0; i < rec_.labels().size(); ++i) {
+            const auto& l = rec_.labels()[i];
+            if (!l.take && l.start == pos && l.end == pos) {
+                if (l.category == category) {
+                    setStatus(txt("Esta voz já tem o marcador \"") + vc::markerCategory(category).name + txt("\"."));
+                    showToast(txt("Esta voz já tem o marcador ") + juce::String::fromUTF8(vc::markerShortName(category)), juce::Colour(0xfff9a825));
+                    return false;
+                }
+                existing = static_cast<int>(i);
+                break;
             }
+        }
     int idx;
-    if (pos >= 0)
+    if (existing >= 0) {
+        auto l = rec_.labels()[static_cast<std::size_t>(existing)];
+        l.category = category;
+        rec_.updateLabel(existing, l);
+        idx = existing;
+        for (std::size_t i = 0; i < rec_.labels().size(); ++i) // updateLabel reordena
+            if (!rec_.labels()[i].take && rec_.labels()[i].start == pos && rec_.labels()[i].end == pos)
+                idx = static_cast<int>(i);
+    } else if (pos >= 0)
         idx = rec_.addLabel(pos, pos, category);
     else
         idx = rec_.addLabel(view_.selStart(), view_.selEnd(), category);

@@ -19,6 +19,7 @@ Recording three() {
         r.append(a.data(), n);
         r.endTake(s);
     }
+    r.clearHistory();
     return r;
 }
 int markers(const Recording& r) {
@@ -237,4 +238,107 @@ TEST_CASE("Punch: gravar além do fim estende a última voz", "[takes]") {
     const auto t = r.takes();
     REQUIRE(t.size() == 3);
     CHECK(t[2].end == 380);
+}
+
+TEST_CASE("Marcador: apagar a voz apaga o marcador do início dela", "[takes][marcador]") {
+    auto r = three(); // vozes [0,100) [100,300) [300,350)
+    REQUIRE(r.setTakeMarker(100, 2) >= 0);
+    REQUIRE(r.setTakeMarker(300, 5) >= 0);
+    REQUIRE(markers(r) == 2);
+    REQUIRE(r.deleteRange(100, 300)); // apaga a segunda voz
+    CHECK(markers(r) == 1);           // sobra só o da terceira
+    for (const auto& l : r.labels())
+        if (!l.take) {
+            CHECK(l.start == 100);    // o da terceira andou junto
+            CHECK(l.category == 5);
+        }
+    REQUIRE(r.undo());                // desfazer devolve voz e marcador
+    CHECK(markers(r) == 2);
+    CHECK(r.takeCount() == 3);
+}
+
+TEST_CASE("Marcador: apagar só o começo de uma voz não apaga o marcador dela", "[takes][marcador]") {
+    auto r = three();
+    REQUIRE(r.setTakeMarker(100, 2) >= 0);
+    REQUIRE(r.deleteRange(100, 150));
+    CHECK(markers(r) == 1);
+}
+
+TEST_CASE("Marcador: apagar vários trechos leva os marcadores das vozes inteiras apagadas", "[takes][marcador]") {
+    auto r = three();
+    REQUIRE(r.setTakeMarker(0, 1) >= 0);
+    REQUIRE(r.setTakeMarker(100, 2) >= 0);
+    REQUIRE(r.setTakeMarker(300, 3) >= 0);
+    REQUIRE(r.deleteRanges({{0, 100}, {300, 350}}));
+    CHECK(markers(r) == 1);
+    CHECK(r.takeCount() == 1);
+}
+
+TEST_CASE("Marcador: um só por voz, trocar a categoria substitui e mantém o texto", "[takes][marcador]") {
+    auto r = three();
+    const int i = r.setTakeMarker(100, 2);
+    REQUIRE(i >= 0);
+    auto l = r.labels()[static_cast<std::size_t>(i)];
+    l.text = "fogo";
+    REQUIRE(r.updateLabel(i, l));
+    const int j = r.setTakeMarker(150, 7); // qualquer ponto da voz vale
+    REQUIRE(j >= 0);
+    CHECK(markers(r) == 1);
+    const auto& m = r.labels()[static_cast<std::size_t>(j)];
+    CHECK(m.start == 100);
+    CHECK(m.end == 100);
+    CHECK(m.category == 7);
+    CHECK(m.text == "fogo");
+    CHECK(r.setTakeMarker(100, 7) == -1); // mesma categoria: nada muda
+    REQUIRE(r.undo());
+    REQUIRE(markers(r) == 1);
+    for (const auto& l : r.labels())
+        if (!l.take)
+            CHECK(l.category == 2);
+}
+
+TEST_CASE("Marcador: fora de qualquer voz não cria nada", "[takes][marcador]") {
+    Recording r(48000.0);
+    CHECK(r.setTakeMarker(0, 1) == -1);
+}
+
+TEST_CASE("Desfazer: gravar um take entra no desfazer e refazer devolve o áudio", "[takes][desfazer]") {
+    auto r = three();
+    const auto s = r.beginTake();
+    std::vector<float> v(80, 0.9f);
+    r.append(v.data(), 80);
+    REQUIRE(r.endTake(s) == 3);
+    CHECK(r.canUndo());
+    CHECK(r.frames() == 430);
+    REQUIRE(r.undo());
+    CHECK(r.frames() == 350);
+    CHECK(r.takeCount() == 3);
+    REQUIRE(r.redo());
+    CHECK(r.frames() == 430);
+    CHECK(r.takeCount() == 4);
+    CHECK(r.samples()[429] == Catch::Approx(0.9f));
+    REQUIRE(r.undo());
+    CHECK(r.frames() == 350);
+}
+
+TEST_CASE("Desfazer: 20 níveis misturando gravações e edições", "[takes][desfazer]") {
+    auto r = three();
+    for (int k = 0; k < 10; ++k) {
+        const auto s = r.beginTake();
+        std::vector<float> v(40, 0.5f);
+        r.append(v.data(), 40);
+        r.endTake(s);
+        REQUIRE(r.silenceRange(0, 10));
+    }
+    CHECK(r.takeCount() == 13);
+    int n = 0;
+    while (r.undo())
+        ++n;
+    CHECK(n == 20);
+    CHECK(r.frames() == 350);
+    CHECK(r.takeCount() == 3);
+    while (r.redo())
+        ;
+    CHECK(r.takeCount() == 13);
+    CHECK(r.frames() == 350 + 10 * 40);
 }

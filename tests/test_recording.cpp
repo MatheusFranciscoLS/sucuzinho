@@ -364,6 +364,7 @@ Recording makeTakes(int n = 3, int len = 100) {
         r.append(v.data(), len);
         r.endTake(s);
     }
+    r.clearHistory(); // a montagem do cenário não conta como edição
     return r;
 }
 std::vector<std::string> takeNames(const Recording& r) {
@@ -464,7 +465,7 @@ TEST_CASE("takes: apagar o audio de um take remove o take e renumera") {
     REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
 }
 
-TEST_CASE("takes: novo take depois de editar zera o desfazer e continua a numeracao") {
+TEST_CASE("takes: novo take depois de editar mantem o desfazer e continua a numeracao") {
     auto r = makeTakes(2);
     REQUIRE(r.deleteRange(0, 50));
     REQUIRE(r.canUndo());
@@ -472,7 +473,7 @@ TEST_CASE("takes: novo take depois de editar zera o desfazer e continua a numera
     std::vector<float> v(80, 0.9f);
     r.append(v.data(), 80);
     r.endTake(s);
-    REQUIRE_FALSE(r.canUndo());
+    REQUIRE(r.canUndo()); // gravar entra no desfazer
     REQUIRE(r.takeCount() == 3);
     REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
     REQUIRE(r.takes()[2].start == r.frames() - 80);

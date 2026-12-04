@@ -90,10 +90,13 @@ public:
     // Fluxo: s = beginTake(); append(...) enquanto grava; endTake(s). O take vai de s até o fim atual.
     std::int64_t beginTake() const noexcept { return frames(); }
     // Fecha o take [start, fim). Devolve o índice 0-based entre os takes, ou -1 se não gravou nada.
-    // Gravar não é edição: o histórico de desfazer é zerado aqui (as posições antigas deixariam de valer).
+    // Gravar entra no desfazer: desfazer tira a voz gravada (e refazer devolve o áudio).
     int endTake(std::int64_t start);
     int takeCount() const noexcept;
     std::vector<Label> takes() const; // só os takes, em ordem
+    // Define o marcador DA VOZ que contém `frame`: sempre um ponto no início dela, um só por voz. Já existindo, troca a
+    // categoria e mantém o texto. Devolve o índice do marcador, ou -1 se `frame` está fora das vozes ou a categoria já é essa.
+    int setTakeMarker(std::int64_t frame, int category);
     // Início do take que contém o ponto (o fim exato pertence ao último take); -1 se o ponto está fora de todos.
     std::int64_t takeStartAt(std::int64_t frame) const;
     // Troca o take `from` de lugar para a posição `to` (índices 0-based entre os takes): áudio e marcadores
@@ -116,6 +119,8 @@ public:
     bool undo();
     bool redo();
     // Sujo = há mudança desde o último markSaved()/reset().
+    // Esquece o histórico (o estado atual vira o ponto de partida do desfazer). Usado para montar cenários em testes.
+    void clearHistory() noexcept;
     bool modified() const noexcept { return cursor_ != savedCursor_; }
     void markSaved() noexcept { savedCursor_ = cursor_; }
     void markUnsaved() noexcept { savedCursor_ = static_cast<std::size_t>(-1); } // ex.: gravação recuperada
@@ -126,13 +131,17 @@ public:
 
 private:
     struct Step {
+        bool appended = false; // gravação ao vivo: o áudio já estava no fim; só vai para "inserted" quando desfeita
         std::int64_t pos = 0;
         std::vector<float> removed, inserted;
         std::vector<Label> labelsBefore, labelsAfter;
     };
     // posição nova de um ponto de marcador: (ponto, ehFim) -> ponto; usado quando um trecho troca de lugar
     using LabelMap = std::function<std::int64_t(std::int64_t, bool)>;
-    bool apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with, const LabelMap* map = nullptr); // operação central
+    bool apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with, const LabelMap* map = nullptr,
+               const std::vector<std::pair<std::int64_t, std::int64_t>>* drop = nullptr); // operação central
+    // Tira os marcadores das vozes que somem por inteiro dentro de `zones` (trechos apagados).
+    void dropMarkersOfDeletedVoices(const std::vector<std::pair<std::int64_t, std::int64_t>>& zones, const std::vector<Label>& takesBefore);
     void normalizeTakes(); // tira takes vazios e refaz a numeração pela ordem
     void pushLabelsOnly(std::vector<Label> before);
     void clampRange(std::int64_t& a, std::int64_t& b) const;

@@ -74,6 +74,12 @@ void Recording::reset(std::vector<float> samples, double sampleRate, std::vector
     validBlocks_ = 0;
 }
 
+void Recording::clearHistory() noexcept {
+    history_.clear();
+    cursor_ = 0;
+    savedCursor_ = kNone;
+}
+
 void Recording::append(const float* x, std::int64_t n) {
     if (n <= 0)
         return;
@@ -150,7 +156,27 @@ void Recording::normalizeTakes() {
         }
 }
 
-bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with, const LabelMap* map) {
+void Recording::dropMarkersOfDeletedVoices(const std::vector<std::pair<std::int64_t, std::int64_t>>& zones, const std::vector<Label>& takesBefore) {
+    if (zones.empty())
+        return;
+    const auto inZone = [&](std::int64_t a, std::int64_t b) { // [a,b) inteiro dentro de uma zona apagada
+        for (const auto& z : zones)
+            if (a >= z.first && b <= z.second)
+                return true;
+        return false;
+    };
+    std::erase_if(labels_, [&](const Label& l) {
+        if (l.take)
+            return false;
+        for (const auto& t : takesBefore)
+            if (l.start >= t.start && l.start < t.end)
+                return inZone(t.start, t.end); // o marcador pertence a uma voz: some só se a voz inteira some
+        return false; // marcador de áudio aberto, sem voz: continua colapsando no ponto da emenda
+    });
+}
+
+bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with, const LabelMap* map,
+                      const std::vector<std::pair<std::int64_t, std::int64_t>>* drop) {
     pos = std::clamp<std::int64_t>(pos, 0, frames());
     removedLen = std::clamp<std::int64_t>(removedLen, 0, frames() - pos);
     if (removedLen == 0 && with.empty())
@@ -159,6 +185,7 @@ bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<flo
     s.pos = pos;
     s.removed.assign(a_.begin() + pos, a_.begin() + pos + removedLen);
     s.labelsBefore = labels_;
+    const std::vector<Label> takesBefore = takes(); // posições antigas, antes de o áudio andar
     if (static_cast<std::int64_t>(with.size()) == removedLen) {
         std::copy(with.begin(), with.end(), a_.begin() + pos);
     } else {
@@ -172,6 +199,15 @@ bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<flo
             l.start = (*map)(l.start, false);
             l.end = point ? l.start : std::max((*map)(l.end, true), l.start);
         }
+    }
+    // Apagar uma voz inteira leva junto os marcadores dela (senão ficariam colados no ponto da emenda).
+    if (with.empty() || drop) {
+        std::vector<std::pair<std::int64_t, std::int64_t>> zones;
+        if (drop)
+            zones = *drop;
+        else if (!map)
+            zones.emplace_back(pos, pos + removedLen);
+        dropMarkersOfDeletedVoices(zones, takesBefore);
     }
     shiftLabels(pos, removedLen, map ? removedLen : static_cast<std::int64_t>(with.size())); // com mapa, só ajusta limites e ordena
     normalizeTakes();
@@ -401,14 +437,27 @@ int Recording::endTake(std::int64_t start) {
     start = std::clamp<std::int64_t>(start, 0, frames());
     if (frames() <= start)
         return -1;
+    auto before = labels_;
     Label t;
     t.start = start;
     t.end = frames();
     t.take = true;
     labels_.push_back(std::move(t));
     normalizeTakes();
-    history_.clear(); // gravar não é edição: posições guardadas antes deixam de valer
-    cursor_ = 0;
+    // Gravar entra no desfazer: um passo "acrescentado" que não guarda cópia do áudio (ele já está em a_). Ao desfazer,
+    // o trecho passa para o passo, para o refazer poder devolvê-lo.
+    Step s;
+    s.appended = true;
+    s.pos = start;
+    s.labelsBefore = std::move(before);
+    s.labelsAfter = labels_;
+    history_.resize(cursor_);
+    history_.push_back(std::move(s));
+    ++cursor_;
+    if (history_.size() > kMaxHistory) {
+        history_.erase(history_.begin());
+        --cursor_;
+    }
     savedCursor_ = kNone;
     return takeCount() - 1;
 }
@@ -489,6 +538,42 @@ bool Recording::splitTake(std::int64_t frame) {
     return false;
 }
 
+int Recording::setTakeMarker(std::int64_t frame, int category) {
+    if (category < 0 || category >= kMarkerCategoryCount)
+        category = kMarkerCategoryCount - 1;
+    std::int64_t at = -1;
+    for (const auto& l : labels_)
+        if (l.take && frame >= l.start && (frame < l.end || (frame == l.end && l.end == frames()))) {
+            at = l.start;
+            break;
+        }
+    if (at < 0)
+        return -1;
+    auto before = labels_;
+    std::string text;
+    bool had = false;
+    for (const auto& l : labels_)
+        if (!l.take && l.start == at && l.end == at) {
+            if (l.category == category)
+                return -1;
+            if (!had)
+                text = l.text;
+            had = true;
+        }
+    std::erase_if(labels_, [&](const Label& l) { return !l.take && l.start == at && l.end == at; });
+    Label m;
+    m.start = m.end = at;
+    m.category = category;
+    m.text = std::move(text);
+    labels_.push_back(std::move(m));
+    sortLabels();
+    pushLabelsOnly(std::move(before));
+    for (std::size_t i = 0; i < labels_.size(); ++i)
+        if (!labels_[i].take && labels_[i].start == at && labels_[i].end == at)
+            return static_cast<int>(i);
+    return -1;
+}
+
 bool Recording::renameTake(int index, const std::string& name) {
     int n = -1;
     for (std::size_t i = 0; i < labels_.size(); ++i) {
@@ -558,7 +643,7 @@ bool Recording::deleteRanges(std::vector<std::pair<std::int64_t, std::int64_t>> 
         return total;
     };
     const LabelMap map = [=](std::int64_t p, bool) { return p - removedBefore(p); };
-    return apply(base, end - base, std::move(kept), &map);
+    return apply(base, end - base, std::move(kept), &map, &m);
 }
 
 // ---- desfazer / refazer ----------------------------------------------------------------------------------------
@@ -576,7 +661,9 @@ void swapRegion(std::vector<float>& a, std::int64_t pos, std::size_t oldLen, con
 bool Recording::undo() {
     if (cursor_ == 0)
         return false;
-    const Step& s = history_[cursor_ - 1];
+    Step& s = history_[cursor_ - 1];
+    if (s.appended && s.inserted.empty() && s.pos <= frames())
+        s.inserted.assign(a_.begin() + s.pos, a_.end()); // guarda o áudio gravado para o refazer
     swapRegion(a_, s.pos, s.inserted.size(), s.removed);
     invalidatePeaks(s.pos);
     labels_ = s.labelsBefore;
@@ -587,10 +674,12 @@ bool Recording::undo() {
 bool Recording::redo() {
     if (cursor_ >= history_.size())
         return false;
-    const Step& s = history_[cursor_];
+    Step& s = history_[cursor_];
     swapRegion(a_, s.pos, s.removed.size(), s.inserted);
     invalidatePeaks(s.pos);
     labels_ = s.labelsAfter;
+    if (s.appended)
+        s.inserted = {}; // o áudio voltou para a_; a cópia só vale enquanto desfeito
     ++cursor_;
     return true;
 }
