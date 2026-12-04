@@ -8,6 +8,8 @@
 #include "LibraryPage.h"
 #include "RecorderPage.h"
 #include "SettingsPage.h"
+#include "SideNav.h"
+#include "Text.h"
 #include "SoundboardPage.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -32,7 +34,17 @@ private:
     SoundboardPage soundboardPage_{state_, hotkeys_};
     HotkeysPage hotkeysPage_{state_, hotkeys_};
     SettingsPage settings_{state_};
-    juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};
+    SideNav nav_{state_,
+                 {{txt("Painel"), SideNav::Icon::Gauge, 0},
+                  {"Biblioteca", SideNav::Icon::Library, 0},
+                  {"Editor", SideNav::Icon::Sliders, 0},
+                  {"Gravador", SideNav::Icon::Record, 1},
+                  {"Soundboard", SideNav::Icon::Pads, 1},
+                  {txt("Atalhos"), SideNav::Icon::Keys, 2},
+                  {txt("Configurações"), SideNav::Icon::Gear, 2}}};
+    std::vector<juce::Component*> pages_;
+
+    void showPage(int index);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
 };

@@ -287,3 +287,11 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **O que mudou no código:** só cores (tokens em `Ui.h`, `Theme.cpp` e os cinzas fixos de Painel, Biblioteca, Soundboard, medidor e onda). Texto sobre o destaque agora é escuro, não branco. As 16 cores dos marcadores do Resolve não foram tocadas.
 - **Verificado:** compila, 224 testes passam, e as telas Painel, Biblioteca, Editor, Gravador e Configurações foram abertas e vistas na janela real. Não verificado: Soundboard, Atalhos, janelas de diálogo e o modo compacto com a paleta nova.
 - **Ainda não feito (próximas fatias):** barra lateral, fontes novas (Manrope e JetBrains Mono), ícone simplificado, layouts novos de cada tela.
+
+## Rodada 23 (04/12/2026): 1.3, fatia 2 (barra lateral)
+- **Abas de cima trocadas por barra lateral** (`app/src/SideNav.*`): logo, nome e versão no topo; telas em três grupos (Voz: Painel, Biblioteca, Editor; Produção: Gravador, Soundboard; Sistema: Atalhos, Configurações), cada uma com ícone de linha desenhado no código (sem arquivo de imagem nem biblioteca de ícones). A tela ativa tem fundo menta claro e um traço menta à esquerda.
+- **Cartão de estado no rodapé:** ponto verde (ligado), laranja (parado) ou vermelho (mudo), preset ativo e modo da voz; a dica mostra microfone → saída; clicar leva ao Painel. Fica visível em qualquer tela, como pediu a revisão.
+- **Janela estreita:** abaixo de 1240 px a barra fica só com ícones (64 px, nome na dica). Largura mínima da janela subiu de 980 para 1044 px, para as telas manterem os 980 px de antes. Tamanho inicial 1328 x 760.
+- Cada item é um botão de verdade (teclado e leitor de tela acham pelo nome); as telas continuam atualizando ao ficar visíveis, como nas abas.
+- **Verificado:** compila sem aviso, 224 testes passam, barra larga e estreita vistas na janela real (Painel e Gravador). Primeira versão tinha o nome sobreposto à versão no topo (o dono viu no print); corrigido e conferido.
+- **Ainda feio de propósito (próximas fatias):** o logo a 40 px fica embolado (falta um ícone simplificado); o conteúdo de cada tela ainda tem o layout antigo.

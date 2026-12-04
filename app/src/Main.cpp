@@ -93,7 +93,7 @@ private:
             content_ = new MainComponent();
             setContentOwned(content_, true);
             setResizable(true, true);
-            setResizeLimits(980, 640, 3000, 2000);
+            setResizeLimits(1044, 640, 3000, 2000); // 980 de tela + 64 da barra lateral estreita
             centreWithSize(getWidth(), getHeight());
             setIcon(makeAppIcon(64));
             if (auto* peer = getPeer())

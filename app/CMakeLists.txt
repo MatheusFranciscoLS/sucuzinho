@@ -10,6 +10,7 @@ juce_add_binary_data(SucuzinhoAssets HEADER_NAME SucuzinhoAssets.h NAMESPACE Suc
 target_sources(VoiceChangerApp PRIVATE
     src/Main.cpp
     src/MainComponent.cpp
+    src/SideNav.cpp
     src/AudioEngine.cpp
     src/EffectsPanel.cpp
     src/AppState.cpp
