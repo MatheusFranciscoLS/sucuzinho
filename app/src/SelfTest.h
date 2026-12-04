@@ -5,6 +5,15 @@
 
 void runExportSelfTest(const juce::File& dir);
 
+// Autoteste da imagem colada: "Sucuzinho.exe --autoteste-colar <pasta>" decodifica um bitmap do Windows montado na hora (de baixo
+// para cima e de cima para baixo, 24 e 32 bits), confere os pixels e grava o PNG quadrado que vira a foto da voz.
+void runPasteSelfTest(const juce::File& dir);
+
+// Autoteste da onda: "Sucuzinho.exe --autoteste-onda <pasta>" monta uma gravação com 3 vozes, manda cliques e arrastos sintéticos
+// (sem usar o mouse do PC) para a onda e a visão geral e confere: clique seleciona a voz, botão direito avisa a amostra, as três
+// alças (fade in, fade out e volume) devolvem os valores arrastados e a visão geral rola e seleciona.
+void runWaveSelfTest(const juce::File& dir);
+
 // Autoteste de gravação longa (desenvolvimento): "Sucuzinho.exe --instancia-teste --autoteste-longa <minutos> <relatorio.txt>"
 // grava do jeito do Gravador (fila da thread de áudio, vetor em memória e arquivo de recuperação) pelo tempo pedido, com o
 // microfone de verdade, e escreve no relatório: duração medida, amostras recebidas, perdas, uso de memória e disco.

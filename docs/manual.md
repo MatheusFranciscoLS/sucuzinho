@@ -190,3 +190,12 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 - **Mais ▾ → Remover cliques**: procura estalos curtos que se destacam do resto (clique de boca, estalo de cabo) e os apaga. Só pega estalos bem marcados, para não estragar a fala; diz quantos tirou. Ouça depois; Ctrl+Z desfaz.
 - **Mais ▾ → Rampa de volume**: dois valores em dB (começo e fim do trecho). Exemplo: 0 -12 faz o som sumir aos poucos; -12 0 faz aparecer aos poucos.
 - **Mais ▾ → Dividir voz no cursor**: separa uma voz em duas, sem mexer no áudio.
+
+## Gravador: novidades da 1.6.0
+- **Clique na onda seleciona a voz.** Cortar, copiar, silenciar, fade, ganho e efeito passam a valer só para ela. Arraste para escolher um trecho qualquer.
+- **Botão direito na onda apaga a voz que você clicou, na hora.** Ctrl+Z traz de volta (o histórico guarda até 200 passos, e gravar uma voz nova também entra nele). Para mudar, vá em **Mais ▾ → Botão direito na onda**: apagar a voz, abrir um menu da voz, só selecionar ou não fazer nada.
+- **Marcador por voz.** Cada voz tem um marcador só, no começo dela. Apertar outra cor troca a que já existe. Se a voz for apagada, o marcador vai junto.
+- **Volume e fades da voz.** Com uma voz selecionada aparecem alças: os quadradinhos de cima são o fade in (esquerda) e o fade out (direita); a linha tracejada no meio sobe e desce o volume da voz (aparece o valor em dB). O ajuste é aplicado ao soltar o mouse. Se você mexer na mesma alça de novo logo em seguida, o ajuste anterior é refeito, não somado. Ctrl+Z desfaz.
+- **Visão geral da trilha** embaixo da onda: mostra a gravação toda. Arraste o retângulo claro para rolar, arraste em outro ponto para selecionar aquele trecho, ou clique para ir até lá. Os traços coloridos no topo são os marcadores.
+- **Vozes em grade, por pasta.** Na aba Vozes, escolha a pasta no seletor (por exemplo, uma pasta por série ou personagem). **+ Pasta** cria uma nova. Para guardar um personagem: escolha a voz base, ajuste, escolha a pasta e aperte **Salvar aqui**. Para narrar outro personagem, clique no nome dele.
+- **Foto da voz.** Copie uma imagem (Ctrl+C em outro programa ou arquivo), clique na voz e aperte **Ctrl+V** (ou botão direito → Colar imagem). Também dá para escolher um arquivo no mesmo menu.

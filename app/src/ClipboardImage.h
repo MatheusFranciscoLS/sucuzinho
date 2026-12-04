@@ -5,6 +5,8 @@
 
 namespace clipboardimage {
 juce::Image read();    // imagem inválida se a área de transferência não tem imagem
+// Decodifica um bitmap do Windows (DIB de 24 ou 32 bits, sem compressão) já em memória. Imagem inválida se não for suportado.
+juce::Image decodeDib(const unsigned char* data, std::size_t size);
 bool available();      // há algo que parece imagem
 // Recorta o centro em quadrado e reduz para no máximo `side` pixels; grava como PNG em `file`. false se falhar.
 bool saveSquarePng(const juce::Image& img, const juce::File& file, int side = 256);

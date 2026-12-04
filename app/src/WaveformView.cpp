@@ -437,7 +437,11 @@ void WaveformView::paint(juce::Graphics& g) {
             g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
             g.setColour(acc);
             const auto gainTxt = (hv.gain > 0 ? "+" : "") + juce::String(hv.gain, 1) + " dB";
-            g.drawText(gainTxt, rGain.getRight() + 5, rGain.getY() - 1, 70, rGain.getHeight() + 2, juce::Justification::centredLeft, false);
+            const juce::Rectangle<int> pill(rGain.getRight() + 5, rGain.getY() - 1, 58, rGain.getHeight() + 2);
+            g.setColour(ui::kBg.withAlpha(0.92f));
+            g.fillRoundedRectangle(pill.toFloat(), 4.0f);
+            g.setColour(acc);
+            g.drawText(gainTxt, pill, juce::Justification::centred, false);
             if (hk_ == HandleKind::FadeIn || hk_ == HandleKind::FadeOut) {
                 const double secs = (hk_ == HandleKind::FadeIn ? hv.fadeIn : hv.fadeOut) / std::max(1.0, sr);
                 g.drawText(juce::String(secs, 2) + " s", (hk_ == HandleKind::FadeIn ? rIn : rOut).getX() - 4, rIn.getBottom() + 3, 60, 14, juce::Justification::centredLeft, false);

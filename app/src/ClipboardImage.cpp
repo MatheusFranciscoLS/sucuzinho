@@ -91,11 +91,14 @@ juce::Image read() {
     return {};
 }
 
+juce::Image decodeDib(const unsigned char* data, std::size_t size) { return fromDib(data, size); }
+
 bool available() {
     static const UINT pngFormat = RegisterClipboardFormatW(L"PNG");
     return IsClipboardFormatAvailable(pngFormat) || IsClipboardFormatAvailable(CF_DIB) || IsClipboardFormatAvailable(CF_HDROP);
 }
 #else
+juce::Image decodeDib(const unsigned char*, std::size_t) { return {}; }
 juce::Image read() { return {}; }
 bool available() { return false; }
 #endif

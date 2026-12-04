@@ -64,6 +64,16 @@ public:
             quit();
             return;
         }
+        if (const auto i = commandLine.indexOf("--autoteste-onda"); i >= 0) {
+            runWaveSelfTest(juce::File(commandLine.substring(i + 16).trim().unquoted()));
+            quit();
+            return;
+        }
+        if (const auto i = commandLine.indexOf("--autoteste-colar"); i >= 0) {
+            runPasteSelfTest(juce::File(commandLine.substring(i + 17).trim().unquoted()));
+            quit();
+            return;
+        }
         if (const auto i = commandLine.indexOf("--autoteste-exportar"); i >= 0) {
             runExportSelfTest(juce::File(commandLine.substring(i + 20).trim().unquoted()));
             quit();
