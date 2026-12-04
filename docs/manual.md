@@ -27,7 +27,7 @@ Para desinstalar: Configurações do Windows → Aplicativos → Sucuzinho. O de
 0. Na primeira abertura o **Guia de configuração** confere sozinho microfone, cabo virtual e fone (bolinha verde = ok, laranja = falta algo) e faz um teste de 4 segundos. Para abrir de novo: Configurações > Sobre e ajuda > "Guia de configuração".
 1. Abra o Sucuzinho. Em **Configurações > Áudio**, confira:
    - **Microfone:** o seu microfone/headset.
-   - **Saída (cabo virtual):** `CABLE Input (VB-Audio Virtual Cable)`.
+   - **Saída:** o cabo virtual, `CABLE Input (VB-Audio Virtual Cable)`.
    - **Taxa de amostragem:** 48000 Hz e buffer padrão funcionam bem.
 2. Na aba **Painel**, a linha verde "Ligado: seu microfone -> CABLE Input" mostra que o áudio está passando. O medidor **Entrada** mexe quando você fala.
 3. Escolha um preset (aba **Painel** nos favoritos, ou **Biblioteca**).
@@ -93,8 +93,8 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 |---|---|
 | Redutor de ruído | Fecha o som quando você fica quieto (corta ruído de fundo). Ajuste o *Limiar*. |
 | Tom e formant | *Tom* sobe/desce a altura da voz; *Formant* muda o timbre (voz maior/menor); *Manter timbre* separa os dois. |
-| Distorção | Suja o som (suave, dura ou dobra). |
-| Modulação | Anel (voz de robô) ou trêmolo (voz tremida). |
+| Distorção | Suja o som. Suave arredonda, Dura corta seco, Dobra dobra a onda sobre si mesma. |
+| Modulação | Anel dá voz de robô; Tremolo faz o volume oscilar. |
 | Equalizador | Graves, médios, agudos e cortes de graves e de agudos (telefone, rádio). |
 | Compressor | Deixa a voz mais uniforme. |
 | Coro e Flanger | Dobram/ondulam a voz. |
@@ -126,8 +126,7 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 ## 7. Limites conhecidos
 
 - A qualidade do pitch tem um custo de **~50 ms** de atraso. Presets sem *Tom e formant* respondem mais rápido.
-- Ainda não há "ouvir a própria voz ao vivo" no app (só o teste gravado). No Windows dá para usar *Ouvir este dispositivo* no CABLE Output, mas isso não foi testado aqui.
-- Os atalhos leem o teclado do Windows e não funcionam sobre janelas de programas abertos "como administrador" (o Windows isola as teclas deles). O app ainda não tem ícone na bandeja.
+- Os atalhos leem o teclado do Windows e não funcionam sobre janelas de programas abertos "como administrador" (o Windows isola as teclas deles).
 - Não funciona como "microfone do sistema" sem o VB-Cable. Sem o cabo, nenhum outro app recebe a voz.
 - Alguns jogos com anti-cheat podem não gostar de drivers de áudio de terceiros (o VB-Cable). O Sucuzinho em si é um programa comum, sem driver próprio.
 
@@ -153,11 +152,11 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 
 ## Painel: pitch da saída, retorno da voz e recentes
 - **Pitch da saída** (slider no Painel): muda tom e timbre da sua voz depois do preset, em semitons, como o "Custom pitch" do Clownfish. Exemplos medidos no Clownfish: voz de mulher **1,85**; voz grossa **-4,5**. Duplo clique ou "Zerar" volta a 0 (desligado, sem atraso). Faixa -12 a +12.
-- **Ouvir minha voz no fone (retorno)**: toca a sua voz já com os efeitos no fone escolhido em Configurações > Teste de voz. Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~50 ms).
+- **Ouvir minha voz no fone**, o retorno: toca a sua voz já com os efeitos no fone escolhido em Configurações > Teste de voz. Use fone; com caixas de som dá microfonia. O app recusa o CABLE Input como fone. O retorno não liga sozinho ao abrir o app. O atraso é o do microfone + efeitos (o tom soma ~50 ms).
 - **Usados recentemente**: os últimos 8 presets que você aplicou, com um clique para voltar.
 
 ## Bandeja, atalhos por voz e Ouvir (novidades)
-- **Bandeja do sistema**: o ícone azul (microfone) fica perto do relógio. Clique abre a janela; botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela (X) só esconde** o app e a voz continua funcionando; para fechar de verdade use "Sair" no menu da bandeja (ou desligue "Fechar vai para a bandeja" em Configurações > Aplicativo). "Iniciar com o Windows" abre já escondido na bandeja. Abrir o Sucuzinho de novo traz a janela que já está aberta.
+- **Bandeja do sistema**: o ícone do suquinho fica perto do relógio. Clique abre a janela; botão direito: Abrir, Voz alterada ligada, Mudo, Sair. **Fechar a janela (X) só esconde** o app e a voz continua funcionando; para fechar de verdade use "Sair" no menu da bandeja (ou desligue "Fechar vai para a bandeja" em Configurações > Aplicativo). "Iniciar com o Windows" abre já escondido na bandeja. Abrir o Sucuzinho de novo traz a janela que já está aberta.
 - **Vozes favoritas por tecla**: Ctrl + Shift + 1 a 9 aplicam o 1º a 9º favorito (ordem da Biblioteca). A aba Atalhos mostra qual voz cada tecla chama agora.
 - **Biblioteca > ▶ Ouvir**: toca o preset selecionado com a sua voz (gravada 4 s na primeira vez; Shift+clique grava outra) só no fone, sem trocar a voz atual e sem ir para o Discord.
 - **Painel**: botões "Mulher 1,85", "Grossa −4,5" e "Zerar" ao lado do pitch.
@@ -165,7 +164,7 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 ## Gravador: novidades da 1.1.2
 - **Marcar com o jogo na frente**: *Marcadores ▾ → Atalhos de marcador* mostra as 16 combinações (padrão Alt+Shift+1..9, 0, Q, W, E, R, T, Y). Cada uma pode ser trocada (clique na linha e aperte a combinação nova), limpa ou voltar ao Padrão. Só valem enquanto você grava; um bipe curto confirma. As teclas não são tomadas do outro programa (o Sucuzinho só observa o teclado): se a combinação já faz algo no jogo, os dois acontecem; escolha uma que o jogo não use.
 - **Espaço em disco**: durante a gravação o programa confere o disco. Com menos de 2 GB livres aparece um aviso; com menos de 500 MB, um aviso forte; com menos de 100 MB a gravação para sozinha e o que foi gravado fica salvo. 1 minuto de gravação ocupa cerca de 11 MB na memória (mono, 48 kHz).
-- **Modo compacto** (botão *Compacto*, no alto do Gravador): uma janela pequena que fica sempre por cima, com Gravar/Parar, o tempo e o nível. Os marcadores continuam pelos atalhos globais (Marcadores ▾ → Atalhos de marcador). Feche-a, ou use Abrir o Sucuzinho, para voltar à janela principal.
+- **Modo compacto** (botão *Compacto*, no alto do Gravador): uma janela pequena que fica sempre por cima, com o estado (PARADO ou GRAVANDO VOZ N), o tempo grande, o pico e o volume médio, o medidor e os botões Gravar/Parar e Abrir o Sucuzinho. Gravando, a borda e o tempo ficam vermelhos. Os marcadores continuam pelos atalhos globais (Marcadores ▾ → Atalhos de marcador). Feche-a, ou use Abrir o Sucuzinho, para voltar à janela principal.
 - **Indicadores**: "● Sessão não salva" lembra de salvar; durante a gravação a barra mostra pico e volume médio, "sem sinal" e estouro.
 - O limite de uma gravação agora é de **2 horas**.
 

@@ -62,3 +62,15 @@ O Sucuzinho agora também grava e edita.
 - **Mais ▾ → Remover cliques**: acha estalos curtos (até 3 ms, como clique de boca) que se destacam do som em volta e os troca por uma curva que liga o antes e o depois. Fala normal e chiado não são mexidos.
 - **Mais ▾ → Rampa de volume**: o ganho vai de um valor a outro (em dB) ao longo do trecho, por exemplo 0 e -12 para sumir aos poucos. É uma rampa de dois pontos, não um envelope com pontos editáveis.
 - **Mais ▾ → Dividir voz no cursor**: uma voz vira duas (o áudio não muda); o nome fica na primeira.
+
+## 1.3.0 (04/12/2026) — visual novo
+O Sucuzinho foi redesenhado do zero, tela por tela. Nada mudou no som: os presets, a biblioteca, as configurações e as gravações continuam como estavam.
+- **Visual novo**: fundo escuro, cartões arredondados, cor menta das cores do logo, fontes Manrope e JetBrains Mono embutidas no programa e o **ícone do suquinho** desenhado (janela, barra de tarefas, bandeja e instalador).
+- **Barra lateral** no lugar das abas, com seções Voz, Produção e Sistema e o estado do áudio embaixo; numa janela estreita ela vira só ícones.
+- **Painel** em cartões: Voz ativa (Voz modificada, Voz original, Mudo), Sinal com os medidores, Ajustes rápidos, usados recentemente e favoritos ou sugestões.
+- **Biblioteca** em três colunas: pastas com contagem, lista com ícone, categoria e descrição (ou *Compacta*), e o cartão de detalhes com os efeitos ligados e todas as ações. Quando a lista fica vazia, ela diz o porquê.
+- **Editor** em módulos numerados, com a **cadeia do sinal** no alto (Microfone → efeitos → Saída). Módulo desligado se recolhe; clicar na cadeia leva ao módulo.
+- **Gravador**: cartão de transporte com o tempo grande e as ferramentas em grupos. **Modo compacto** novo com estado, tempo, medidor e borda vermelha gravando.
+- **Configurações** em 5 categorias, **Soundboard** com quadros desenhados e **Atalhos** com as teclas desenhadas e o estado atual da voz.
+- **Caixas de diálogo** no visual novo. As caixas de digitar (Nova pasta, Renomear, Ganho…) já abrem com o cursor no campo e o texto selecionado; antes era preciso clicar no campo.
+- Rótulos mais curtos, sem explicações entre parênteses; os detalhes foram para as dicas do mouse e para o manual.
