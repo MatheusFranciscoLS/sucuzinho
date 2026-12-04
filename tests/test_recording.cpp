@@ -335,3 +335,20 @@ TEST_CASE("projeto: arquivo cortado, lixo e inexistente dao erro claro sem trava
     REQUIRE_FALSE(st.message.empty());
     REQUIRE_FALSE(loadProject(f.p.string() + ".nao_existe", o));
 }
+
+TEST_CASE("addLabels: varios marcadores num so passo de desfazer, ajustados aos limites") {
+    auto r = make();
+    r.addLabel(10, 20, 0);
+    const int n = r.addLabels({{500, 600, 3, "a"}, {50000, 60000, 99, "fora"}, {40, 30, 2, "invertido"}});
+    REQUIRE(n == 3);
+    REQUIRE(r.labels().size() == 4);
+    for (const auto& l : r.labels()) {
+        REQUIRE(l.start <= l.end);
+        REQUIRE(l.end <= r.frames());
+        REQUIRE(l.category >= 0);
+        REQUIRE(l.category < kMarkerCategoryCount);
+    }
+    REQUIRE(r.undo()); // um unico passo desfaz os tres
+    REQUIRE(r.labels().size() == 1);
+    REQUIRE(r.addLabels({}) == 0);
+}

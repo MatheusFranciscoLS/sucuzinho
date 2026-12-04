@@ -27,7 +27,9 @@ target_sources(VoiceChangerApp PRIVATE
     src/SettingsPage.cpp
     src/SetupGuide.cpp
     src/WaveformView.cpp
-    src/RecorderPage.cpp)
+    src/RecorderPage.cpp
+    src/AudioExport.cpp
+    src/SelfTest.cpp)
 
 target_compile_definitions(VoiceChangerApp PRIVATE
     JUCE_WEB_BROWSER=0

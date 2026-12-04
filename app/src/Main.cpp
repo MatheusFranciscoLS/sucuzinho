@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "SelfTest.h"
 #include "SetupGuide.h"
 #include "Theme.h"
 
@@ -43,6 +44,11 @@ public:
     bool moreThanOneInstanceAllowed() override { return testInstance(); }
 
     void initialise(const juce::String& commandLine) override {
+        if (const auto i = commandLine.indexOf("--autoteste-exportar"); i >= 0) {
+            runExportSelfTest(juce::File(commandLine.substring(i + 20).trim().unquoted()));
+            quit();
+            return;
+        }
         migrateFromOldName();
         juce::Desktop::getInstance().setDefaultLookAndFeel(&lookAndFeel_);
         mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion() + (testInstance() ? " [teste]" : ""),

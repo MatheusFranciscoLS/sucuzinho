@@ -1,7 +1,10 @@
 #include "RecorderPage.h"
 #include "Text.h"
 
+#include "AudioExport.h"
+
 #include <vc_core/OggOpus.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -86,13 +89,14 @@ RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sam
     markTitle_.setFont(juce::FontOptions(12.5f));
     markTitle_.setColour(juce::Label::textColourId, ui::kMuted);
 
-    source_.addItem(txt("Voz modificada (a que sai para o Discord/OBS)"), 2);
-    source_.addItem(txt("Voz original (microfone puro)"), 1);
+    source_.addItem(txt("Microfone modificado"), 2);
+    source_.addItem(txt("Microfone original"), 1);
     source_.setSelectedId(2, juce::dontSendNotification);
 
     toolbarButtons_ = {&undo_, &redo_,  &cut_,  &copy_,   &paste_,  &delete_,    &silence_,   &trim_,      &fadeIn_,
                        &fadeOut_, &gain_, &normalize_, &reverse_, &applyPreset_, &zoomIn_, &zoomOut_, &zoomAll_,
-                       &zoomSel_, &new_,   &openAudio_};
+                       &zoomSel_, &new_,   &openAudio_, &openProject_, &save_, &saveAs_, &revert_, &export_,
+                       &labelsSave_, &labelsLoad_};
     for (auto* c : std::initializer_list<juce::Component*>{&view_, &labelList_, &info_, &status_, &listTitle_, &markTitle_,
                                                            &record_, &play_, &source_, &labelEdit_, &labelRemove_})
         addAndMakeVisible(*c);
@@ -130,6 +134,13 @@ RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sam
     zoomSel_.onClick = [this] { view_.zoomSelection(); };
     new_.onClick = [this] { newRecording(); };
     openAudio_.onClick = [this] { openAudio(); };
+    openProject_.onClick = [this] { openProject(); };
+    save_.onClick = [this] { saveProject(false); };
+    saveAs_.onClick = [this] { saveProject(true); };
+    revert_.onClick = [this] { revertProject(); };
+    export_.onClick = [this] { doExport(); };
+    labelsSave_.onClick = [this] { saveLabelsText(); };
+    labelsLoad_.onClick = [this] { loadLabelsText(); };
     labelEdit_.onClick = [this] {
         if (const int i = labelList_.getSelectedRow(); i >= 0)
             editLabel(i);
@@ -145,6 +156,11 @@ RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sam
     setStatus(txt("Pronto. Grave sua voz (já com os efeitos do preset ativo) ou abra um arquivo de áudio para editar."));
     refreshUi();
     startTimerHz(30);
+    juce::WeakReference<RecorderPage> weak(this);
+    juce::MessageManager::callAsync([weak] {
+        if (auto* self = weak.get())
+            self->checkRecovery();
+    });
 }
 
 RecorderPage::~RecorderPage() {
@@ -234,6 +250,13 @@ void RecorderPage::refreshUi() {
         b->setEnabled(idle && has);
     new_.setEnabled(idle);
     openAudio_.setEnabled(idle);
+    openProject_.setEnabled(idle);
+    save_.setEnabled(idle && has);
+    saveAs_.setEnabled(idle && has);
+    revert_.setEnabled(idle && projectFile_.existsAsFile() && rec_.modified());
+    export_.setEnabled(idle && has);
+    labelsSave_.setEnabled(idle && !rec_.labels().empty());
+    labelsLoad_.setEnabled(idle && has);
     labelEdit_.setEnabled(labelList_.getSelectedRow() >= 0);
     labelRemove_.setEnabled(labelList_.getSelectedRow() >= 0);
     labelList_.updateContent();
@@ -248,6 +271,8 @@ void RecorderPage::refreshUi() {
         if (sel)
             t << txt("   Seleção ") << secs(static_cast<double>(view_.selEnd() - view_.selStart()) / sr);
         t << "   Total " << WaveformView::formatTime(rec_.seconds(), false) << "   " << juce::String(juce::roundToInt(sr)) << " Hz";
+        if (projectFile_ != juce::File())
+            t << "   [" << projectFile_.getFileName() << "]";
         if (rec_.modified() && has)
             t << txt("   (não salvo)");
     }
@@ -288,6 +313,8 @@ void RecorderPage::startRecording() {
     view_.setFollowEnd(true);
     view_.modelChanged();
     mode_ = Mode::Recording;
+    projectFile_ = juce::File();
+    startRecovery();
     if (src == AudioEngine::kRecOutput && eng.muted())
         setStatus(txt("Atenção: o MUDO está ligado, a gravação sairá em silêncio. Gravando…"), true);
     else
@@ -303,12 +330,18 @@ void RecorderPage::drainRecording() {
         if (n == 0)
             break;
         rec_.append(tmp.data(), static_cast<std::int64_t>(n));
+        if (recoveryOut_)
+            recoveryOut_->write(tmp.data(), n * sizeof(float));
     }
+    if (recoveryOut_)
+        recoveryOut_->flush();
 }
 
 void RecorderPage::stopRecording() {
     s_.engine().stopLongRecording();
     drainRecording();
+    recoveryOut_.reset(); // o arquivo de recuperação fica até o projeto ser salvo
+    writeRecoveryMeta();
     mode_ = Mode::Idle;
     view_.setFollowEnd(false);
     view_.modelChanged();
@@ -550,6 +583,7 @@ void RecorderPage::addMarker(int category) {
     if (mode_ == Mode::Recording) {
         drainRecording();
         idx = rec_.addLabel(rec_.frames(), rec_.frames(), category);
+        writeRecoveryMeta();
     } else if (view_.hasSelection()) {
         idx = rec_.addLabel(view_.selStart(), view_.selEnd(), category);
     } else {
@@ -681,6 +715,8 @@ void RecorderPage::newRecording() {
     withDiscardCheck([this] {
         stopPlayback();
         rec_.reset({}, s_.engine().sampleRate());
+        projectFile_ = juce::File();
+        clearRecovery();
         view_.clearSelection();
         view_.setCursor(0);
         view_.zoomAll();
@@ -768,6 +804,8 @@ void RecorderPage::openAudio() {
                                   }
                                   self->stopPlayback();
                                   self->rec_.reset(std::move(mono), sr);
+                                  self->projectFile_ = juce::File();
+                                  self->clearRecovery();
                                   self->view_.clearSelection();
                                   self->view_.setCursor(0);
                                   self->view_.modelChanged();
@@ -816,6 +854,14 @@ bool RecorderPage::keyPressed(const juce::KeyPress& key) {
             doRedo();
             return true;
         }
+        if (ch == 's' && mode_ == Mode::Idle) {
+            saveProject(m.isShiftDown());
+            return true;
+        }
+        if (ch == 'e' && mode_ == Mode::Idle) {
+            doExport();
+            return true;
+        }
         if (mode_ == Mode::Idle) {
             if (ch == 'x') { doCut(); return true; }
             if (ch == 'c') { doCopy(); return true; }
@@ -836,4 +882,370 @@ bool RecorderPage::keyPressed(const juce::KeyPress& key) {
         }
     }
     return false;
+}
+
+// ---- nomes e marcadores em texto --------------------------------------------------------------------------------
+juce::String RecorderPage::baseFileName() const {
+    if (projectFile_ != juce::File())
+        return projectFile_.getFileNameWithoutExtension();
+    return "Gravacao-" + juce::Time::getCurrentTime().formatted("%Y%m%d-%H%M%S");
+}
+
+juce::String RecorderPage::labelsTextFor(std::int64_t a, std::int64_t b) const {
+    std::vector<vc::Label> out;
+    for (auto l : rec_.labels()) {
+        if (l.end < a || l.start > b)
+            continue;
+        l.start = std::max<std::int64_t>(l.start, a) - a;
+        l.end = std::min<std::int64_t>(l.end, b) - a;
+        out.push_back(std::move(l));
+    }
+    return juce::String::fromUTF8(vc::labelsToAudacityText(out, rec_.sampleRate()).c_str());
+}
+
+void RecorderPage::saveLabelsText() {
+    if (rec_.labels().empty() || mode_ != Mode::Idle)
+        return;
+    const auto dir = lastExportDir_.exists() ? lastExportDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+    chooser_ = std::make_unique<juce::FileChooser>(txt("Salvar marcadores"), dir.getChildFile(baseFileName() + "-marcadores.txt"), "*.txt");
+    juce::WeakReference<RecorderPage> weak(this);
+    chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
+                          [weak](const juce::FileChooser& fc) {
+                              auto* self = weak.get();
+                              auto f = fc.getResult();
+                              if (!self || f == juce::File())
+                                  return;
+                              f = f.hasFileExtension("txt") ? f : f.withFileExtension("txt");
+                              self->lastExportDir_ = f.getParentDirectory();
+                              const auto text = self->labelsTextFor(0, self->rec_.frames());
+                              if (f.replaceWithText(text, false, false, "\n"))
+                                  self->setStatus(txt("Marcadores salvos: ") + f.getFullPathName());
+                              else
+                                  ui::showMessage("Marcadores", txt("Não consegui gravar o arquivo."), true);
+                          });
+}
+
+void RecorderPage::loadLabelsText() {
+    if (rec_.frames() == 0 || mode_ != Mode::Idle)
+        return;
+    chooser_ = std::make_unique<juce::FileChooser>(txt("Carregar marcadores"), lastExportDir_.exists() ? lastExportDir_ : juce::File(), "*.txt");
+    juce::WeakReference<RecorderPage> weak(this);
+    chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [weak](const juce::FileChooser& fc) {
+        auto* self = weak.get();
+        const auto f = fc.getResult();
+        if (!self || f == juce::File())
+            return;
+        if (f.getSize() > 4 * 1024 * 1024) {
+            ui::showMessage("Marcadores", txt("Arquivo grande demais para ser uma lista de marcadores."), true);
+            return;
+        }
+        const auto text = f.loadFileAsString().toStdString();
+        const auto list = vc::labelsFromAudacityText(text, self->rec_.sampleRate(), self->rec_.frames());
+        if (list.empty()) {
+            ui::showMessage("Marcadores", txt("Não achei marcadores nesse arquivo (esperado: início, fim e texto separados por Tab, em segundos)."), true);
+            return;
+        }
+        const int n = self->rec_.addLabels(list);
+        self->view_.modelChanged();
+        self->refreshUi();
+        self->setStatus(juce::String(n) + txt(" marcador(es) carregado(s). Ctrl+Z desfaz."));
+    });
+}
+
+// ---- exportar ---------------------------------------------------------------------------------------------------
+void RecorderPage::doExport() {
+    if (rec_.frames() == 0 || mode_ != Mode::Idle)
+        return;
+    stopPlayback();
+    int regions = 0;
+    for (const auto& l : rec_.labels())
+        regions += l.end > l.start ? 1 : 0;
+    const bool hasSel = view_.hasSelection();
+
+    auto* w = new juce::AlertWindow(txt("Exportar"), txt("Escolha o formato e o que exportar."), juce::MessageBoxIconType::NoIcon, this);
+    juce::StringArray fmts;
+    for (const auto& f : audioexport::formats())
+        fmts.add(txt(f.label));
+    w->addComboBox("fmt", fmts, "Formato");
+    w->getComboBoxComponent("fmt")->setSelectedItemIndex(lastFormat_, juce::dontSendNotification);
+    juce::StringArray scopes;
+    std::vector<int> kinds; // 0 inteira, 1 seleção, 2 um arquivo por marcador
+    scopes.add(txt("Gravação inteira"));
+    kinds.push_back(0);
+    if (hasSel) {
+        scopes.add(txt("Só a seleção, ") + secs(static_cast<double>(view_.selEnd() - view_.selStart()) / rec_.sampleRate()));
+        kinds.push_back(1);
+    }
+    if (regions > 0) {
+        scopes.add(txt("Um arquivo por marcador"));
+        kinds.push_back(2);
+    }
+    w->addComboBox("scope", scopes, "O que exportar");
+    w->getComboBoxComponent("scope")->setSelectedItemIndex(hasSel ? 1 : 0, juce::dontSendNotification);
+    w->addComboBox("lab", {txt("Sem lista de marcadores"), txt("Incluir lista de marcadores (.txt)")}, "Marcadores");
+    w->getComboBoxComponent("lab")->setSelectedItemIndex(rec_.labels().empty() ? 0 : 1, juce::dontSendNotification);
+    w->addButton("Exportar", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    juce::WeakReference<RecorderPage> weak(this);
+    w->enterModalState(true,
+                       juce::ModalCallbackFunction::create([weak, w, kinds](int result) {
+                           auto* self = weak.get();
+                           if (result != 1 || !self)
+                               return;
+                           const int f = w->getComboBoxComponent("fmt")->getSelectedItemIndex();
+                           const int s = std::clamp(w->getComboBoxComponent("scope")->getSelectedItemIndex(), 0, static_cast<int>(kinds.size()) - 1);
+                           const bool lab = w->getComboBoxComponent("lab")->getSelectedItemIndex() == 1;
+                           self->startExport(f, kinds[static_cast<std::size_t>(s)], lab);
+                       }),
+                       true);
+}
+
+void RecorderPage::startExport(int formatIndex, int kind, bool withLabels) {
+    const auto& fi = audioexport::formats()[static_cast<std::size_t>(std::clamp(formatIndex, 0, static_cast<int>(audioexport::formats().size()) - 1))];
+    lastFormat_ = formatIndex;
+    const auto defDir = lastExportDir_.exists() ? lastExportDir_ : juce::File::getSpecialLocation(juce::File::userMusicDirectory);
+    juce::WeakReference<RecorderPage> weak(this);
+    if (kind == 2) {
+        chooser_ = std::make_unique<juce::FileChooser>(txt("Pasta para os arquivos dos marcadores"), defDir);
+        chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [weak, formatIndex](const juce::FileChooser& fc) {
+            auto* self = weak.get();
+            const auto dir = fc.getResult();
+            if (!self || dir == juce::File())
+                return;
+            self->lastExportDir_ = dir;
+            const auto& fi2 = audioexport::formats()[static_cast<std::size_t>(formatIndex)];
+            std::vector<std::pair<juce::File, std::pair<std::int64_t, std::int64_t>>> jobs;
+            for (const auto& sl : vc::labelSlices(self->rec_.labels()))
+                jobs.push_back({dir.getChildFile(AppState::fromUtf8(sl.name) + "." + fi2.ext).getNonexistentSibling(true), {sl.start, sl.end}});
+            self->runExport(std::move(jobs), formatIndex, {});
+        });
+        return;
+    }
+    const std::int64_t a = kind == 1 ? view_.selStart() : 0, b = kind == 1 ? view_.selEnd() : rec_.frames();
+    chooser_ = std::make_unique<juce::FileChooser>(txt("Exportar como"), defDir.getChildFile(baseFileName() + "." + fi.ext), juce::String("*.") + fi.ext);
+    chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
+                          [weak, formatIndex, a, b, withLabels](const juce::FileChooser& fc) {
+                              auto* self = weak.get();
+                              auto f = fc.getResult();
+                              if (!self || f == juce::File())
+                                  return;
+                              const auto& fi2 = audioexport::formats()[static_cast<std::size_t>(formatIndex)];
+                              if (!f.hasFileExtension(fi2.ext))
+                                  f = f.withFileExtension(fi2.ext);
+                              self->lastExportDir_ = f.getParentDirectory();
+                              std::vector<std::pair<juce::File, std::pair<std::int64_t, std::int64_t>>> jobs{{f, {a, b}}};
+                              std::vector<std::pair<juce::File, juce::String>> texts;
+                              if (withLabels)
+                                  texts.push_back({f.withFileExtension("txt"), self->labelsTextFor(a, b)});
+                              self->runExport(std::move(jobs), formatIndex, std::move(texts));
+                          });
+}
+
+void RecorderPage::runExport(std::vector<std::pair<juce::File, std::pair<std::int64_t, std::int64_t>>> jobs, int formatIndex,
+                             std::vector<std::pair<juce::File, juce::String>> texts) {
+    if (jobs.empty()) {
+        setStatus(txt("Nada para exportar: não há marcadores de região (selecione um trecho e marque)."), true);
+        return;
+    }
+    mode_ = Mode::Busy;
+    setStatus(txt("Exportando… (MP3 e gravações longas levam alguns segundos)"));
+    refreshUi();
+    const auto fmt = audioexport::formats()[static_cast<std::size_t>(formatIndex)].format;
+    const float* base = rec_.samples().data(); // a gravação não muda enquanto está "ocupado"
+    const double sr = rec_.sampleRate();
+    juce::WeakReference<RecorderPage> weak(this);
+    juce::Thread::launch([weak, jobs = std::move(jobs), texts = std::move(texts), fmt, base, sr] {
+        vc::Status first = vc::Status::success();
+        int done = 0;
+        for (const auto& [file, range] : jobs) {
+            const auto st = audioexport::write(file, base + range.first, range.second - range.first, sr, fmt);
+            if (st)
+                ++done;
+            else if (first)
+                first = st;
+        }
+        for (const auto& [file, text] : texts)
+            file.replaceWithText(text, false, false, "\n");
+        const auto lastFile = jobs.back().first;
+        const auto n = static_cast<int>(jobs.size());
+        juce::MessageManager::callAsync([weak, first, done, n, lastFile] {
+            auto* self = weak.get();
+            if (!self)
+                return;
+            self->mode_ = Mode::Idle;
+            self->refreshUi();
+            if (!first) {
+                self->setStatus(txt("Falha ao exportar: ") + AppState::fromUtf8(first.message), true);
+                ui::showMessage("Exportar", AppState::fromUtf8(first.message), true);
+            } else if (n == 1) {
+                self->setStatus(txt("Exportado: ") + lastFile.getFullPathName() + " (" + juce::File::descriptionOfSizeInBytes(lastFile.getSize()) + ")");
+            } else {
+                self->setStatus(juce::String(done) + txt(" arquivos exportados em ") + lastFile.getParentDirectory().getFullPathName());
+            }
+        });
+    });
+}
+
+// ---- projeto ---------------------------------------------------------------------------------------------------
+void RecorderPage::afterLoad(const juce::String& message) {
+    stopPlayback();
+    view_.clearSelection();
+    view_.setCursor(0);
+    view_.modelChanged();
+    view_.zoomAll();
+    refreshUi();
+    setStatus(message);
+}
+
+void RecorderPage::writeProject(const juce::File& file) {
+    juce::MouseCursor::showWaitCursor();
+    const auto st = vc::saveProject(AppState::toPath(file), rec_);
+    juce::MouseCursor::hideWaitCursor();
+    if (!st) {
+        ui::showMessage("Salvar projeto", AppState::fromUtf8(st.message), true);
+        return;
+    }
+    rec_.markSaved();
+    projectFile_ = file;
+    clearRecovery();
+    refreshUi();
+    setStatus(txt("Projeto salvo: ") + file.getFullPathName() + txt(" (guarda o áudio sem perda e os marcadores)."));
+}
+
+void RecorderPage::saveProject(bool saveAs) {
+    if (rec_.frames() == 0 || mode_ != Mode::Idle)
+        return;
+    if (!saveAs && projectFile_ != juce::File()) {
+        writeProject(projectFile_);
+        return;
+    }
+    const auto dir = projectFile_ != juce::File() ? projectFile_.getParentDirectory()
+                                                   : (lastDir_.exists() ? lastDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory));
+    chooser_ = std::make_unique<juce::FileChooser>(txt("Salvar projeto"), dir.getChildFile(baseFileName() + vc::kProjectExtension),
+                                                   juce::String("*") + vc::kProjectExtension);
+    juce::WeakReference<RecorderPage> weak(this);
+    chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
+                          [weak](const juce::FileChooser& fc) {
+                              auto* self = weak.get();
+                              auto f = fc.getResult();
+                              if (!self || f == juce::File())
+                                  return;
+                              if (!f.hasFileExtension(vc::kProjectExtension))
+                                  f = f.withFileExtension(vc::kProjectExtension);
+                              self->lastDir_ = f.getParentDirectory();
+                              self->writeProject(f);
+                          });
+}
+
+void RecorderPage::openProject() {
+    withDiscardCheck([this] {
+        chooser_ = std::make_unique<juce::FileChooser>(txt("Abrir projeto"), lastDir_.exists() ? lastDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
+                                                       juce::String("*") + vc::kProjectExtension);
+        juce::WeakReference<RecorderPage> weak(this);
+        chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [weak](const juce::FileChooser& fc) {
+            auto* self = weak.get();
+            const auto f = fc.getResult();
+            if (!self || f == juce::File())
+                return;
+            self->lastDir_ = f.getParentDirectory();
+            juce::MouseCursor::showWaitCursor();
+            const auto st = vc::loadProject(AppState::toPath(f), self->rec_);
+            juce::MouseCursor::hideWaitCursor();
+            if (!st) {
+                ui::showMessage("Abrir projeto", AppState::fromUtf8(st.message), true);
+                return;
+            }
+            self->projectFile_ = f;
+            self->clearRecovery();
+            self->afterLoad(txt("Projeto aberto: ") + f.getFileName());
+        });
+    });
+}
+
+void RecorderPage::revertProject() {
+    if (!projectFile_.existsAsFile() || mode_ != Mode::Idle)
+        return;
+    ui::confirm("Reverter", txt("Descartar todas as mudanças feitas desde o último salvamento e voltar ao projeto salvo?"), [this] {
+        const auto st = vc::loadProject(AppState::toPath(projectFile_), rec_);
+        if (!st) {
+            ui::showMessage("Reverter", AppState::fromUtf8(st.message), true);
+            return;
+        }
+        afterLoad(txt("Voltou ao último salvamento de ") + projectFile_.getFileName() + ".");
+    });
+}
+
+// ---- recuperação de gravação interrompida --------------------------------------------------------------------------
+juce::File RecorderPage::recoveryDir() { return AppState::dataDir().getChildFile("Recuperacao"); }
+
+void RecorderPage::writeRecoveryMeta() {
+    nlohmann::json j;
+    j["sampleRate"] = recordingRate_;
+    nlohmann::json ls = nlohmann::json::array();
+    for (const auto& l : rec_.labels())
+        ls.push_back({{"start", l.start}, {"end", l.end}, {"category", l.category}, {"text", l.text}});
+    j["labels"] = std::move(ls);
+    recoveryDir().getChildFile("gravando.json").replaceWithText(juce::String::fromUTF8(j.dump().c_str()), false, false, "\n");
+}
+
+void RecorderPage::startRecovery() {
+    clearRecovery();
+    recoveryDir().createDirectory();
+    recoveryOut_ = std::make_unique<juce::FileOutputStream>(recoveryDir().getChildFile("gravando.f32"));
+    if (!recoveryOut_->openedOk())
+        recoveryOut_.reset(); // sem recuperação, mas a gravação segue normal
+    writeRecoveryMeta();
+}
+
+void RecorderPage::clearRecovery() {
+    recoveryOut_.reset();
+    recoveryDir().getChildFile("gravando.f32").deleteFile();
+    recoveryDir().getChildFile("gravando.json").deleteFile();
+}
+
+void RecorderPage::checkRecovery() {
+    const auto raw = recoveryDir().getChildFile("gravando.f32"), meta = recoveryDir().getChildFile("gravando.json");
+    if (!raw.existsAsFile() || mode_ != Mode::Idle || rec_.frames() > 0)
+        return;
+    const auto bytes = raw.getSize();
+    if (bytes < 4 * 4800) { // menos de ~0,1 s: não vale a pena
+        clearRecovery();
+        return;
+    }
+    double sr = 48000.0;
+    std::vector<vc::Label> labels;
+    try {
+        const auto j = nlohmann::json::parse(meta.loadFileAsString().toStdString());
+        sr = j.at("sampleRate").get<double>();
+        for (const auto& e : j.value("labels", nlohmann::json::array())) {
+            vc::Label l;
+            l.start = e.value("start", std::int64_t{0});
+            l.end = e.value("end", l.start);
+            l.category = e.value("category", vc::kMarkerCategoryCount - 1);
+            l.text = e.value("text", std::string{});
+            labels.push_back(std::move(l));
+        }
+    } catch (const std::exception&) {
+    }
+    if (!(sr >= 8000.0 && sr <= 384000.0))
+        sr = 48000.0;
+    const double seconds = static_cast<double>(bytes / 4) / sr;
+    ui::confirm(txt("Recuperar gravação"),
+                txt("O Sucuzinho foi fechado com uma gravação que não foi salva (") + WaveformView::formatTime(seconds, false) +
+                    txt("). Quer recuperá-la agora?"),
+                [weak = juce::WeakReference<RecorderPage>(this), raw, sr, labels]() mutable {
+                    auto* self = weak.get();
+                    if (!self)
+                        return;
+                    std::vector<float> a(static_cast<std::size_t>(raw.getSize() / 4));
+                    juce::FileInputStream in(raw);
+                    if (!in.openedOk() || in.read(a.data(), static_cast<int>(a.size() * 4)) != static_cast<int>(a.size() * 4)) {
+                        ui::showMessage(txt("Recuperar gravação"), txt("Não consegui ler o arquivo de recuperação."), true);
+                        return;
+                    }
+                    self->recordingRate_ = sr;
+                    self->rec_.reset(std::move(a), sr, std::move(labels));
+                    self->rec_.markUnsaved();
+                    self->afterLoad(txt("Gravação recuperada. Salve o projeto (Ctrl+S) para não perder de novo."));
+                });
 }

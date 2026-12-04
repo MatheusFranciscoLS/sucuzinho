@@ -267,6 +267,24 @@ int Recording::addLabel(std::int64_t start, std::int64_t end, int category, std:
     return 0;
 }
 
+int Recording::addLabels(const std::vector<Label>& list) {
+    if (list.empty())
+        return 0;
+    auto before = labels_;
+    for (auto l : list) {
+        if (l.start > l.end)
+            std::swap(l.start, l.end);
+        l.start = std::clamp<std::int64_t>(l.start, 0, frames());
+        l.end = std::clamp<std::int64_t>(l.end, l.start, frames());
+        if (l.category < 0 || l.category >= kMarkerCategoryCount)
+            l.category = kMarkerCategoryCount - 1;
+        labels_.push_back(std::move(l));
+    }
+    sortLabels();
+    pushLabelsOnly(std::move(before));
+    return static_cast<int>(list.size());
+}
+
 bool Recording::removeLabel(int index) {
     if (index < 0 || index >= static_cast<int>(labels_.size()))
         return false;

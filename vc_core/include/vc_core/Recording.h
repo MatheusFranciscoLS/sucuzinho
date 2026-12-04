@@ -67,6 +67,8 @@ public:
     // ---- marcadores (também entram no desfazer) -----------------------------------------------------------
     // Retorna o índice do novo marcador. Posições são ajustadas ao tamanho; a lista fica ordenada por start.
     int addLabel(std::int64_t start, std::int64_t end, int category, std::string text = {});
+    // Vários de uma vez (importar lista de marcadores): um só passo de desfazer. Devolve quantos entraram.
+    int addLabels(const std::vector<Label>& list);
     bool removeLabel(int index);
     bool updateLabel(int index, const Label& l);
     int labelAt(std::int64_t frame) const; // marcador cujo trecho contém o ponto (ponto: ±tolerância não aplicada); -1 se nenhum
@@ -79,6 +81,7 @@ public:
     // Sujo = há mudança desde o último markSaved()/reset().
     bool modified() const noexcept { return cursor_ != savedCursor_; }
     void markSaved() noexcept { savedCursor_ = cursor_; }
+    void markUnsaved() noexcept { savedCursor_ = static_cast<std::size_t>(-1); } // ex.: gravação recuperada
 
     // ---- forma de onda ------------------------------------------------------------------------------------
     // Mínimo e máximo do intervalo [from,to) (rápido: usa resumo de blocos). Vazio devolve 0,0.

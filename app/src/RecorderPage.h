@@ -55,6 +55,25 @@ private:
     // ---- arquivos
     void newRecording();
     void openAudio();
+    void openProject();
+    void saveProject(bool saveAs);
+    void writeProject(const juce::File& file);
+    void revertProject();
+    void afterLoad(const juce::String& message);
+    void doExport();
+    void startExport(int formatIndex, int kind, bool withLabels);
+    void runExport(std::vector<std::pair<juce::File, std::pair<std::int64_t, std::int64_t>>> jobs, int formatIndex,
+                   std::vector<std::pair<juce::File, juce::String>> texts);
+    void saveLabelsText();
+    void loadLabelsText();
+    juce::String labelsTextFor(std::int64_t a, std::int64_t b) const;
+    juce::String baseFileName() const;
+    // recuperação: a gravação em andamento vai sendo guardada em disco, para não se perder se o programa fechar
+    static juce::File recoveryDir();
+    void startRecovery();
+    void writeRecoveryMeta();
+    void clearRecovery();
+    void checkRecovery();
     void withDiscardCheck(std::function<void()> then);
     static bool loadAudioMono(const juce::File& file, std::vector<float>& mono, double& sampleRate, juce::String& error);
 
@@ -74,7 +93,11 @@ private:
         gain_{juce::String::fromUTF8("Ganho…")}, normalize_{"Normalizar"}, reverse_{"Inverter"},
         applyPreset_{juce::String::fromUTF8("Aplicar preset ativo")}, zoomIn_{"Zoom +"}, zoomOut_{"Zoom -"},
         zoomAll_{"Tudo"}, zoomSel_{juce::String::fromUTF8("Seleção")}, new_{"Novo"},
-        openAudio_{juce::String::fromUTF8("Abrir áudio…")}, labelEdit_{juce::String::fromUTF8("Editar…")},
+        openAudio_{juce::String::fromUTF8("Abrir áudio…")},
+        openProject_{juce::String::fromUTF8("Abrir projeto…")}, save_{"Salvar projeto"},
+        saveAs_{juce::String::fromUTF8("Salvar como…")}, revert_{"Reverter"}, export_{juce::String::fromUTF8("Exportar…")},
+        labelsSave_{juce::String::fromUTF8("Salvar marcadores")},
+        labelsLoad_{juce::String::fromUTF8("Carregar marcadores")}, labelEdit_{juce::String::fromUTF8("Editar…")},
         labelRemove_{"Remover"};
     juce::OwnedArray<juce::TextButton> markButtons_;
     std::vector<juce::TextButton*> toolbarButtons_;
@@ -85,7 +108,9 @@ private:
     std::uint64_t lost_ = 0;
     std::int64_t playStart_ = 0, playLen_ = 0;
     bool wasPlaying_ = false;
-    juce::File lastDir_;
+    juce::File lastDir_, lastExportDir_, projectFile_;
+    std::unique_ptr<juce::FileOutputStream> recoveryOut_;
+    int lastFormat_ = 0;
 
     JUCE_DECLARE_WEAK_REFERENCEABLE(RecorderPage)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RecorderPage)
