@@ -34,6 +34,7 @@ public:
     ~RecorderPage() override;
     void paint(juce::Graphics&) override;
     void resized() override;
+    void paintOverChildren(juce::Graphics&) override;
     bool keyPressed(const juce::KeyPress&) override;
 
     // Atalho global de marcador: só vale gravando. true se o marcador foi colocado.
@@ -92,6 +93,7 @@ private:
     void openCompact();
     void checkDisk(bool atStart);
     void moreMenu();
+    void fileMenu();
     void editLabel(int index);
     void labelMenu(int index, juce::Point<int> screenPos);
     void removeSelectedLabel();
@@ -170,7 +172,10 @@ private:
     double toastLeft_ = 0.0, diskIn_ = 0.0;
     float liveRms_ = 0.0f;
     vc::DiskLevel diskShown_ = vc::DiskLevel::Ok;
-    juce::Rectangle<int> meterArea_;
+    juce::Rectangle<int> meterArea_, transportArea_, toolArea_; // 1.3: cartão de transporte e linha de ferramentas
+    std::vector<int> toolSeparators_;                           // x dos traços entre grupos de ferramentas
+    juce::Label timeBig_;                                       // tempo grande (cursor, reprodução ou gravação)
+    juce::TextButton file_{juce::String::fromUTF8("Arquivo ▾")};
     Hotkeys& hk_;
     juce::TooltipWindow tooltip_{this, 500};
     struct CompactWindow;

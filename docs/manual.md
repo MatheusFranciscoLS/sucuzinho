@@ -154,7 +154,7 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 ## Gravador: novidades da 1.1.2
 - **Marcar com o jogo na frente**: *Marcadores ▾ → Atalhos de marcador* mostra as 16 combinações (padrão Alt+Shift+1..9, 0, Q, W, E, R, T, Y). Cada uma pode ser trocada (clique na linha e aperte a combinação nova), limpa ou voltar ao Padrão. Só valem enquanto você grava; um bipe curto confirma. As teclas não são tomadas do outro programa (o Sucuzinho só observa o teclado): se a combinação já faz algo no jogo, os dois acontecem; escolha uma que o jogo não use.
 - **Espaço em disco**: durante a gravação o programa confere o disco. Com menos de 2 GB livres aparece um aviso; com menos de 500 MB, um aviso forte; com menos de 100 MB a gravação para sozinha e o que foi gravado fica salvo. 1 minuto de gravação ocupa cerca de 11 MB na memória (mono, 48 kHz).
-- **Modo compacto** (*Mais ▾ → Modo compacto*): uma janela pequena que fica sempre por cima, com Gravar/Parar, o tempo e o nível. Os marcadores continuam pelos atalhos globais (Marcadores ▾ → Atalhos de marcador). Feche-a, ou use Abrir o Sucuzinho, para voltar à janela principal.
+- **Modo compacto** (botão *Compacto*, no alto do Gravador): uma janela pequena que fica sempre por cima, com Gravar/Parar, o tempo e o nível. Os marcadores continuam pelos atalhos globais (Marcadores ▾ → Atalhos de marcador). Feche-a, ou use Abrir o Sucuzinho, para voltar à janela principal.
 - **Indicadores**: "● Sessão não salva" lembra de salvar; durante a gravação a barra mostra pico e volume médio, "sem sinal" e estouro.
 - O limite de uma gravação agora é de **2 horas**.
 
@@ -166,7 +166,7 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 - **Mais ▾ → Reduzir ruído**: aplica a redução de ruído ao trecho (ou à gravação toda). Ouça depois, e use Ctrl+Z se não gostar.
 - **Mais ▾ → Cortar silêncios**: mostra quantas pausas serão removidas e quanto tempo sai. Depois de cortar, o que vinha depois anda para trás: use antes de entregar ao editor, nunca depois de ele já ter montado o vídeo.
 - **Exportar áudio → Taxa de amostragem**: *Taxa da sessão* ou *48 kHz* (padrão de vídeo).
-- **Gerar pacote para o Resolve…** (veja também o arquivo Informacoes.txt gerado): informe o nome base, a taxa de quadros do projeto de vídeo e o timecode onde a gravação começa (o padrão 01:00:00:00 é o início usual de uma linha do tempo do Resolve), escolha a pasta e o programa cria `<nome>_Entrega` com `_Master.wav`, `_Vozes.xml`, `_Marcadores.edl` e `_Informacoes.txt`. No Resolve: *File > Import > Timeline* para o XML e *Timelines > Import > Timeline Markers from EDL* para o EDL. **Esses arquivos seguem convenções públicas, mas ainda não foram abertos no Resolve: se uma cor, nome ou posição não bater, avise.**
+- **Pacote do Resolve…** (veja também o arquivo Informacoes.txt gerado): informe o nome base, a taxa de quadros do projeto de vídeo e o timecode onde a gravação começa (o padrão 01:00:00:00 é o início usual de uma linha do tempo do Resolve), escolha a pasta e o programa cria `<nome>_Entrega` com `_Master.wav`, `_Vozes.xml`, `_Marcadores.edl` e `_Informacoes.txt`. No Resolve: *File > Import > Timeline* para o XML e *Timelines > Import > Timeline Markers from EDL* para o EDL. **Esses arquivos seguem convenções públicas, mas ainda não foram abertos no Resolve: se uma cor, nome ou posição não bater, avise.**
 - **SYNC**: *Marcadores ▾ → Marcar ponto de sincronismo no cursor* põe um marcador "SYNC" para alinhar com uma palma ou batida do vídeo.
 
 ## Gravador: novidades da 1.2.1
