@@ -51,6 +51,9 @@ private:
 
     // estado do áudio (rodapé), atualizado 4 vezes por segundo
     bool running_ = false;
+    bool clipping_ = false;                 // estourou há pouco (entrada ou saída)
+    std::uint32_t seenClips_ = 0;
+    juce::uint32 clipSince_ = 0;
     int mode_ = 0; // 0 modificada, 1 original, 2 mudo
     juce::String statusLine_, presetLine_;
 

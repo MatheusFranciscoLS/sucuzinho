@@ -17,6 +17,7 @@ public:
 private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override { refresh(); }
     void timerCallback() override;
+    void updateClipInfo();
     void refresh();
     void step(int direction);
     void syncState();
@@ -30,6 +31,8 @@ private:
     void drawTile(juce::Graphics&, const Tile&);
 
     AppState& s_;
+    juce::Label clipInfo_, peaks_;
+    juce::TextButton clipClear_{txt("Limpar")};
     juce::Label presetName_, presetDesc_, status_, latency_, load_, channels_, favTitle_, favEmpty_, recentTitle_, recentEmpty_,
         outPitchTitle_, monitorVolLabel_;
     juce::TextButton prev_{txt("◀")}, next_{txt("▶")}, favorite_{txt("☆ Favorito")};

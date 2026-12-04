@@ -281,7 +281,7 @@ void SideNav::paint(juce::Graphics& g) {
 
     // estado do áudio
     const auto st = statusArea();
-    const auto dot = running_ ? (mode_ == 2 ? ui::kDanger : ui::kGood) : ui::kWarn;
+    const auto dot = running_ ? (clipping_ || mode_ == 2 ? ui::kDanger : ui::kGood) : ui::kWarn;
     if (compact_) {
         g.setColour(dot);
         g.fillEllipse(st.toFloat().withSizeKeepingCentre(12.0f, 12.0f));
@@ -318,9 +318,19 @@ void SideNav::timerCallback() {
     const int mode = s_.engine().muted() ? 2 : (s_.engine().effectsEnabled() ? 0 : 1);
     const auto* e = s_.current();
     const juce::String preset = e ? AppState::fromUtf8(e->preset.name) : txt("Nenhum preset");
-    const juce::String line = running ? txt("Áudio ligado") : txt("Áudio parado");
-    if (running == running_ && mode == mode_ && preset == presetLine_ && line == statusLine_)
+    // Estouro real (sequência no teto) na entrada ou na saída: o ponto fica vermelho por 3 s, em qualquer tela.
+    const auto clips = s_.engine().inputClips().events() + s_.engine().outputClips().events();
+    const auto nowMs = juce::Time::getMillisecondCounter();
+    if (clips != seenClips_) {
+        if (clips > seenClips_) // o Limpar do Painel zera a contagem: só conta se subiu
+            clipSince_ = nowMs;
+        seenClips_ = clips;
+    }
+    const bool clipping = running && clipSince_ != 0 && nowMs - clipSince_ < 3000;
+    const juce::String line = !running ? txt("Áudio parado") : (clipping ? txt("Sinal estourando") : txt("Áudio ligado"));
+    if (running == running_ && clipping == clipping_ && mode == mode_ && preset == presetLine_ && line == statusLine_)
         return;
+    clipping_ = clipping;
     running_ = running;
     mode_ = mode;
     presetLine_ = preset;

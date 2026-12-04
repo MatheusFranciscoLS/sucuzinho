@@ -1,6 +1,8 @@
 # vc_dsp: DSP puro. Sem JUCE, sem UI, sem dispositivo de áudio.
 add_library(vc_dsp STATIC
     src/LevelMeter.cpp
+    src/ClipCounter.cpp
+    src/ClickProbe.cpp
     src/LoadMeter.cpp
     src/Limiter.cpp
     src/NoiseSuppressor.cpp

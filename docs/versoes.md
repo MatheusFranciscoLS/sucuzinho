@@ -91,3 +91,8 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 ## 1.4.1 (04/12/2026) — estado de cada efeito na aba Por efeito
 - Na aba **Por efeito**, cada linha mostra se o efeito está **Ligado agora** (verde) ou **Desligado agora** no preset de agora, atualizado na hora, para saber o que a tecla vai fazer. Sugestão da revisão do ChatGPT sobre a 1.4.0.
 - Versão **1.4.1**.
+
+## 1.5.0 (04/12/2026) — monitoramento: estouros reais e latência medida
+- **Estouros reais**: o motor conta, na entrada e na saída, sequências de amostras no teto (acima de -0,1 dB). Um pico alto isolado não é estouro. A contagem e o **pico da sessão** aparecem no Painel (com **Limpar**), valem mesmo com outra tela aberta, e na barra lateral o ponto fica vermelho com "Sinal estourando" por 3 s depois de cada estouro.
+- **Medir latência pelo cabo** (Configurações, Áudio): 5 cliques de 3 ms no CABLE Input, procurados no CABLE Output por correlação (uma voz tocando no cabo não atrapalha). Mostra mediana, mínimo e máximo, e soma o microfone (informado pelo driver) e os efeitos. Antes só havia a latência informada pelo driver.
+- Versão **1.5.0**.

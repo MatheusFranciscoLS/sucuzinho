@@ -13,10 +13,18 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     presetDesc_.setJustificationType(juce::Justification::topLeft);
     for (auto* l : {&status_, &latency_, &load_, &channels_})
         l->setFont(juce::FontOptions(14.0f));
-    for (auto* l : {&latency_, &load_, &channels_}) {
+    for (auto* l : {&latency_, &load_, &channels_, &peaks_, &clipInfo_}) {
         l->setFont(juce::FontOptions(13.0f));
         l->setColour(juce::Label::textColourId, ui::kMuted);
     }
+    clipInfo_.setBorderSize({});
+    clipInfo_.setTooltip(txt("Estouro é uma sequência de amostras no teto (acima de -0,1 dB). Um pico alto isolado não conta."));
+    clipClear_.setTooltip(txt("Zera a contagem de estouros e o pico da sessão."));
+    clipClear_.onClick = [this] {
+        s_.engine().inputClips().reset();
+        s_.engine().outputClips().reset();
+        updateClipInfo();
+    };
     status_.setFont(juce::FontOptions(13.5f, juce::Font::bold));
     status_.setJustificationType(juce::Justification::topLeft);
     status_.setMinimumHorizontalScale(1.0f);
@@ -39,7 +47,7 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
 
     for (auto* c : std::initializer_list<juce::Component*>{&presetName_, &presetDesc_, &status_, &latency_, &load_,
                                                            &channels_, &favTitle_, &favEmpty_, &prev_, &next_,
-                                                           &favorite_, &stateModified_, &stateOriginal_, &stateMute_, &details_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_, &recentTitle_,
+                                                           &favorite_, &stateModified_, &stateOriginal_, &stateMute_, &details_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_, &clipInfo_, &clipClear_, &peaks_, &recentTitle_,
                                                            &recentEmpty_, &outPitchTitle_, &outPitch_, &outPitchZero_, &outPitchWoman_, &outPitchThick_, &monitor_, &monitorVol_, &monitorVolLabel_})
         addAndMakeVisible(*c);
     limiter_.setTooltip(txt("Limitador de pico em -1 dBFS: segura gritos e batidas antes de distorcer."));
@@ -194,6 +202,20 @@ void DashboardPage::refresh() {
     repaint();
 }
 
+// Estouros reais (sequência no teto) desde a última limpeza, contados no motor mesmo com outra tela aberta.
+void DashboardPage::updateClipInfo() {
+    auto& eng = s_.engine();
+    const auto in = eng.inputClips().events(), out = eng.outputClips().events();
+    const auto db = [](float g) { return g <= 0.0f ? juce::String("-inf") : juce::String(vc::gainToDecibels(g), 1); };
+    juce::String t = txt("Estouros: entrada ") + juce::String(in) + txt(", saída ") + juce::String(out);
+    clipInfo_.setText(t, juce::dontSendNotification);
+    clipInfo_.setColour(juce::Label::textColourId, (in || out) ? ui::kDanger : ui::kGood);
+    peaks_.setText(txt("Pico da sessão: entrada ") + db(eng.inputClips().sessionPeak()) + txt(" dB, saída ") +
+                       db(eng.outputClips().sessionPeak()) + " dB",
+                   juce::dontSendNotification);
+    clipClear_.setEnabled(in || out || eng.inputClips().sessionPeak() > 0.0f);
+}
+
 void DashboardPage::timerCallback() {
     if (!isShowing())
         return;
@@ -205,6 +227,7 @@ void DashboardPage::timerCallback() {
     outMeter_.update(s_.engine().outputMeter().read());
     if (++ticks_ % 8 != 0)
         return;
+    updateClipInfo();
 
     const auto st = s_.engine().status();
     if (st.running) {
@@ -334,7 +357,7 @@ void DashboardPage::resized() {
     constexpr int gap = 12;
 
     // ---- linha 1: voz ativa (com a chave Modificada / Original / Mudo) e sinal
-    auto top = r.removeFromTop(showDetails_ ? 236 : 184);
+    auto top = r.removeFromTop(showDetails_ ? 277 : 208);
     presetCard_ = top.removeFromLeft(top.getWidth() * 60 / 100);
     top.removeFromLeft(gap);
     signalCard_ = top;
@@ -369,8 +392,15 @@ void DashboardPage::resized() {
         inMeter_.setBounds(sg.removeFromTop(22));
         sg.removeFromTop(6);
         outMeter_.setBounds(sg.removeFromTop(22));
-        sg.removeFromTop(8);
-        for (auto* l : {&load_, &latency_, &channels_}) {
+        sg.removeFromTop(6);
+        {
+            auto row = sg.removeFromTop(24);
+            clipClear_.setBounds(row.removeFromRight(70).withSizeKeepingCentre(70, 24));
+            row.removeFromRight(8);
+            clipInfo_.setBounds(row);
+        }
+        sg.removeFromTop(4);
+        for (auto* l : {&load_, &latency_, &channels_, &peaks_}) {
             l->setVisible(showDetails_);
             l->setBounds(showDetails_ ? sg.removeFromTop(17) : juce::Rectangle<int>());
         }

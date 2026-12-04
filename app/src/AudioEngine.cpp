@@ -1,6 +1,7 @@
 #include "AudioEngine.h"
 
 #include <vc_core/DeviceNames.h>
+#include <vc_dsp/ClickProbe.h>
 
 #include <algorithm>
 #include <cstring>
@@ -272,6 +273,8 @@ void AudioEngine::audioDeviceAboutToStart(juce::AudioIODevice* device) {
     chain_.prepare({device->getCurrentSampleRate(), block, 1}); // microfone em mono
     outPitchChain_.prepare({device->getCurrentSampleRate(), block, 1});
     limiter_.prepare(device->getCurrentSampleRate());
+    probeClick_ = vc::makeClick(device->getCurrentSampleRate());
+    probePos_ = -1;
     limiterWasOn_ = limiterOn_.load();
     limiter_.setCeilingDb(limiterWasOn_ ? -1.0f : 24.0f);
 }
@@ -289,6 +292,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
     const juce::ScopedNoDenormals noDenormals;
     const auto t0 = juce::Time::getHighResolutionTicks();
     inMeter_.push(in, numIn, numSamples);
+    inClips_.push(in, numIn, numSamples);
 
     const int cap = static_cast<int>(mono_.size());
     const bool pass = passAudio_.load(std::memory_order_acquire) && numIn > 0 && cap > 0;
@@ -388,7 +392,24 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                 std::memset(out[c], 0, sizeof(float) * static_cast<size_t>(numSamples));
     }
 
+    // clique de teste da medida de latência (somado depois de tudo: não passa pelos efeitos nem pelo limitador)
+    if (probePos_ < 0 && !probeClick_.empty() && probeArm_.exchange(false, std::memory_order_acq_rel)) {
+        probePos_ = 0;
+        probeTicks_.store(t0, std::memory_order_release);
+        probeCount_.fetch_add(1, std::memory_order_release);
+    }
+    if (probePos_ >= 0) {
+        const int n = std::min(numSamples, static_cast<int>(probeClick_.size()) - probePos_);
+        for (int c = 0; c < numOut; ++c)
+            if (out[c] != nullptr)
+                for (int i = 0; i < n; ++i)
+                    out[c][i] += probeClick_[static_cast<std::size_t>(probePos_ + i)];
+        probePos_ += n;
+        if (probePos_ >= static_cast<int>(probeClick_.size()))
+            probePos_ = -1;
+    }
     outMeter_.push(out, numOut, numSamples);
+    outClips_.push(out, numOut, numSamples);
     const auto t1 = juce::Time::getHighResolutionTicks();
     load_.record(juce::Time::highResolutionTicksToSeconds(t1 - t0), numSamples, sampleRate_.load());
 }

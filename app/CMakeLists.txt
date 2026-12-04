@@ -13,6 +13,7 @@ target_sources(VoiceChangerApp PRIVATE
     src/Main.cpp
     src/MainComponent.cpp
     src/SideNav.cpp
+    src/LatencyProbe.cpp
     src/AudioEngine.cpp
     src/EffectsPanel.cpp
     src/AppState.cpp

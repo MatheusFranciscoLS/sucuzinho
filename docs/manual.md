@@ -40,7 +40,8 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 **Painel** — o dia a dia.
 - **Voz ativa** (cartão grande): ícone, nome e descrição do preset, com ◀ ▶ para trocar (anda pelos favoritos; se não houver favoritos, por todos) e ☆ para favoritar.
 - **Voz modificada / Voz original / Mudo:** com efeitos, sem efeitos, ou silêncio para os outros apps.
-- **Sinal** (ao lado): estado do áudio, microfone → saída e os medidores de entrada e saída; **Detalhes técnicos** mostra latência e carga do processador.
+- **Sinal** (ao lado): estado do áudio, microfone → saída e os medidores de entrada e saída; **Detalhes técnicos** mostra latência, carga do processador e o pico da sessão.
+  Abaixo dos medidores, **Estouros: entrada N, saída M** conta os estouros reais (uma sequência de amostras no teto, acima de -0,1 dB; um pico alto isolado não conta) desde a última limpeza, mesmo com outra tela aberta. **Limpar** zera a contagem e o pico. Na barra lateral, o ponto de estado fica vermelho e o texto diz "Sinal estourando" por 3 segundos depois de cada estouro. Se a entrada estoura, afaste o microfone ou baixe o ganho dele no Windows; a proteção contra estouro só segura a saída.
 - **Ajustes rápidos:** tom da saída (com Mulher 1,85, Grossa −4,5 e Zerar), proteção contra estouro, redução de ruído e monitoração no fone.
 - **Redução de ruído (RNNoise):** tira chiado, ventilador, ar-condicionado e barulho de teclado da sua voz com uma rede neural pequena, 100 % no seu PC (desligada por padrão). Adiciona cerca de **30 ms** de atraso e usa ~4 % de um núcleo do processador. A barra ao lado ajusta a intensidade (100 % = tira o máximo; menos = deixa passar um pouco do som original). Atalho padrão: **Ctrl+Shift+F7**. Ela age **antes** dos efeitos. Se você fala muito baixo ou o ruído é de outra voz/música, o resultado pode soar "picotado": reduza a intensidade.
 - **Proteção contra estouro:** limitador de pico em -1 dBFS (ligado por padrão). Quando ele atua, o Painel mostra quantos dB está segurando.
@@ -82,7 +83,7 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 - **Opções:** Atalhos ligados; Bipe ao trocar (agudo = voz alterada, grave = original, só no fone); Começar com a voz original.
 
 **Configurações** — cinco categorias no menu à esquerda:
-- **Áudio:** modo do Windows, microfone, saída (cabo virtual), taxa e buffer, com a latência atual embaixo.
+- **Áudio:** modo do Windows, microfone, saída (cabo virtual), taxa e buffer, com a latência atual embaixo. **Medir latência pelo cabo** toca 5 cliques curtos no CABLE Input e procura cada um no CABLE Output; mostra o valor medido (mediana, mínimo e máximo) e a soma estimada com o microfone e os efeitos. Quem estiver ouvindo o CABLE Output (Discord, OBS) escuta os cliques, por isso o programa pergunta antes. Precisa do VB-Cable, de a saída ser o CABLE Input e de os dois estarem na mesma taxa.
 - **Teste de voz:** o fone onde o teste de voz toca.
 - **Aplicativo:** Iniciar com o Windows; Fechar vai para a bandeja.
 - **Presets e backup:** caminhos das pastas, abrir as pastas, **Fazer backup agora** e **Restaurar presets de fábrica**.

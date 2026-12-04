@@ -1,5 +1,7 @@
 add_executable(vc_tests
     test_level_meter.cpp
+    test_clip_counter.cpp
+    test_click_probe.cpp
     test_load_meter.cpp
     test_device_names.cpp
     test_effects_dynamics.cpp

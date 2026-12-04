@@ -69,7 +69,7 @@ private:
     juce::String sub_;
 };
 
-SettingsPage::SettingsPage(AppState& state) : s_(state) {
+SettingsPage::SettingsPage(AppState& state) : s_(state), probe_(state.engine()) {
     for (int i = 0; i < kCategories; ++i) {
         const auto& info = kCategoryInfo[static_cast<std::size_t>(i)];
         auto& c = cats_[static_cast<std::size_t>(i)];
@@ -143,6 +143,13 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
     guide_.setColour(juce::TextButton::textColourOffId, ui::kOnAccent);
     pathLabel_.setJustificationType(juce::Justification::topLeft);
     guide_.onClick = [this] { SetupGuide::show(s_); };
+    setupLabel(measureInfo_, {}, *this, 13.0f);
+    measureInfo_.setColour(juce::Label::textColourId, ui::kMuted);
+    measureInfo_.setJustificationType(juce::Justification::topLeft);
+    measureInfo_.setMinimumHorizontalScale(1.0f);
+    addAndMakeVisible(measure_);
+    measure_.setTooltip(txt("Toca 5 cliques curtos na saída e procura cada um no CABLE Output. Mede só o trecho saída até o cabo."));
+    measure_.onClick = [this] { measureLatency(); };
     openLib_.onClick = [this] { s_.libraryDir().revealToUser(); };
     openBackups_.onClick = [this] { s_.backupsDir().revealToUser(); };
     openLog_.onClick = [this] { AppState::dataDir().getChildFile("engine.log").startAsProcess(); };
@@ -175,7 +182,7 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
     refreshMonitorList();
 
     items_[0] = {&modeLabel_, &modeBox_, &inLabel_, &inBox_, &outLabel_, &outBox_, &rateLabel_, &rateBox_, &bufLabel_, &bufBox_,
-                 &cableHint_, &audioInfo_};
+                 &cableHint_, &audioInfo_, &measure_, &measureInfo_};
     items_[1] = {&monitorLabel_, &monitorBox_, &monitorHint_};
     items_[2] = {&startup_, &startupHelp_, &closeToTray_, &trayHelp_};
     items_[3] = {&pathLabel_, &openLib_, &openBackups_, &backupNow_, &restoreFactory_, &factoryHelp_};
@@ -198,6 +205,43 @@ void SettingsPage::showCategory(int index) {
         refreshAudioInfo();
     resized();
     repaint();
+}
+
+// Latência medida (não só a informada pelo driver): clique na saída, escutado no CABLE Output. Pergunta antes porque
+// quem estiver ouvindo o CABLE Output (Discord, OBS) escuta os cliques.
+void SettingsPage::measureLatency() {
+    if (probe_.busy())
+        return;
+    ui::confirm(txt("Medir latência"),
+                txt("O Sucuzinho vai tocar 5 cliques curtos no CABLE Input. Quem estiver ouvindo o CABLE Output (Discord, OBS) "
+                    "vai ouvir os cliques. Continuar?"),
+                [this] {
+                    measure_.setEnabled(false);
+                    measureInfo_.setColour(juce::Label::textColourId, ui::kMuted);
+                    measureInfo_.setText(txt("Medindo..."), juce::dontSendNotification);
+                    juce::Component::SafePointer<SettingsPage> self(this);
+                    probe_.start([self](const LatencyProbe::Result& r) {
+                        if (self == nullptr)
+                            return;
+                        self->measure_.setEnabled(true);
+                        if (!r.ok) {
+                            self->measureInfo_.setColour(juce::Label::textColourId, ui::kWarn);
+                            self->measureInfo_.setText(r.message, juce::dontSendNotification);
+                            return;
+                        }
+                        const auto st = self->s_.engine().status();
+                        const auto f = [](double v) { return juce::String(v, 1); };
+                        const double inMs = st.sampleRate > 0 ? 1000.0 * st.inputLatency / st.sampleRate : 0.0;
+                        const double fxMs = st.sampleRate > 0 ? 1000.0 * st.effectsLatency / st.sampleRate : 0.0;
+                        juce::String t;
+                        t << txt("Medido: saída do Sucuzinho até o cabo ") << f(r.medianMs) << txt(" ms (mín. ") << f(r.minMs)
+                          << txt(", máx. ") << f(r.maxMs) << txt("; ") << r.hits << txt(" de 5 cliques).\n")
+                          << txt("Estimado até o CABLE Output: microfone ") << f(inMs) << txt(" (informado pelo driver) + efeitos ")
+                          << f(fxMs) << txt(" + medido ") << f(r.medianMs) << " = " << f(inMs + fxMs + r.medianMs) << " ms.";
+                        self->measureInfo_.setColour(juce::Label::textColourId, ui::kGood);
+                        self->measureInfo_.setText(t, juce::dontSendNotification);
+                    });
+                });
 }
 
 void SettingsPage::refreshAudioInfo() {
@@ -357,6 +401,9 @@ void SettingsPage::resized() {
         row(bufLabel_, bufBox_);
         c.removeFromTop(6);
         audioInfo_.setBounds(c.removeFromTop(40));
+        measure_.setBounds(c.removeFromTop(32).removeFromLeft(250));
+        c.removeFromTop(6);
+        measureInfo_.setBounds(c.removeFromTop(56));
         cableHint_.setBounds(c.removeFromTop(48));
         break;
     case 1:

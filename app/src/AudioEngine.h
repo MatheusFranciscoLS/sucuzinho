@@ -6,6 +6,7 @@
 #include <juce_events/juce_events.h>
 #include <juce_data_structures/juce_data_structures.h>
 
+#include <vc_dsp/ClipCounter.h>
 #include <vc_dsp/ClipPlayer.h>
 #include <vc_dsp/EffectChain.h>
 #include <vc_dsp/LevelMeter.h>
@@ -65,6 +66,12 @@ public:
     EngineStatus status() const;
 
     vc::LevelMeter& inputMeter() noexcept { return inMeter_; }
+    // Medida de latência pelo cabo: o clique é somado à saída no próximo bloco; o instante fica guardado para a medição.
+    void armLatencyProbe() noexcept { probeArm_.store(true, std::memory_order_release); }
+    std::int64_t probeEmitTicks() const noexcept { return probeTicks_.load(std::memory_order_acquire); }
+    std::uint32_t probeCount() const noexcept { return probeCount_.load(std::memory_order_acquire); }
+    vc::ClipCounter& inputClips() noexcept { return inClips_; }   // estouros (sequência no teto) e pico da sessão, na entrada
+    vc::ClipCounter& outputClips() noexcept { return outClips_; } // idem na saída (depois do limitador)
     vc::LevelMeter& outputMeter() noexcept { return outMeter_; }
     vc::LoadMeter& loadMeter() noexcept { return load_; }
     vc::EffectChain& chain() noexcept { return chain_; }
@@ -177,6 +184,12 @@ private:
     std::atomic<int> recState_{0};           // 0 parado, 1 gravando, 2 pronto
     std::atomic<int> recPos_{0}, recLen_{0}; // posição atual e alvo, em amostras
     vc::LevelMeter inMeter_, outMeter_;
+    vc::ClipCounter inClips_, outClips_;
+    std::atomic<bool> probeArm_{false};
+    std::atomic<std::int64_t> probeTicks_{0};
+    std::atomic<std::uint32_t> probeCount_{0};
+    std::vector<float> probeClick_; // montado em audioDeviceAboutToStart, na taxa do dispositivo
+    int probePos_ = -1;             // só a thread de áudio mexe; -1 = sem clique tocando
     vc::LoadMeter load_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)

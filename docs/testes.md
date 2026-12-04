@@ -307,3 +307,13 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Janela real (instância de teste, 1100x720): a aba Por efeito mostrou Ligado agora em Redutor de ruído, Equalizador, Compressor e Reverberação, e Desligado agora nos demais, no preset ASMR suave.
 **Não verificado**
 - A mudança do texto ao apertar um atalho por efeito com a aba aberta não foi vista de novo nesta versão (a atualização é a mesma verificação a 5 Hz que atualiza o resto da tela).
+
+## 04/12/2026 — Versão 1.5.0 (estouros reais e latência medida)
+**Executado de verdade**
+- `vc_tests`: **242 casos**, todos passam (13 novos: 7 de `ClipCounter`, 6 de `ClickProbe`). App compila sem aviso.
+- **Janela real**: o Painel mostra "Estouros: entrada 0, saída 0" e Limpar; Detalhes técnicos mostra "Pico da sessão: entrada -44,8 dB, saída -40,4 dB". Configurações, Áudio mostra o botão e o resultado.
+- **Medir latência pelo cabo** (clicado de verdade, saída CABLE Input, 48 kHz, buffer de 960 amostras): **129,5 ms** de mediana (mínimo 128,0, máximo 130,7), 5 de 5 cliques achados. O driver informa 20,0 ms de saída; a diferença é o cabo e os buffers de captura. O manual já citava cerca de 120 ms medidos para o cabo, em outra ocasião, o que combina com este valor. O total estimado ficou em 151,0 ms (microfone 20,0 + efeitos 1,5 + medido 129,5).
+**Não verificado**
+- O **estouro real** não foi provocado na janela (não dá para estourar o microfone daqui): a contagem está provada só pelos testes automáticos. O ponto vermelho e o texto "Sinal estourando" na barra lateral não foram vistos.
+- A medida de latência não foi comparada com um instrumento externo; ela mede um trecho (saída até captura do cabo). Com outra taxa no CABLE Output a medida recusa (mensagem), mas esse caso não foi exercitado.
+- Os cliques passaram pelo CABLE Input com o app do dono e o Discord abertos; não sei se alguém estava ouvindo.

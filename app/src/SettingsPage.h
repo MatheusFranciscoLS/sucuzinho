@@ -2,6 +2,7 @@
 // Configurações (1.3): menu de categorias à esquerda (Áudio, Teste de voz, Aplicativo, Presets e backup, Sobre e ajuda)
 // e, à direita, um cartão com os ajustes da categoria escolhida.
 #include "AppState.h"
+#include "LatencyProbe.h"
 #include "Ui.h"
 
 #include <array>
@@ -37,6 +38,10 @@ private:
     juce::Label pageTitle_, pageSub_;
 
     juce::Label modeLabel_, inLabel_, outLabel_, rateLabel_, bufLabel_, cableHint_, audioInfo_;
+    juce::TextButton measure_{txt("Medir latência pelo cabo")};
+    juce::Label measureInfo_;
+    LatencyProbe probe_;
+    void measureLatency();
     juce::ComboBox modeBox_, inBox_, outBox_, rateBox_, bufBox_;
     juce::Label monitorLabel_, monitorHint_;
     juce::ComboBox monitorBox_;
