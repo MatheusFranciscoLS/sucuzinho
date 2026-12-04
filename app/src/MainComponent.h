@@ -12,7 +12,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-class MainComponent final : public juce::Component {
+class MainComponent final : public juce::Component, public juce::DragAndDropContainer {
 public:
     MainComponent();
     ~MainComponent() override;

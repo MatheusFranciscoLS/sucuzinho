@@ -10,7 +10,23 @@
 #include <vc_core/RecorderGuards.h>
 #include <vc_core/Recording.h>
 
+#include <algorithm>
+#include <functional>
 #include <memory>
+
+// Lista de vozes que aceita arrastar uma voz para outra posição.
+class TakeListBox final : public juce::ListBox, public juce::DragAndDropTarget {
+public:
+    std::function<void(int from, int to)> onMove;
+    bool isInterestedInDragSource(const SourceDetails& d) override { return d.description.toString().startsWith("voz:"); }
+    void itemDropped(const SourceDetails& d) override {
+        const int from = d.description.toString().fromFirstOccurrenceOf("voz:", false, false).getIntValue();
+        const int ins = getInsertionIndexForPosition(d.localPosition.x, d.localPosition.y);
+        const int to = ins > from ? ins - 1 : ins;
+        if (onMove && to != from)
+            onMove(from, std::clamp(to, 0, std::max(0, (getListBoxModel() ? getListBoxModel()->getNumRows() : 0) - 1)));
+    }
+};
 
 class RecorderPage final : public juce::Component, private juce::Timer {
 public:
@@ -79,6 +95,14 @@ private:
     void pickTake(int takeIndex);
     void moveSelectedTake(int delta);
     void deleteSelectedTake();
+    void renameSelectedTake();
+    void startRetake();
+    void finishRetake();
+    void doLoudness(), doDenoise(), doSilences();
+    void markSync();
+    void exportResolve();
+    void runResolveDelivery(const juce::File& parent, const juce::String& name);
+    template <typename Fn> void runBusy(const juce::String& text, Fn&& fn);
     void refreshVoices();
 
     // ---- arquivos
@@ -92,7 +116,7 @@ private:
     void doExport();
     void startExport(int formatIndex, int kind, bool withLabels);
     void runExport(std::vector<std::pair<juce::File, std::pair<std::int64_t, std::int64_t>>> jobs, int formatIndex,
-                   std::vector<std::pair<juce::File, juce::String>> texts);
+                   std::vector<std::pair<juce::File, juce::String>> texts, double outRate = 0.0);
     void saveLabelsText();
     void loadLabelsText();
     juce::String labelsTextFor(std::int64_t a, std::int64_t b) const;
@@ -117,13 +141,14 @@ private:
     juce::ListBox labelList_;
     std::vector<int> markerRows_; // linha da lista de marcadores -> índice em rec_.labels() (takes ficam de fora)
     std::unique_ptr<TakeList> takeModel_;
-    juce::ListBox takeList_;
+    TakeListBox takeList_;
     std::unique_ptr<VoiceList> voiceModel_;
     juce::ListBox voiceList_;
     std::vector<const vc::PresetEntry*> voiceRows_;
     juce::TextEditor voiceSearch_;
     juce::TextButton tabTakes_{"Takes"}, tabMarks_{"Marcadores"}, tabVoices_{"Vozes"}, takeBack_{juce::String::fromUTF8("Para trás")},
-        takeFwd_{"Para frente"}, takeDelete_{"Apagar take"};
+        takeFwd_{"Para frente"}, takeDelete_{"Apagar voz"},
+        takeRetake_{juce::String::fromUTF8("Regravar voz")}, takeRename_{"Dar nome"};
     int sideTab_ = 0, seenApplied_ = -1; // 0 takes, 1 marcadores, 2 vozes
     std::int64_t takeStart_ = 0;         // início do take que está sendo gravado
     float livePeak_ = 0.0f;              // pico recente da gravação em andamento (0..1), para o indicador de sinal
@@ -151,6 +176,7 @@ private:
         openAudio_{juce::String::fromUTF8("Abrir áudio…")},
         openProject_{juce::String::fromUTF8("Abrir sessão…")}, save_{juce::String::fromUTF8("Salvar sessão")},
         saveAs_{juce::String::fromUTF8("Salvar sessão como…")}, revert_{juce::String::fromUTF8("Restaurar versão salva")}, export_{juce::String::fromUTF8("Exportar áudio…")},
+        resolve_{juce::String::fromUTF8("Entregar ao Resolve…")},
         labelEdit_{juce::String::fromUTF8("Editar…")},
         labelRemove_{"Remover"};
     juce::OwnedArray<juce::TextButton> markButtons_;
@@ -166,6 +192,11 @@ private:
     std::unique_ptr<juce::FileOutputStream> recoveryOut_;
     int lastFormat_ = 0;
     int layoutKey_ = -1;
+    int lastRate_ = 0;                    // 0 = taxa da sessão, 1 = 48 kHz (exportar áudio)
+    int retakeIndex_ = -1;                // >= 0: regravando essa voz (o áudio novo espera em pending_ até confirmar)
+    std::vector<float> pending_;
+    int resolveFps_ = 1;                  // índice em vc::frameRates()
+    juce::String resolveStart_{"01:00:00:00"};
 
     JUCE_DECLARE_WEAK_REFERENCEABLE(RecorderPage)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RecorderPage)

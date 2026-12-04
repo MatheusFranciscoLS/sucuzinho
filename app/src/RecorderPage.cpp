@@ -3,6 +3,9 @@
 
 #include "AudioExport.h"
 
+#include <vc_core/AudioTools.h>
+#include <vc_core/ResolveExport.h>
+
 #include <vc_core/OggOpus.h>
 #include <nlohmann/json.hpp>
 
@@ -90,7 +93,7 @@ struct RecorderPage::TakeList final : juce::ListBoxModel {
         g.drawText(juce::String::fromUTF8(t.text.c_str()), 8, 0, 44, h, juce::Justification::centred, false);
         g.setColour(juce::Colours::white);
         g.setFont(juce::FontOptions(13.0f));
-        g.drawText(juce::String("Voz ") + juce::String::fromUTF8(t.text.c_str()), 58, 3, w - 64, h / 2 - 2, juce::Justification::centredLeft, true);
+        g.drawText(txt("Voz ") + juce::String::fromUTF8(t.text.c_str()) + (t.name.empty() ? juce::String() : "  " + juce::String::fromUTF8(t.name.c_str())), 58, 3, w - 64, h / 2 - 2, juce::Justification::centredLeft, true);
         g.setColour(ui::kMuted);
         g.setFont(juce::FontOptions(12.0f));
         g.drawText(WaveformView::formatTime(static_cast<double>(t.start) / sr, false) + " a " +
@@ -103,6 +106,13 @@ struct RecorderPage::TakeList final : juce::ListBoxModel {
             p.pickTake(last);
     }
     void deleteKeyPressed(int) override { p.deleteSelectedTake(); }
+    void listBoxItemDoubleClicked(int row, const juce::MouseEvent&) override {
+        p.takeList_.selectRow(row);
+        p.renameSelectedTake();
+    }
+    juce::var getDragSourceDescription(const juce::SparseSet<int>& rows) override {
+        return rows.isEmpty() || p.mode_ != Mode::Idle ? juce::var() : juce::var("voz:" + juce::String(rows[0]));
+    }
     RecorderPage& p;
 };
 
@@ -152,7 +162,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     voiceModel_ = std::make_unique<VoiceList>(*this);
     voiceList_.setModel(voiceModel_.get());
     voiceList_.setRowHeight(38);
-    for (auto* l : {&takeList_, &voiceList_}) {
+    for (juce::ListBox* l : std::initializer_list<juce::ListBox*>{&takeList_, &voiceList_}) {
         l->setColour(juce::ListBox::backgroundColourId, ui::kCard);
         l->setColour(juce::ListBox::outlineColourId, ui::kLine);
         l->setOutlineThickness(1);
@@ -165,6 +175,22 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     takeBack_.onClick = [this] { moveSelectedTake(-1); };
     takeFwd_.onClick = [this] { moveSelectedTake(1); };
     takeDelete_.onClick = [this] { deleteSelectedTake(); };
+    takeRetake_.onClick = [this] { startRetake(); };
+    takeRename_.onClick = [this] { renameSelectedTake(); };
+    takeRetake_.setTooltip(txt("Grava de novo só a voz escolhida. O número, o nome e os marcadores ficam; as vozes seguintes se ajustam ao novo tamanho."));
+    takeList_.onMove = [this](int from, int to) {
+        if (mode_ != Mode::Idle)
+            return;
+        stopPlayback();
+        if (rec_.moveTake(from, to)) {
+            view_.modelChanged();
+            refreshUi();
+            takeList_.selectRow(to, false, true);
+            setStatus(txt("Voz movida para a posição ") + juce::String(to + 1) + txt(". Os números foram refeitos sozinhos. Ctrl+Z desfaz."));
+        }
+    };
+    resolveFps_ = std::clamp(s_.engine().settings().getIntValue("resolve.fps", 1), 0, static_cast<int>(vc::frameRates().size()) - 1);
+    resolveStart_ = s_.engine().settings().getValue("resolve.start", "01:00:00:00");
 
     info_.setFont(juce::FontOptions(13.0f));
     info_.setJustificationType(juce::Justification::centredRight);
@@ -186,7 +212,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     // Os botões raros (fade, ganho, normalizar, inverter, aplicar preset, manter só a seleção) ficam no menu "Mais".
     toolbarButtons_ = {&undo_,   &redo_,    &cut_,      &copy_,   &paste_,  &delete_, &silence_, &more_,   &zoomIn_,
                        &zoomOut_, &zoomAll_, &zoomSel_, &new_,    &openAudio_, &openProject_, &save_, &saveAs_, &revert_,
-                       &export_, &labelsMenu_};
+                       &export_, &resolve_, &labelsMenu_};
     toast_.setJustificationType(juce::Justification::centredLeft);
     toast_.setFont(juce::FontOptions(14.0f, juce::Font::bold));
     toast_.setColour(juce::Label::backgroundColourId, juce::Colour(0xee14181f));
@@ -201,7 +227,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     more_.onClick = [this] { moreMenu(); };
     for (auto* c : std::initializer_list<juce::Component*>{&view_, &labelList_, &info_, &status_, &markTitle_,
                                                            &record_, &play_, &source_, &compact_, &dirty_, &labelEdit_, &labelRemove_, &takeList_, &voiceList_, &voiceSearch_,
-                                                           &tabTakes_, &tabMarks_, &tabVoices_, &takeBack_, &takeFwd_, &takeDelete_})
+                                                           &tabTakes_, &tabMarks_, &tabVoices_, &takeBack_, &takeFwd_, &takeDelete_, &takeRetake_, &takeRename_})
         addAndMakeVisible(*c);
     for (auto* b : toolbarButtons_)
         addAndMakeVisible(*b);
@@ -253,6 +279,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
         m.addItem(2, txt("Importar marcadores"), mode_ == Mode::Idle && rec_.frames() > 0);
         m.addSeparator();
         m.addItem(3, txt("Atalhos de marcador"));
+        m.addItem(4, txt("Marcar ponto de sincronismo no cursor"), mode_ == Mode::Idle && rec_.frames() > 0);
         juce::WeakReference<RecorderPage> weak(this);
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&labelsMenu_), [weak](int r) {
             if (auto* self = weak.get()) {
@@ -262,9 +289,13 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
                     self->loadLabelsText();
                 else if (r == 3)
                     self->openMarkerKeys();
+                else if (r == 4)
+                    self->markSync();
             }
         });
     };
+    resolve_.onClick = [this] { exportResolve(); };
+    resolve_.setTooltip(txt("Cria uma pasta de entrega para o editor de vídeo: áudio WAV, marcadores coloridos em EDL, vozes em XML e um texto de informações."));
     labelEdit_.onClick = [this] {
         if (const int i = selectedLabelIndex(); i >= 0)
             editLabel(i);
@@ -374,16 +405,21 @@ void RecorderPage::resized() {
     tabs.removeFromLeft(4);
     tabVoices_.setBounds(tabs);
     right.removeFromTop(6);
-    auto btns = sideTab_ == 2 ? juce::Rectangle<int>() : right.removeFromBottom(30);
+    auto btns = sideTab_ == 2 ? juce::Rectangle<int>() : right.removeFromBottom(sideTab_ == 0 ? 66 : 30);
     if (sideTab_ != 2)
         right.removeFromBottom(6);
     if (sideTab_ == 0) {
-        const int bw = (btns.getWidth() - 8) / 3;
-        takeBack_.setBounds(btns.removeFromLeft(bw));
+        auto row1 = btns.removeFromTop(30);
+        btns.removeFromTop(6);
+        const int bw = (row1.getWidth() - 8) / 3;
+        takeBack_.setBounds(row1.removeFromLeft(bw));
+        row1.removeFromLeft(4);
+        takeFwd_.setBounds(row1.removeFromLeft(bw));
+        row1.removeFromLeft(4);
+        takeDelete_.setBounds(row1);
+        takeRetake_.setBounds(btns.removeFromLeft((btns.getWidth() - 4) / 2));
         btns.removeFromLeft(4);
-        takeFwd_.setBounds(btns.removeFromLeft(bw));
-        btns.removeFromLeft(4);
-        takeDelete_.setBounds(btns);
+        takeRename_.setBounds(btns);
     } else {
         labelEdit_.setBounds(btns.removeFromLeft(150));
         btns.removeFromLeft(8);
@@ -436,12 +472,15 @@ void RecorderPage::refreshUi() {
     saveAs_.setEnabled(idle && has);
     revert_.setEnabled(idle && projectFile_.existsAsFile() && rec_.modified());
     export_.setEnabled(idle && has);
+    resolve_.setEnabled(idle && has);
     labelsMenu_.setEnabled(idle && has);
     labelEdit_.setEnabled(labelList_.getSelectedRow() >= 0);
     labelRemove_.setEnabled(labelList_.getSelectedRow() >= 0);
     takeBack_.setEnabled(idle && takeList_.getSelectedRow() > 0);
     takeFwd_.setEnabled(idle && takeList_.getSelectedRow() >= 0 && takeList_.getSelectedRow() < rec_.takeCount() - 1);
     takeDelete_.setEnabled(idle && takeList_.getSelectedRow() >= 0);
+    takeRetake_.setEnabled(idle && takeList_.getSelectedRow() >= 0);
+    takeRename_.setEnabled(idle && takeList_.getSelectedRow() >= 0);
 
     const double sr = rec_.sampleRate();
     juce::String t;
@@ -495,6 +534,8 @@ void RecorderPage::toggleRecord() {
 
 void RecorderPage::startRecording() {
     stopPlayback();
+    if (retakeIndex_ < 0)
+        pending_.clear();
     auto& eng = s_.engine();
     const int src = source_.getSelectedId() == 1 ? AudioEngine::kRecOriginal : AudioEngine::kRecOutput;
     if (!eng.startLongRecording(src)) {
@@ -513,7 +554,7 @@ void RecorderPage::startRecording() {
     diskShown_ = vc::DiskLevel::Ok;
     diskIn_ = 0.0;
     const bool appending = rec_.frames() > 0 && std::abs(rec_.sampleRate() - recordingRate_) < 0.5;
-    if (!appending) {
+    if (retakeIndex_ < 0 && !appending) {
         rec_.reset({}, recordingRate_);
         projectFile_ = juce::File();
     }
@@ -526,9 +567,12 @@ void RecorderPage::startRecording() {
     view_.setFollowEnd(true);
     view_.modelChanged();
     mode_ = Mode::Recording;
-    startRecovery();
+    if (retakeIndex_ < 0)
+        startRecovery();
     if (src == AudioEngine::kRecOutput && eng.muted())
         setStatus(txt("Atenção: o MUDO está ligado, a gravação sairá em silêncio. Gravando…"), true);
+    else if (retakeIndex_ >= 0)
+        setStatus(txt("Regravando a voz ") + juce::String(retakeIndex_ + 1) + txt(". Aperte Parar gravação ao terminar: a voz antiga só é trocada depois que você confirmar."));
     else
         setStatus(txt("Gravando… use as teclas ou os botões coloridos para marcar."));
     refreshUi();
@@ -549,6 +593,10 @@ void RecorderPage::drainRecording() {
             sumSq += static_cast<double>(tmp[i]) * tmp[i];
         }
         total += n;
+        if (retakeIndex_ >= 0) {
+            pending_.insert(pending_.end(), tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(n));
+            continue;
+        }
         rec_.append(tmp.data(), static_cast<std::int64_t>(n));
         if (recoveryOut_)
             recoveryOut_->write(tmp.data(), n * sizeof(float));
@@ -564,8 +612,10 @@ void RecorderPage::drainRecording() {
 juce::String RecorderPage::liveSummary() const {
     if (mode_ != Mode::Recording)
         return {};
-    juce::String t = txt("● GRAVANDO voz ") + juce::String(rec_.takeCount() + 1) + "   " +
-                     WaveformView::formatTime(static_cast<double>(rec_.frames() - takeStart_) / rec_.sampleRate(), false);
+    const double secsNow = retakeIndex_ >= 0 ? static_cast<double>(pending_.size()) / recordingRate_
+                                                : static_cast<double>(rec_.frames() - takeStart_) / rec_.sampleRate();
+    juce::String t = (retakeIndex_ >= 0 ? txt("● REGRAVANDO voz ") + juce::String(retakeIndex_ + 1) : txt("● GRAVANDO voz ") + juce::String(rec_.takeCount() + 1)) + "   " +
+                     WaveformView::formatTime(secsNow, false);
     if (silentSecs_ > 2.0)
         t << txt("   Sem sinal: confira o microfone");
     else if (livePeak_ >= 0.98f)
@@ -597,6 +647,10 @@ void RecorderPage::checkDisk(bool) {
 void RecorderPage::stopRecording() {
     s_.engine().stopLongRecording();
     drainRecording();
+    if (retakeIndex_ >= 0) {
+        finishRetake();
+        return;
+    }
     const int takeIdx = rec_.endTake(takeStart_); // fecha a voz: vira o take número takeIdx+1
     recoveryOut_.reset(); // o arquivo de recuperação fica até o projeto ser salvo
     writeRecoveryMeta();
@@ -628,7 +682,7 @@ void RecorderPage::timerCallback() {
             setStatus(txt("O dispositivo mudou de taxa de amostragem: a gravação foi interrompida (o que já foi gravado está salvo na aba)."), true);
             return;
         }
-        if (rec_.seconds() >= kMaxSeconds) {
+        if (rec_.seconds() >= kMaxSeconds || static_cast<double>(pending_.size()) / recordingRate_ >= kMaxSeconds) {
             stopRecording();
             setStatus(txt("Limite de 2 horas atingido: a gravação parou. Salve a sessão e grave de novo se precisar de mais."), true);
             return;
@@ -876,7 +930,10 @@ bool RecorderPage::addMarker(int category, const juce::String& via) {
     // O marcador fica sempre no INÍCIO da voz (take): gravando, no início do take atual; parado, no início do take
     // que contém o cursor. Com seleção, marca o trecho selecionado; sem takes, vale o ponto do cursor.
     std::int64_t pos;
-    if (mode_ == Mode::Recording) {
+    if (mode_ == Mode::Recording && retakeIndex_ >= 0) {
+        const auto tk = rec_.takes();
+        pos = retakeIndex_ < static_cast<int>(tk.size()) ? tk[static_cast<std::size_t>(retakeIndex_)].start : 0;
+    } else if (mode_ == Mode::Recording) {
         drainRecording();
         pos = takeStart_;
     } else if (view_.hasSelection()) {
@@ -901,7 +958,7 @@ bool RecorderPage::addMarker(int category, const juce::String& via) {
         idx = rec_.addLabel(pos, pos, category);
     else
         idx = rec_.addLabel(view_.selStart(), view_.selEnd(), category);
-    if (mode_ == Mode::Recording)
+    if (mode_ == Mode::Recording && retakeIndex_ < 0)
         writeRecoveryMeta();
     view_.setSelectedLabel(idx);
     refreshUi();
@@ -1037,6 +1094,8 @@ void RecorderPage::setSideTab(int tab) {
     takeBack_.setVisible(tab == 0);
     takeFwd_.setVisible(tab == 0);
     takeDelete_.setVisible(tab == 0);
+    takeRetake_.setVisible(tab == 0);
+    takeRename_.setVisible(tab == 0);
     labelList_.setVisible(tab == 1);
     labelEdit_.setVisible(tab == 1);
     labelRemove_.setVisible(tab == 1);
@@ -1139,6 +1198,10 @@ void RecorderPage::moreMenu() {
     m.addSeparator();
     m.addItem(6, txt("Aplicar preset ativo"), has);
     m.addItem(7, txt("Manter só a seleção"), sel);
+    m.addSeparator();
+    m.addItem(8, txt("Normalizar por loudness…"), has);
+    m.addItem(9, txt("Reduzir ruído…"), has);
+    m.addItem(10, txt("Cortar silêncios…"), has);
     juce::WeakReference<RecorderPage> weak(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&more_), [weak](int r) {
         auto* self = weak.get();
@@ -1152,6 +1215,9 @@ void RecorderPage::moreMenu() {
         case 5: self->doReverse(); break;
         case 6: self->doApplyPreset(); break;
         case 7: self->doTrim(); break;
+        case 8: self->doLoudness(); break;
+        case 9: self->doDenoise(); break;
+        case 10: self->doSilences(); break;
         default: break;
         }
     });
@@ -1638,6 +1704,8 @@ void RecorderPage::doExport() {
             anyMarker = anyMarker || !l.take;
         w->getComboBoxComponent("lab")->setSelectedItemIndex(anyMarker ? 1 : 0, juce::dontSendNotification);
     }
+    w->addComboBox("rate", {txt("Taxa da sessão"), "48 kHz"}, txt("Taxa de amostragem"));
+    w->getComboBoxComponent("rate")->setSelectedItemIndex(lastRate_, juce::dontSendNotification);
     w->addButton("Exportar", 1, juce::KeyPress(juce::KeyPress::returnKey));
     w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
     juce::WeakReference<RecorderPage> weak(this);
@@ -1649,6 +1717,7 @@ void RecorderPage::doExport() {
                            const int f = w->getComboBoxComponent("fmt")->getSelectedItemIndex();
                            const int s = std::clamp(w->getComboBoxComponent("scope")->getSelectedItemIndex(), 0, static_cast<int>(kinds.size()) - 1);
                            const bool lab = w->getComboBoxComponent("lab")->getSelectedItemIndex() == 1;
+                           self->lastRate_ = w->getComboBoxComponent("rate")->getSelectedItemIndex();
                            self->startExport(f, kinds[static_cast<std::size_t>(s)], lab);
                        }),
                        true);
@@ -1671,7 +1740,7 @@ void RecorderPage::startExport(int formatIndex, int kind, bool withLabels) {
             std::vector<std::pair<juce::File, std::pair<std::int64_t, std::int64_t>>> jobs;
             for (const auto& sl : kind == 3 ? vc::takeSlices(self->rec_.labels()) : vc::labelSlices(self->rec_.labels()))
                 jobs.push_back({dir.getChildFile(AppState::fromUtf8(sl.name) + "." + fi2.ext).getNonexistentSibling(true), {sl.start, sl.end}});
-            self->runExport(std::move(jobs), formatIndex, {});
+            self->runExport(std::move(jobs), formatIndex, {}, self->lastRate_ == 1 ? 48000.0 : 0.0);
         });
         return;
     }
@@ -1691,12 +1760,12 @@ void RecorderPage::startExport(int formatIndex, int kind, bool withLabels) {
                               std::vector<std::pair<juce::File, juce::String>> texts;
                               if (withLabels)
                                   texts.push_back({f.withFileExtension("txt"), self->labelsTextFor(a, b)});
-                              self->runExport(std::move(jobs), formatIndex, std::move(texts));
+                              self->runExport(std::move(jobs), formatIndex, std::move(texts), self->lastRate_ == 1 ? 48000.0 : 0.0);
                           });
 }
 
 void RecorderPage::runExport(std::vector<std::pair<juce::File, std::pair<std::int64_t, std::int64_t>>> jobs, int formatIndex,
-                             std::vector<std::pair<juce::File, juce::String>> texts) {
+                             std::vector<std::pair<juce::File, juce::String>> texts, double outRate) {
     if (jobs.empty()) {
         setStatus(txt("Nada para exportar: não há marcadores de região (selecione um trecho e marque)."), true);
         return;
@@ -1708,11 +1777,18 @@ void RecorderPage::runExport(std::vector<std::pair<juce::File, std::pair<std::in
     const float* base = rec_.samples().data(); // a gravação não muda enquanto está "ocupado"
     const double sr = rec_.sampleRate();
     juce::WeakReference<RecorderPage> weak(this);
-    juce::Thread::launch([weak, jobs = std::move(jobs), texts = std::move(texts), fmt, base, sr] {
+    juce::Thread::launch([weak, jobs = std::move(jobs), texts = std::move(texts), fmt, base, sr, outRate] {
         vc::Status first = vc::Status::success();
         int done = 0;
         for (const auto& [file, range] : jobs) {
-            const auto st = audioexport::write(file, base + range.first, range.second - range.first, sr, fmt);
+            vc::Status st = vc::Status::success();
+            if (outRate > 0.0 && std::abs(outRate - sr) > 0.5) { // reamostra de verdade (a duração se mantém)
+                const std::vector<float> piece(base + range.first, base + range.second);
+                const auto conv = vc::resample(piece, sr, outRate);
+                st = audioexport::write(file, conv.data(), static_cast<std::int64_t>(conv.size()), outRate, fmt);
+            } else {
+                st = audioexport::write(file, base + range.first, range.second - range.first, sr, fmt);
+            }
             if (st)
                 ++done;
             else if (first)
@@ -1849,7 +1925,7 @@ void RecorderPage::writeRecoveryMeta() {
     j["sampleRate"] = recordingRate_;
     nlohmann::json ls = nlohmann::json::array();
     for (const auto& l : rec_.labels())
-        ls.push_back({{"start", l.start}, {"end", l.end}, {"category", l.category}, {"text", l.text}, {"take", l.take}});
+        ls.push_back({{"start", l.start}, {"end", l.end}, {"category", l.category}, {"text", l.text}, {"take", l.take}, {"id", l.id}, {"name", l.name}});
     if (mode_ == Mode::Recording) // a voz em andamento ainda não é take: entra aqui para a recuperação saber onde ela começa
         ls.push_back({{"start", takeStart_}, {"end", std::int64_t{1} << 50}, {"category", 0}, {"text", ""}, {"take", true}});
     j["labels"] = std::move(ls);
@@ -1894,6 +1970,8 @@ void RecorderPage::checkRecovery() {
             l.category = e.value("category", vc::kMarkerCategoryCount - 1);
             l.text = e.value("text", std::string{});
             l.take = e.value("take", false);
+            l.id = e.value("id", 0);
+            l.name = e.value("name", std::string{});
             labels.push_back(std::move(l));
         }
     } catch (const std::exception&) {
@@ -1926,4 +2004,300 @@ RecorderPage::~RecorderPage() {
     if (mode_ == Mode::Recording)
         s_.engine().stopLongRecording();
     s_.player().stop();
+}
+
+// ---- 1.2.0: nome da voz, regravar, ferramentas de áudio e entrega ao Resolve ------------------------------------------
+void RecorderPage::renameSelectedTake() {
+    const int i = selectedTake();
+    const auto tk = rec_.takes();
+    if (mode_ != Mode::Idle || i < 0 || i >= static_cast<int>(tk.size()))
+        return;
+    auto* w = new juce::AlertWindow(txt("Nome da voz ") + juce::String(i + 1), txt("O nome aparece na lista, nos arquivos exportados e no editor de vídeo. Deixe vazio para tirar o nome."),
+                                    juce::MessageBoxIconType::NoIcon, this);
+    w->addTextEditor("nome", juce::String::fromUTF8(tk[static_cast<std::size_t>(i)].name.c_str()), txt("Nome"));
+    w->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    juce::WeakReference<RecorderPage> weak(this);
+    w->enterModalState(true,
+                       juce::ModalCallbackFunction::create([weak, w, i](int result) {
+                           auto* self = weak.get();
+                           if (result != 1 || !self)
+                               return;
+                           const auto name = w->getTextEditorContents("nome").trim().substring(0, 60);
+                           if (self->rec_.renameTake(i, name.toStdString())) {
+                               self->refreshUi();
+                               self->takeList_.repaint();
+                               self->takeList_.selectRow(i, false, true);
+                               self->setStatus(txt("Voz ") + juce::String(i + 1) + (name.isEmpty() ? txt(": nome removido.") : txt(" agora se chama ") + name + "."));
+                           }
+                       }),
+                       true);
+}
+
+void RecorderPage::startRetake() {
+    const int i = selectedTake();
+    if (mode_ != Mode::Idle || i < 0 || i >= rec_.takeCount())
+        return;
+    retakeIndex_ = i;
+    pending_.clear();
+    startRecording();
+    if (mode_ != Mode::Recording)
+        retakeIndex_ = -1; // não conseguiu começar
+}
+
+void RecorderPage::finishRetake() {
+    const int idx = retakeIndex_;
+    retakeIndex_ = -1;
+    mode_ = Mode::Idle;
+    view_.setFollowEnd(false);
+    view_.modelChanged();
+    std::vector<float> fresh = std::move(pending_);
+    pending_.clear();
+    refreshUi();
+    if (fresh.empty() || idx < 0 || idx >= rec_.takeCount()) {
+        setStatus(txt("Nada foi gravado: a voz antiga continua como estava."), true);
+        return;
+    }
+    if (std::abs(recordingRate_ - rec_.sampleRate()) > 0.5)
+        fresh = vc::resample(fresh, recordingRate_, rec_.sampleRate());
+    // ouve a nova antes de decidir
+    {
+        juce::AudioBuffer<float> buf(1, static_cast<int>(fresh.size()));
+        std::memcpy(buf.getWritePointer(0), fresh.data(), sizeof(float) * fresh.size());
+        const auto err = s_.player().playBuffer(buf, rec_.sampleRate());
+        if (err.isNotEmpty())
+            setStatus(err, true);
+    }
+    const double newSecs = static_cast<double>(fresh.size()) / rec_.sampleRate();
+    const auto tk = rec_.takes();
+    const double oldSecs = static_cast<double>(tk[static_cast<std::size_t>(idx)].end - tk[static_cast<std::size_t>(idx)].start) / rec_.sampleRate();
+    auto data = std::make_shared<std::vector<float>>(std::move(fresh));
+    juce::WeakReference<RecorderPage> weak(this);
+    ui::confirm(txt("Trocar a voz ") + juce::String(idx + 1) + "?",
+                txt("A nova gravação (") + secs(newSecs) + txt(") está tocando no fone de teste. Ela substitui a voz antiga (") + secs(oldSecs) +
+                    txt("). Os marcadores e o nome ficam; as vozes seguintes se ajustam ao novo tamanho. Dá para desfazer com Ctrl+Z."),
+                [weak, data, idx] {
+                    auto* self = weak.get();
+                    if (!self || self->mode_ != Mode::Idle)
+                        return;
+                    self->stopPlayback();
+                    if (self->rec_.replaceTake(idx, std::move(*data))) {
+                        self->view_.modelChanged();
+                        self->refreshUi();
+                        self->takeList_.selectRow(idx, false, true);
+                        self->pickTake(idx);
+                        self->setStatus(txt("Voz ") + juce::String(idx + 1) + txt(" regravada. Ctrl+Z volta para a antiga."));
+                    }
+                });
+}
+
+template <typename Fn>
+void RecorderPage::runBusy(const juce::String& text, Fn&& fn) {
+    stopPlayback();
+    mode_ = Mode::Busy;
+    setStatus(text);
+    refreshUi();
+    juce::WeakReference<RecorderPage> weak(this);
+    juce::Thread::launch([weak, fn = std::forward<Fn>(fn)]() mutable {
+        auto done = fn(); // roda fora da tela e devolve o que fazer na tela
+        juce::MessageManager::callAsync([weak, done = std::move(done)]() mutable {
+            if (auto* self = weak.get()) {
+                self->mode_ = Mode::Idle;
+                done(*self);
+            }
+        });
+    });
+}
+
+void RecorderPage::doLoudness() {
+    if (rec_.frames() == 0)
+        return;
+    const auto [a, b] = rangeOrAll();
+    ui::askText(this, txt("Normalizar por loudness"),
+                txt("Volume alvo em LUFS (padrão BS.1770). -16 é comum em vídeo e podcast; -14 para redes sociais. O pico verdadeiro nunca passa de -1 dBTP. Vale para a seleção (ou a gravação toda)."),
+                "-16", [this, a, b](juce::String v) {
+                    const double target = v.replaceCharacter(',', '.').getDoubleValue();
+                    if (!(target >= -40.0 && target <= -6.0)) {
+                        setStatus(txt("Use um valor entre -40 e -6 LUFS."), true);
+                        return;
+                    }
+                    auto piece = std::make_shared<std::vector<float>>(rec_.copyRange(a, b));
+                    const double sr = rec_.sampleRate();
+                    runBusy(txt("Medindo o volume…"), [piece, sr, target, a, b] {
+                        const auto m = vc::measureLoudness(piece->data(), piece->size(), sr);
+                        bool limited = false;
+                        const double gain = vc::loudnessGainDb(m, target, -1.0, limited);
+                        return [m, gain, limited, target, a, b](RecorderPage& self) {
+                            if (!m.valid) {
+                                self.refreshUi();
+                                self.setStatus(txt("Não deu para medir: o trecho tem menos de meio segundo ou está quase mudo."), true);
+                                return;
+                            }
+                            const bool ok = self.rec_.amplify(a, b, static_cast<float>(gain));
+                            self.commit(ok, txt("Volume era ") + juce::String(m.integratedLufs, 1) + txt(" LUFS (pico ") + juce::String(m.truePeakDb, 1) +
+                                                txt(" dBTP). Ganho de ") + juce::String(gain, 1) + txt(" dB aplicado") +
+                                                (limited ? txt(": parou antes do alvo por causa do teto de pico (-1 dBTP). ") : txt(" para chegar a ") + juce::String(target, 1) + " LUFS. ") +
+                                                txt("Ctrl+Z desfaz."));
+                        };
+                    });
+                });
+}
+
+void RecorderPage::doDenoise() {
+    if (rec_.frames() == 0)
+        return;
+    const auto [a, b] = rangeOrAll();
+    auto piece = std::make_shared<std::vector<float>>(rec_.copyRange(a, b));
+    const double sr = rec_.sampleRate();
+    runBusy(txt("Reduzindo ruído… (pode levar alguns segundos)"), [piece, sr, a, b] {
+        auto out = std::make_shared<std::vector<float>>(vc::denoise(*piece, sr, 1.0f));
+        return [out, a, b](RecorderPage& self) {
+            const bool ok = self.rec_.replaceRange(a, b, std::move(*out));
+            self.view_.setSelection(a, b);
+            self.commit(ok, txt("Ruído reduzido no trecho (mesma duração). Ouça antes de exportar; Ctrl+Z desfaz."));
+        };
+    });
+}
+
+void RecorderPage::doSilences() {
+    if (rec_.frames() == 0)
+        return;
+    const auto [a, b] = rangeOrAll();
+    const auto piece = rec_.copyRange(a, b);
+    vc::SilenceOptions o; // abaixo de -45 dB por mais de 0,6 s; deixa 0,25 s de cada lado; não mexe no silêncio do início
+    auto found = vc::findSilences(piece.data(), piece.size(), rec_.sampleRate(), o);
+    if (found.empty()) {
+        ui::showMessage(txt("Cortar silêncios"), txt("Não achei pausas longas o bastante (mais de 0,6 s abaixo de -45 dB) no trecho."));
+        return;
+    }
+    std::int64_t total = 0;
+    for (auto& r : found) {
+        total += r.second - r.first;
+        r.first += a;
+        r.second += a;
+    }
+    const int n = static_cast<int>(found.size());
+    ui::confirm(txt("Cortar silêncios"),
+                juce::String(n) + (n == 1 ? txt(" pausa será removida, ") : txt(" pausas serão removidas, ")) + secs(static_cast<double>(total) / rec_.sampleRate()) +
+                    txt(" no total. Fica 0,25 s de folga de cada lado e o silêncio do início é mantido. Atenção: o que vem depois de cada corte anda para trás, então o áudio deixa de bater com um vídeo já montado. Dá para desfazer com Ctrl+Z."),
+                [this, found = std::move(found), n] {
+                    stopPlayback();
+                    const bool ok = rec_.deleteRanges(found);
+                    view_.clearSelection();
+                    view_.modelChanged();
+                    commit(ok, juce::String(n) + txt(" silêncios cortados. Ctrl+Z desfaz."));
+                });
+}
+
+void RecorderPage::markSync() {
+    if (mode_ != Mode::Idle || rec_.frames() == 0)
+        return;
+    const auto pos = std::clamp<std::int64_t>(view_.cursor(), 0, rec_.frames());
+    const int idx = rec_.addLabel(pos, pos, 15, "SYNC");
+    view_.modelChanged();
+    refreshUi();
+    if (idx >= 0)
+        setStatus(txt("Ponto de sincronismo marcado em ") + WaveformView::formatTime(static_cast<double>(pos) / rec_.sampleRate(), true) +
+                  txt(". No editor de vídeo, alinhe esse marcador com uma batida ou palmas do vídeo."));
+}
+
+void RecorderPage::exportResolve() {
+    if (rec_.frames() == 0 || mode_ != Mode::Idle)
+        return;
+    stopPlayback();
+    auto* w = new juce::AlertWindow(txt("Entregar ao Resolve"),
+                                    txt("Cria uma pasta com o áudio (WAV 24 bits, 48 kHz), as vozes em XML, os marcadores coloridos em EDL e um texto de informações."),
+                                    juce::MessageBoxIconType::NoIcon, this);
+    w->addTextEditor("nome", baseFileName(), txt("Nome base dos arquivos"));
+    juce::StringArray fps;
+    for (const auto& f : vc::frameRates())
+        fps.add(juce::String::fromUTF8(vc::frameRateLabel(f).c_str()));
+    w->addComboBox("fps", fps, txt("Taxa de quadros do projeto de vídeo"));
+    w->getComboBoxComponent("fps")->setSelectedItemIndex(resolveFps_, juce::dontSendNotification);
+    w->addTextEditor("tc", resolveStart_, txt("Timecode onde a gravação começa (hh:mm:ss:ff)"));
+    w->addButton("Escolher pasta…", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    juce::WeakReference<RecorderPage> weak(this);
+    w->enterModalState(true,
+                       juce::ModalCallbackFunction::create([weak, w](int result) {
+                           auto* self = weak.get();
+                           if (result != 1 || !self)
+                               return;
+                           const auto name = juce::File::createLegalFileName(w->getTextEditorContents("nome").trim());
+                           const int fpsIdx = std::clamp(w->getComboBoxComponent("fps")->getSelectedItemIndex(), 0, static_cast<int>(vc::frameRates().size()) - 1);
+                           const auto tc = w->getTextEditorContents("tc").trim();
+                           std::int64_t dummy = 0;
+                           if (name.isEmpty() || !vc::parseTimecode(tc.toStdString(), vc::frameRates()[static_cast<std::size_t>(fpsIdx)], dummy)) {
+                               ui::showMessage(txt("Entregar ao Resolve"), txt("Confira o nome e o timecode (formato 01:00:00:00; com drop frame use ponto e vírgula antes dos quadros)."), true);
+                               return;
+                           }
+                           self->resolveFps_ = fpsIdx;
+                           self->resolveStart_ = tc;
+                           self->s_.engine().settings().setValue("resolve.fps", fpsIdx);
+                           self->s_.engine().settings().setValue("resolve.start", tc);
+                           self->s_.engine().settings().saveIfNeeded();
+                           const auto def = self->lastExportDir_.exists() ? self->lastExportDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+                           self->chooser_ = std::make_unique<juce::FileChooser>(txt("Onde criar a pasta de entrega?"), def);
+                           self->chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                                                       [weak, name](const juce::FileChooser& fc) {
+                                                           auto* s2 = weak.get();
+                                                           const auto parent = fc.getResult();
+                                                           if (!s2 || parent == juce::File())
+                                                               return;
+                                                           s2->lastExportDir_ = parent;
+                                                           s2->runResolveDelivery(parent, name);
+                                                       });
+                       }),
+                       true);
+}
+
+void RecorderPage::runResolveDelivery(const juce::File& parent, const juce::String& name) {
+    const auto dir = parent.getNonexistentChildFile(name + "_Entrega", "", false);
+    if (!dir.createDirectory()) {
+        ui::showMessage(txt("Entregar ao Resolve"), txt("Não consegui criar a pasta ") + dir.getFullPathName() + txt(". Confira se há espaço e permissão."), true);
+        return;
+    }
+    vc::ResolveOptions o;
+    o.fps = vc::frameRates()[static_cast<std::size_t>(resolveFps_)];
+    o.startTimecode = resolveStart_.toStdString();
+    o.outRate = 48000;
+    o.title = name.toStdString();
+    o.wavFileName = (name + "_Master.wav").toStdString();
+    const auto wav = dir.getChildFile(juce::String::fromUTF8(o.wavFileName.c_str()));
+    o.wavAbsolutePath = wav.getFullPathName().toStdString();
+    const auto labels = rec_.labels();
+    const double sr = rec_.sampleRate();
+    const auto total = rec_.frames();
+    auto samples = std::make_shared<std::vector<float>>(rec_.samples());
+    const auto xmlFile = dir.getChildFile(name + "_Vozes.xml"), edlFile = dir.getChildFile(name + "_Marcadores.edl"),
+               infoFile = dir.getChildFile(name + "_Informacoes.txt");
+    runBusy(txt("Criando a pasta de entrega…"), [=] {
+        vc::Status st = vc::Status::success();
+        const auto conv = vc::resample(*samples, sr, 48000.0);
+        st = audioexport::write(wav, conv.data(), static_cast<std::int64_t>(conv.size()), 48000.0, audioexport::Format::Wav24);
+        if (st) {
+            // as posições do XML e do EDL são calculadas a partir das amostras da sessão e convertidas para 48 kHz
+            const auto xml = vc::buildFcp7Xml(labels, total, sr, o);
+            const auto edl = vc::buildMarkerEdl(labels, sr, o);
+            const auto info = vc::buildDeliveryInfo(labels, total, sr, o, JUCE_APPLICATION_VERSION_STRING);
+            const bool a = xmlFile.replaceWithText(juce::String::fromUTF8(xml.c_str()), false, false, "\n");
+            const bool b = edlFile.replaceWithText(juce::String::fromUTF8(edl.c_str()), false, false, "\r\n");
+            const bool c = infoFile.replaceWithText(juce::String::fromUTF8(info.c_str()), false, false, "\r\n");
+            if (!(a && b && c))
+                st = vc::Status::fail("Não consegui gravar os arquivos de texto da entrega.");
+        }
+        return [st, dir, wav](RecorderPage& self) {
+            self.refreshUi();
+            if (!st) {
+                self.setStatus(txt("Falha na entrega: ") + AppState::fromUtf8(st.message), true);
+                ui::showMessage(txt("Entregar ao Resolve"), AppState::fromUtf8(st.message), true);
+                return;
+            }
+            self.setStatus(txt("Entrega criada em ") + dir.getFullPathName());
+            ui::showMessage(txt("Entrega criada"),
+                            txt("Pasta: ") + dir.getFullPathName() + "\n\n" + txt("Áudio: ") + wav.getFileName() + " (" +
+                                juce::File::descriptionOfSizeInBytes(wav.getSize()) + ")\n" +
+                                txt("Leia o arquivo Informacoes.txt: ele explica como importar o XML e o EDL. A compatibilidade com o Resolve ainda precisa ser conferida abrindo os arquivos nele."));
+        };
+    });
 }
