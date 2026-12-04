@@ -247,3 +247,10 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - **XML:** FCP7 xmeml (um clipe por voz apontando para um WAV único); os marcadores ficam no EDL, não no XML, para não arriscar a ordem dos elementos que o Resolve exige.
 - **Loudness:** BS.1770 com filtro K, blocos de 400 ms, portas -70 LUFS e -10 LU; pico verdadeiro por sobreamostragem 4x (estimativa, não o filtro oficial de 48 pontos). Reamostragem própria (seno cardinal com janela Blackman-Harris, 24 cruzamentos) para exportar em 48 kHz sem depender de biblioteca.
 - **Recortes que o dono não pediu mas ficaram de fora:** ligar/desligar categoria de marcador (sem uso claro), renomear categorias (são a legenda do dono).
+
+## Rodada 18 (04/12/2026): revisão visual do ChatGPT sobre a 1.2.0
+- Enviados 7 prints (Painel, Biblioteca, Editor, Gravador, Soundboard, Atalhos, Configurações com o caminho do usuário ocultado). Veredito: base visual coerente; refinar, não refazer.
+- **Aceito e feito na 1.2.0:** o botão passou de "Entregar ao Resolve" para **"Gerar pacote para o Resolve"** (não promete o que ainda não foi validado no Resolve); a aba Atalhos agora diz onde ficam os atalhos de marcador.
+- **Fica para a 1.3 (visual e usabilidade, nada de lógica):** Gravador com menos botões visíveis e mais destaque para Gravar, Marcadores e pacote; Painel com menos cartões de sugestão e botões de pitch rápido mais claros; Biblioteca com ações secundárias num menu; Editor com efeitos recolhíveis e modo simples/avançado; Soundboard com cartões mostrando duração e tecla e diferença entre "monitorar" e "prévia"; Configurações com perfis (Compatibilidade, Equilibrado, Baixa latência); todos os atalhos globais reunidos na aba Atalhos.
+- **Identidade visual (opinião do ChatGPT, a combinar com o dono):** não redesenhar tudo agora; 1.3 tipografia, espaçamento, contraste e ícones; 1.4 logotipo, ícone, paleta oficial e fonte; 1.5 aplicar às sete telas com componentes unificados; manter o tema escuro e as 16 cores dos marcadores independentes da cor da marca.
+- Não aceito: renomear "voz" para "take" (a palavra do dono é "voz").

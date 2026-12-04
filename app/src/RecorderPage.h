@@ -176,7 +176,7 @@ private:
         openAudio_{juce::String::fromUTF8("Abrir áudio…")},
         openProject_{juce::String::fromUTF8("Abrir sessão…")}, save_{juce::String::fromUTF8("Salvar sessão")},
         saveAs_{juce::String::fromUTF8("Salvar sessão como…")}, revert_{juce::String::fromUTF8("Restaurar versão salva")}, export_{juce::String::fromUTF8("Exportar áudio…")},
-        resolve_{juce::String::fromUTF8("Entregar ao Resolve…")},
+        resolve_{juce::String::fromUTF8("Gerar pacote para o Resolve…")},
         labelEdit_{juce::String::fromUTF8("Editar…")},
         labelRemove_{"Remover"};
     juce::OwnedArray<juce::TextButton> markButtons_;

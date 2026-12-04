@@ -50,5 +50,5 @@ O Sucuzinho agora também grava e edita.
 - **Mais ▾ → Reduzir ruído**: tira o chiado do trecho (mesma duração).
 - **Mais ▾ → Cortar silêncios**: remove pausas longas (acima de 0,6 s e abaixo de -45 dB), deixando 0,25 s de folga e mantendo o silêncio do início. Um só Ctrl+Z desfaz tudo. Avisa que o áudio deixa de bater com um vídeo já montado.
 - **Exportar áudio** com *Taxa de amostragem*: a da sessão ou 48 kHz (reamostragem de qualidade).
-- **Entregar ao Resolve…**: cria uma pasta com o áudio (WAV 24 bits, 48 kHz), as vozes em XML, os marcadores coloridos em EDL e um texto de informações com o passo a passo. Taxa de quadros (inclui 23,976, 29,97 e drop frame) e timecode inicial à escolha.
+- **Gerar pacote para o Resolve…**: cria uma pasta com o áudio (WAV 24 bits, 48 kHz), as vozes em XML, os marcadores coloridos em EDL e um texto de informações com o passo a passo. Taxa de quadros (inclui 23,976, 29,97 e drop frame) e timecode inicial à escolha.
 - **Marcador de sincronismo (SYNC)** no cursor: *Marcadores ▾ → Marcar ponto de sincronismo*.

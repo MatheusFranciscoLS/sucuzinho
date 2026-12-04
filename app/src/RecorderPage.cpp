@@ -2206,7 +2206,7 @@ void RecorderPage::exportResolve() {
     if (rec_.frames() == 0 || mode_ != Mode::Idle)
         return;
     stopPlayback();
-    auto* w = new juce::AlertWindow(txt("Entregar ao Resolve"),
+    auto* w = new juce::AlertWindow(txt("Pacote para o Resolve"),
                                     txt("Cria uma pasta com o áudio (WAV 24 bits, 48 kHz), as vozes em XML, os marcadores coloridos em EDL e um texto de informações."),
                                     juce::MessageBoxIconType::NoIcon, this);
     w->addTextEditor("nome", baseFileName(), txt("Nome base dos arquivos"));
@@ -2229,7 +2229,7 @@ void RecorderPage::exportResolve() {
                            const auto tc = w->getTextEditorContents("tc").trim();
                            std::int64_t dummy = 0;
                            if (name.isEmpty() || !vc::parseTimecode(tc.toStdString(), vc::frameRates()[static_cast<std::size_t>(fpsIdx)], dummy)) {
-                               ui::showMessage(txt("Entregar ao Resolve"), txt("Confira o nome e o timecode (formato 01:00:00:00; com drop frame use ponto e vírgula antes dos quadros)."), true);
+                               ui::showMessage(txt("Pacote para o Resolve"), txt("Confira o nome e o timecode (formato 01:00:00:00; com drop frame use ponto e vírgula antes dos quadros)."), true);
                                return;
                            }
                            self->resolveFps_ = fpsIdx;
@@ -2255,7 +2255,7 @@ void RecorderPage::exportResolve() {
 void RecorderPage::runResolveDelivery(const juce::File& parent, const juce::String& name) {
     const auto dir = parent.getNonexistentChildFile(name + "_Entrega", "", false);
     if (!dir.createDirectory()) {
-        ui::showMessage(txt("Entregar ao Resolve"), txt("Não consegui criar a pasta ") + dir.getFullPathName() + txt(". Confira se há espaço e permissão."), true);
+        ui::showMessage(txt("Pacote para o Resolve"), txt("Não consegui criar a pasta ") + dir.getFullPathName() + txt(". Confira se há espaço e permissão."), true);
         return;
     }
     vc::ResolveOptions o;
@@ -2291,11 +2291,11 @@ void RecorderPage::runResolveDelivery(const juce::File& parent, const juce::Stri
             self.refreshUi();
             if (!st) {
                 self.setStatus(txt("Falha na entrega: ") + AppState::fromUtf8(st.message), true);
-                ui::showMessage(txt("Entregar ao Resolve"), AppState::fromUtf8(st.message), true);
+                ui::showMessage(txt("Pacote para o Resolve"), AppState::fromUtf8(st.message), true);
                 return;
             }
             self.setStatus(txt("Entrega criada em ") + dir.getFullPathName());
-            ui::showMessage(txt("Entrega criada"),
+            ui::showMessage(txt("Pacote criado"),
                             txt("Pasta: ") + dir.getFullPathName() + "\n\n" + txt("Áudio: ") + wav.getFileName() + " (" +
                                 juce::File::descriptionOfSizeInBytes(wav.getSize()) + ")\n" +
                                 txt("Leia o arquivo Informacoes.txt: ele explica como importar o XML e o EDL. A compatibilidade com o Resolve ainda precisa ser conferida abrindo os arquivos nele."));

@@ -100,6 +100,7 @@ void HotkeysPage::timerCallback() {
                   << " = " << AppState::fromUtf8(e.preset.name);
         if (n == 0)
             v << txt("marque favoritos (★) na Biblioteca: o 1º vira Ctrl + Shift + 1, o 2º Ctrl + Shift + 2... (até 9).");
+        v << txt("  ·  Atalhos de marcador (valem gravando): aba Gravador, Marcadores, Atalhos de marcador.");
         voices_.setText(v, juce::dontSendNotification);
     }
     if (enabled_.getToggleState() != hk_.enabled())
