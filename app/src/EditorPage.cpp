@@ -44,7 +44,7 @@ EditorPage::EditorPage(AppState& state) : s_(state) {
         if (!st)
             ui::showMessage("Sobrescrever", AppState::fromUtf8(st.message), true);
         else
-            hint_.setText(txt("Preset atualizado (a versão anterior ficou em backup)."), juce::dontSendNotification);
+            hint_.setText(txt("Preset atualizado. A versão anterior ficou no backup."), juce::dontSendNotification);
         refresh();
     };
     revert_.onClick = [this] {
@@ -102,7 +102,7 @@ void EditorPage::refresh() {
 }
 
 void EditorPage::saveAsNew() {
-    ui::askText(this, "Salvar como novo preset", "Nome do novo preset (vai para \"Meus presets\"):", {},
+    ui::askText(this, "Salvar como novo preset", "Nome do novo preset. Ele fica na pasta \"Meus presets\".", {},
                 [this](juce::String name) {
                     const auto st = s_.saveAsNew(name, {});
                     if (!st)

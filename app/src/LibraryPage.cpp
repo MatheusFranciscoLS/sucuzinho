@@ -352,8 +352,8 @@ juce::PopupMenu LibraryPage::folderMenu(const std::string& exclude, int baseId) 
 
 void LibraryPage::newFolder() {
     ui::askText(this, "Nova pasta",
-                folderFilter_.empty() ? "Nome da pasta (na raiz da biblioteca):"
-                                      : "Nome da subpasta (dentro de \"" + AppState::fromUtf8(leaf(folderFilter_)) + "\"):",
+                folderFilter_.empty() ? "Nome da pasta, na raiz da biblioteca:"
+                                      : "Nome da subpasta, dentro de \"" + AppState::fromUtf8(leaf(folderFilter_)) + "\":",
                 {}, [this](juce::String name) {
                     const auto path = folderFilter_.empty() ? AppState::toUtf8(name) : folderFilter_ + "/" + AppState::toUtf8(name);
                     const auto st = s_.lib().createFolder(path);
@@ -411,7 +411,7 @@ void LibraryPage::deleteFolder() {
     const auto f = folderFilter_;
     ui::confirm("Apagar pasta",
                 "Apagar a pasta \"" + AppState::fromUtf8(f) + txt("\" e tudo que está dentro dela? "
-                "Ela vai para a lixeira interna da biblioteca (pasta .lixeira), não some de vez."),
+                "Ela vai para a lixeira interna da biblioteca e não some de vez."),
                 [this, f] {
                     const auto st = s_.lib().deleteFolder(f);
                     if (st)
@@ -456,7 +456,7 @@ void LibraryPage::deletePreset() {
         return;
     const auto id = e->preset.id;
     ui::confirm("Apagar preset", "Apagar \"" + AppState::fromUtf8(e->preset.name) +
-                                     txt("\"? Ele vai para a lixeira interna da biblioteca (pasta .lixeira)."),
+                                     txt("\"? Ele vai para a lixeira interna da biblioteca."),
                 [this, id] {
                     const auto st = s_.lib().deletePreset(id);
                     if (st)

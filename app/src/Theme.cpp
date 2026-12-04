@@ -235,6 +235,40 @@ void VcLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar& sb, int x,
     g.fillRoundedRectangle(thumb, 3.0f);
 }
 
+void VcLookAndFeel::drawAlertBox(juce::Graphics& g, juce::AlertWindow& alert, const juce::Rectangle<int>&,
+                                 juce::TextLayout& textLayout) {
+    const auto bounds = alert.getLocalBounds().toFloat();
+    g.setColour(ui::kCard);
+    g.fillRoundedRectangle(bounds, 12.0f);
+    g.setColour(ui::kLine.brighter(0.15f));
+    g.drawRoundedRectangle(bounds.reduced(0.5f), 12.0f, 1.0f);
+
+    // O AlertWindow reserva 80 px à esquerda quando há ícone: o ícone fica pequeno, centrado nessa faixa, na altura do título.
+    int iconSpace = 0;
+    const auto type = alert.getAlertType();
+    if (type != juce::MessageBoxIconType::NoIcon) {
+        iconSpace = 80;
+        const bool warn = type == juce::MessageBoxIconType::WarningIcon;
+        const auto colour = warn ? ui::kWarn : ui::kAccent;
+        const juce::Rectangle<float> ic(26.0f, 28.0f, 36.0f, 36.0f);
+        g.setColour(colour.withAlpha(0.16f));
+        g.fillEllipse(ic);
+        g.setColour(colour);
+        g.drawEllipse(ic.reduced(0.75f), 1.5f);
+        g.setFont(juce::FontOptions(19.0f, juce::Font::bold));
+        g.drawText(warn ? "!" : (type == juce::MessageBoxIconType::InfoIcon ? "i" : "?"), ic, juce::Justification::centred, false);
+    }
+    g.setColour(ui::kText);
+    textLayout.draw(g, juce::Rectangle<float>(static_cast<float>(iconSpace) + 2.0f, 30.0f, bounds.getWidth(),
+                                              bounds.getHeight() - static_cast<float>(getAlertWindowButtonHeight()) - 20.0f));
+
+    // Primeiro botão (OK, Sim, Exportar...) é a ação principal: menta com texto escuro. Só ajusta uma vez.
+    if (auto* b = alert.getButton(0); b != nullptr && b->findColour(juce::TextButton::buttonColourId) != ui::kAccent) {
+        b->setColour(juce::TextButton::buttonColourId, ui::kAccent);
+        b->setColour(juce::TextButton::textColourOffId, ui::kOnAccent);
+    }
+}
+
 void VcLookAndFeel::drawProgressBar(juce::Graphics& g, juce::ProgressBar& bar, int width, int height,
                                     double progress, const juce::String& text) {
     const auto r = juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height));

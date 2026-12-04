@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "SideNav.h"
 #include "SelfTest.h"
 #include "SetupGuide.h"
 #include "Theme.h"
@@ -44,6 +45,25 @@ public:
     bool moreThanOneInstanceAllowed() override { return testInstance(); }
 
     void initialise(const juce::String& commandLine) override {
+        // Desenvolvimento: "--gerar-icone <pasta>" grava icon-<N>.png (16 a 256 px) a partir da marca vetorial e sai.
+        if (const auto i = commandLine.indexOf("--gerar-icone"); i >= 0) {
+            const juce::File dir(commandLine.substring(i + 13).upToFirstOccurrenceOf(" --", false, false).trim().unquoted());
+            dir.createDirectory();
+            for (int size : {16, 20, 24, 32, 40, 48, 64, 128, 256}) {
+                juce::Image img(juce::Image::ARGB, size, size, true);
+                {
+                    juce::Graphics g(img);
+                    SideNav::drawBrand(g, juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(size), static_cast<float>(size)));
+                }
+                juce::PNGImageFormat png;
+                const auto out = dir.getChildFile("icon-" + juce::String(size) + ".png");
+                out.deleteFile();
+                if (auto stream = out.createOutputStream())
+                    png.writeImageToStream(img, *stream);
+            }
+            quit();
+            return;
+        }
         if (const auto i = commandLine.indexOf("--autoteste-exportar"); i >= 0) {
             runExportSelfTest(juce::File(commandLine.substring(i + 20).trim().unquoted()));
             quit();

@@ -2,7 +2,7 @@ juce_add_gui_app(VoiceChangerApp
     PRODUCT_NAME "Sucuzinho"
     COMPANY_NAME "Sucuzinho"
     ICON_BIG "${CMAKE_SOURCE_DIR}/assets/icon-256.png"
-    ICON_SMALL "${CMAKE_SOURCE_DIR}/assets/icon-256.png"
+    ICON_SMALL "${CMAKE_SOURCE_DIR}/assets/icon-32.png"
     VERSION ${PROJECT_VERSION})
 
 juce_add_binary_data(SucuzinhoAssets HEADER_NAME SucuzinhoAssets.h NAMESPACE SucuzinhoAssets SOURCES ${CMAKE_SOURCE_DIR}/assets/icon-256.png

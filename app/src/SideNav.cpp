@@ -151,6 +151,8 @@ void drawBrandMark(juce::Graphics& g, juce::Rectangle<float> r) {
 }
 } // namespace
 
+void SideNav::drawBrand(juce::Graphics& g, juce::Rectangle<float> r) { drawBrandMark(g, r); }
+
 // Cada tela é um botão de verdade: recebe foco pelo teclado e aparece para leitores de tela pelo nome.
 class SideNav::Item final : public juce::Button {
 public:

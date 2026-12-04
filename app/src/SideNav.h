@@ -30,6 +30,9 @@ public:
 
     static constexpr int kWide = 208, kNarrow = 64;
 
+    // Marca do suquinho em vetor (também gera o ícone do programa: "--gerar-icone").
+    static void drawBrand(juce::Graphics&, juce::Rectangle<float>);
+
     void paint(juce::Graphics&) override;
     void resized() override;
     void mouseUp(const juce::MouseEvent&) override;

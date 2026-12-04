@@ -987,7 +987,7 @@ void RecorderPage::doFade(bool in) {
 
 void RecorderPage::doGain() {
     const auto [a, b] = rangeOrAll();
-    ui::askText(this, txt("Ganho"), txt("Quantos dB somar (ou tirar, com sinal de menos)? Ex.: 6 ou -3,5. Vale para a seleção (ou a gravação toda)."),
+    ui::askText(this, txt("Ganho"), txt("Quantos dB somar? Para tirar, use o sinal de menos. Ex.: 6 ou -3,5. Vale para a seleção ou, sem seleção, para a gravação toda."),
                 "3", [this, a, b](juce::String v) {
                     const auto db = v.replaceCharacter(',', '.').getFloatValue();
                     if (!(std::abs(db) <= 48.0f)) {
@@ -1528,62 +1528,94 @@ struct RecorderPage::CompactWindow final : juce::DocumentWindow, private juce::T
         setContentOwned(c, true);
         setAlwaysOnTop(true);
         setResizable(false, false);
-        centreWithSize(420, 190);
+        centreWithSize(420, 200);
         setVisible(true);
         startTimerHz(15);
     }
     void closeButtonPressed() override { back(); }
     void timerCallback() override { content()->refresh(); }
 
+    // 1.3: estado e tempo grande (JetBrains Mono, o mesmo do Gravador) no alto, resumo, medidor e os dois botões.
     struct Content final : juce::Component {
         explicit Content(CompactWindow& w) : win(w) {
-            for (auto* l : {&line1, &line2}) {
-                l->setColour(juce::Label::textColourId, juce::Colours::white);
+            for (auto* l : {&state, &time, &line1, &line2})
                 addAndMakeVisible(*l);
-            }
-            line1.setFont(juce::FontOptions(16.0f, juce::Font::bold));
-            line2.setFont(juce::FontOptions(13.0f));
+            state.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+            time.setFont(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 26.0f, juce::Font::plain));
+            time.setJustificationType(juce::Justification::centredRight);
+            time.setTitle(txt("Tempo"));
+            line1.setFont(juce::FontOptions(13.0f));
+            line1.setColour(juce::Label::textColourId, ui::kText);
+            line2.setFont(juce::FontOptions(12.5f));
             line2.setColour(juce::Label::textColourId, ui::kMuted);
+            line2.setMinimumHorizontalScale(1.0f);
             rec.onClick = [this] { win.p.toggleRecordFromOutside(); };
             open.onClick = [this] { win.back(); };
             addAndMakeVisible(rec);
             addAndMakeVisible(open);
-            setSize(420, 190);
+            setSize(420, 200);
         }
         void refresh() {
             const bool r = win.p.isRecording();
+            if (r != recording) {
+                recording = r;
+                repaint();
+            }
             rec.setButtonText(r ? txt("■ Parar gravação") : txt("● Gravar"));
-            rec.setColour(juce::TextButton::buttonColourId, r ? juce::Colour(0xffc62828) : juce::Colour(0xff7a1f1f));
-            line1.setText(r ? win.p.liveSummary() : txt("Parado. Aperte Gravar para a próxima voz."), juce::dontSendNotification);
+            rec.setColour(juce::TextButton::buttonColourId, r ? juce::Colour(0xffe0304a) : juce::Colour(0xffa8233a));
+            rec.setColour(juce::TextButton::textColourOffId, ui::kText);
+            // resumo ao vivo: "● GRAVANDO voz 2   0:12   Pico -12 dB, médio -30 dB" -> estado em cima, medidas embaixo
+            const auto summary = win.p.liveSummary();
+            const auto head = summary.upToFirstOccurrenceOf("   ", false, false).fromFirstOccurrenceOf(txt("● "), false, false);
+            state.setText(r ? head.toUpperCase() : txt("PARADO"), juce::dontSendNotification);
+            state.setColour(juce::Label::textColourId, r ? ui::kDanger : ui::kMuted);
+            time.setText(win.p.timeBig_.getText(), juce::dontSendNotification);
+            time.setColour(juce::Label::textColourId, r ? ui::kDanger : ui::kText);
+            line1.setText(r ? summary.fromFirstOccurrenceOf("   ", false, false).fromFirstOccurrenceOf("   ", false, false).trim()
+                            : txt("Aperte Gravar para a próxima voz."),
+                          juce::dontSendNotification);
             line2.setText(win.p.lastToast().isEmpty() ? txt("Marque com os atalhos de marcador, mesmo com o jogo na frente.") : win.p.lastToast(),
                           juce::dontSendNotification);
             repaint(meter);
         }
         void paint(juce::Graphics& g) override {
             g.fillAll(ui::kBg);
-            const auto r = meter.toFloat();
+            const auto card = getLocalBounds().toFloat().reduced(8.0f);
             g.setColour(ui::kCard);
+            g.fillRoundedRectangle(card, 12.0f);
+            g.setColour(recording ? ui::kDanger.withAlpha(0.8f) : ui::kLine);
+            g.drawRoundedRectangle(card.reduced(0.5f), 12.0f, recording ? 1.5f : 1.0f);
+            const auto dot = state.getBounds().toFloat();
+            g.setColour(recording ? ui::kDanger : ui::kMuted.withAlpha(0.6f));
+            g.fillEllipse(dot.getX() - 14.0f, dot.getCentreY() - 4.0f, 8.0f, 8.0f);
+            const auto r = meter.toFloat();
+            g.setColour(ui::kField);
             g.fillRoundedRectangle(r, 3.0f);
             const auto pos = [](float lin) { return juce::jlimit(0.0f, 1.0f, (juce::Decibels::gainToDecibels(std::max(lin, 1.0e-5f)) + 60.0f) / 60.0f); };
             const float pk = win.p.isRecording() ? pos(win.p.livePeak()) : 0.0f;
-            g.setColour(win.p.livePeak() >= 0.98f ? juce::Colour(0xffe53935) : juce::Colour(ui::kGood));
+            g.setColour(win.p.livePeak() >= 0.98f ? ui::kDanger : ui::kGood);
             g.fillRoundedRectangle(r.withWidth(r.getWidth() * pk), 3.0f);
         }
         void resized() override {
-            auto r = getLocalBounds().reduced(14, 10);
-            line1.setBounds(r.removeFromTop(28));
-            meter = r.removeFromTop(14).reduced(0, 2);
+            auto r = getLocalBounds().reduced(8).reduced(16, 12);
+            auto top = r.removeFromTop(34);
+            time.setBounds(top.removeFromRight(150));
+            state.setBounds(top.withTrimmedLeft(16));
+            line1.setBounds(r.removeFromTop(20));
+            r.removeFromTop(4);
+            meter = r.removeFromTop(8);
             r.removeFromTop(6);
-            line2.setBounds(r.removeFromTop(40));
+            line2.setBounds(r.removeFromTop(20));
             auto b = r.removeFromBottom(34);
-            rec.setBounds(b.removeFromLeft(190));
-            b.removeFromLeft(8);
-            open.setBounds(b.removeFromLeft(190));
+            const int half = (b.getWidth() - 8) / 2;
+            rec.setBounds(b.removeFromLeft(half));
+            open.setBounds(b.withTrimmedLeft(8));
         }
         CompactWindow& win;
-        juce::Label line1, line2;
+        juce::Label state, time, line1, line2;
         juce::TextButton rec{txt("● Gravar")}, open{txt("Abrir o Sucuzinho")};
         juce::Rectangle<int> meter;
+        bool recording = false;
     };
     Content* content() { return static_cast<Content*>(getContentComponent()); }
     RecorderPage& p;
@@ -1883,7 +1915,7 @@ void RecorderPage::loadLabelsText() {
         const auto text = f.loadFileAsString().toStdString();
         const auto list = vc::labelsFromAudacityText(text, self->rec_.sampleRate(), self->rec_.frames());
         if (list.empty()) {
-            ui::showMessage("Marcadores", txt("Não achei marcadores nesse arquivo (esperado: início, fim e texto separados por Tab, em segundos)."), true);
+            ui::showMessage("Marcadores", txt("Não achei marcadores nesse arquivo. O esperado é início, fim e texto separados por Tab, em segundos."), true);
             return;
         }
         const int n = self->rec_.addLabels(list);
@@ -2210,8 +2242,8 @@ void RecorderPage::checkRecovery() {
         sr = 48000.0;
     const double seconds = static_cast<double>(bytes / 4) / sr;
     ui::confirm(txt("Recuperar gravação"),
-                txt("O Sucuzinho foi fechado com uma gravação que não foi salva (") + WaveformView::formatTime(seconds, false) +
-                    txt("). Quer recuperá-la agora?"),
+                txt("O Sucuzinho foi fechado com uma gravação de ") + WaveformView::formatTime(seconds, false) +
+                    txt(" que não foi salva. Quer recuperá-la agora?"),
                 [weak = juce::WeakReference<RecorderPage>(this), raw, sr, labels]() mutable {
                     auto* self = weak.get();
                     if (!self)
@@ -2304,8 +2336,8 @@ void RecorderPage::finishRetake() {
     auto data = std::make_shared<std::vector<float>>(std::move(fresh));
     juce::WeakReference<RecorderPage> weak(this);
     ui::confirm(txt("Trocar a voz ") + juce::String(idx + 1) + "?",
-                txt("A nova gravação (") + secs(newSecs) + txt(") está tocando no fone de teste. Ela substitui a voz antiga (") + secs(oldSecs) +
-                    txt("). Os marcadores e o nome ficam; as vozes seguintes se ajustam ao novo tamanho. Dá para desfazer com Ctrl+Z."),
+                txt("A nova gravação, de ") + secs(newSecs) + txt(", está tocando no fone de teste. Ela substitui a voz antiga, de ") + secs(oldSecs) +
+                    txt(". Os marcadores e o nome ficam; as vozes seguintes se ajustam ao novo tamanho. Dá para desfazer com Ctrl+Z."),
                 [weak, data, idx] {
                     auto* self = weak.get();
                     if (!self || self->mode_ != Mode::Idle)
@@ -2344,7 +2376,7 @@ void RecorderPage::doLoudness() {
         return;
     const auto [a, b] = rangeOrAll();
     ui::askText(this, txt("Normalizar por loudness"),
-                txt("Volume alvo em LUFS (padrão BS.1770). -16 é comum em vídeo e podcast; -14 para redes sociais. O pico verdadeiro nunca passa de -1 dBTP. Vale para a seleção (ou a gravação toda)."),
+                txt("Volume alvo em LUFS, no padrão BS.1770. -16 é comum em vídeo e podcast; -14 para redes sociais. O pico verdadeiro nunca passa de -1 dBTP. Vale para a seleção ou, sem seleção, para a gravação toda."),
                 "-16", [this, a, b](juce::String v) {
                     const double target = v.replaceCharacter(',', '.').getDoubleValue();
                     if (!(target >= -40.0 && target <= -6.0)) {
@@ -2397,7 +2429,7 @@ void RecorderPage::doSilences() {
     vc::SilenceOptions o; // abaixo de -45 dB por mais de 0,6 s; deixa 0,25 s de cada lado; não mexe no silêncio do início
     auto found = vc::findSilences(piece.data(), piece.size(), rec_.sampleRate(), o);
     if (found.empty()) {
-        ui::showMessage(txt("Cortar silêncios"), txt("Não achei pausas longas o bastante (mais de 0,6 s abaixo de -45 dB) no trecho."));
+        ui::showMessage(txt("Cortar silêncios"), txt("Não achei pausas longas o bastante no trecho: mais de 0,6 s abaixo de -45 dB."));
         return;
     }
     std::int64_t total = 0;
@@ -2493,7 +2525,7 @@ void RecorderPage::doRamp() {
         return;
     const auto [a, b] = rangeOrAll();
     ui::askText(this, txt("Rampa de volume"),
-                txt("Dois valores em dB: o ganho no começo e no fim do trecho. Ex.: 0 -12 (o som some aos poucos) ou -12 0 (aparece aos poucos). Vale para a seleção (ou a gravação toda)."),
+                txt("Dois valores em dB: o ganho no começo e no fim do trecho. Ex.: 0 -12 faz o som sumir aos poucos; -12 0 faz o som aparecer aos poucos. Vale para a seleção ou, sem seleção, para a gravação toda."),
                 "0 -12", [this, a, b](juce::String v) {
                     const auto parts = juce::StringArray::fromTokens(v.replaceCharacter(',', '.'), " ;", "");
                     if (parts.size() != 2) {
@@ -2539,7 +2571,7 @@ void RecorderPage::doSelectByTime() {
     if (view_.hasSelection())
         initial = WaveformView::formatTime(static_cast<double>(view_.selStart()) / sr) + " " + WaveformView::formatTime(static_cast<double>(view_.selEnd()) / sr);
     ui::askText(this, txt("Selecionar por tempo"),
-                txt("Digite o início e o fim, separados por espaço. Ex.: 0:12,5 0:20 (minutos:segundos). Com um valor só, o cursor vai para esse ponto."),
+                txt("Digite o início e o fim, separados por espaço. Ex.: 0:12,5 0:20, em minutos e segundos. Com um valor só, o cursor vai para esse ponto."),
                 initial, [this, sr](juce::String v) {
                     double a = 0, b = -1;
                     if (!vc::parseTimeRange(v.toStdString(), a, b)) {
@@ -2574,8 +2606,8 @@ void RecorderPage::doSelectByTime() {
 void RecorderPage::showEditKeys() {
     ui::showMessage(txt("Atalhos de edição"),
                     txt("Espaço: tocar ou parar        L: repetir ligado ou desligado        Esc: parar\n"
-                        "Setas: cursor 0,1 s (Ctrl 1 s, Alt 0,01 s)        Shift junto: estende a seleção\n"
-                        "Home e End: início e fim (com Shift, selecionam até lá)\n"
+                        "Setas: cursor 0,1 s; Ctrl 1 s; Alt 0,01 s        Shift junto: estende a seleção\n"
+                        "Home e End: início e fim; com Shift, selecionam até lá\n"
                         "Page Up e Page Down: marcador anterior e seguinte\n"
                         "Ctrl+Z e Ctrl+Y: desfazer e refazer\n"
                         "Ctrl+X, Ctrl+C, Ctrl+V: cortar, copiar, colar        Delete: apagar\n"
@@ -2683,8 +2715,8 @@ void RecorderPage::finishPunch() {
     auto data = std::make_shared<std::vector<float>>(std::move(fresh));
     juce::WeakReference<RecorderPage> weak(this);
     ui::confirm(txt("Trocar o trecho?"),
-                txt("O trecho novo (") + secs(newSecs) + txt(") está tocando no fone de teste. Ele substitui o trecho de ") + WaveformView::formatTime(static_cast<double>(a) / sr) +
-                    txt(" (") + secs(oldSecs) + txt(" de áudio antigo). As emendas são suavizadas e o que vem depois anda se o tamanho mudou. Dá para desfazer com Ctrl+Z."),
+                txt("O trecho novo, de ") + secs(newSecs) + txt(", está tocando no fone de teste. Ele substitui o trecho que começa em ") + WaveformView::formatTime(static_cast<double>(a) / sr) +
+                    txt(", com ") + secs(oldSecs) + txt(" de áudio antigo. As emendas são suavizadas e o que vem depois anda se o tamanho mudou. Dá para desfazer com Ctrl+Z."),
                 [weak, data, a, endOld] {
                     auto* self = weak.get();
                     if (!self || self->mode_ != Mode::Idle)
@@ -2740,7 +2772,7 @@ void RecorderPage::exportResolve() {
                            const auto tc = w->getTextEditorContents("tc").trim();
                            std::int64_t dummy = 0;
                            if (name.isEmpty() || !vc::parseTimecode(tc.toStdString(), vc::frameRates()[static_cast<std::size_t>(fpsIdx)], dummy)) {
-                               ui::showMessage(txt("Pacote para o Resolve"), txt("Confira o nome e o timecode (formato 01:00:00:00; com drop frame use ponto e vírgula antes dos quadros)."), true);
+                               ui::showMessage(txt("Pacote para o Resolve"), txt("Confira o nome e o timecode. O formato é 01:00:00:00; com drop frame, use ponto e vírgula antes dos quadros."), true);
                                return;
                            }
                            self->resolveFps_ = fpsIdx;
@@ -2807,8 +2839,8 @@ void RecorderPage::runResolveDelivery(const juce::File& parent, const juce::Stri
             }
             self.setStatus(txt("Entrega criada em ") + dir.getFullPathName());
             ui::showMessage(txt("Pacote criado"),
-                            txt("Pasta: ") + dir.getFullPathName() + "\n\n" + txt("Áudio: ") + wav.getFileName() + " (" +
-                                juce::File::descriptionOfSizeInBytes(wav.getSize()) + ")\n" +
+                            txt("Pasta: ") + dir.getFullPathName() + "\n\n" + txt("Áudio: ") + wav.getFileName() + "  ·  " +
+                                juce::File::descriptionOfSizeInBytes(wav.getSize()) + "\n" +
                                 txt("Leia o arquivo Informacoes.txt: ele explica como importar o XML e o EDL. A compatibilidade com o Resolve ainda precisa ser conferida abrindo os arquivos nele."));
         };
     });

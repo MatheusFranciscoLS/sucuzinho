@@ -153,8 +153,8 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
     };
     restoreFactory_.onClick = [this] {
         ui::confirm(txt("Restaurar presets de fábrica"),
-                    txt("Isso regrava os presets de fábrica com os valores originais (seus presets e favoritos "
-                        "ficam como estão). Continuar?"),
+                    txt("Isso regrava os presets de fábrica com os valores originais. Seus presets e favoritos "
+                        "ficam como estão. Continuar?"),
                     [this] {
                         const auto st = s_.restoreFactory();
                         ui::showMessage(txt("Presets de fábrica"),

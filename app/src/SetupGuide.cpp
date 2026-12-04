@@ -27,6 +27,8 @@ SetupGuide::SetupGuide(AppState& state) : s_(state) {
         addAndMakeVisible(*c);
     cableLink_.setButtonText(txt("Abrir a página do VB-Cable"));
     test_.setButtonText(txt("Gravar 4 s e ouvir minha voz alterada"));
+    done_.setColour(juce::TextButton::buttonColourId, ui::kAccent);
+    done_.setColour(juce::TextButton::textColourOffId, ui::kOnAccent);
     testStatus_.setFont(juce::FontOptions(13.0f));
     testStatus_.setColour(juce::Label::textColourId, ui::kMuted);
 
@@ -128,7 +130,7 @@ void SetupGuide::paint(juce::Graphics& g) {
     g.drawText(txt("Vamos conferir se está tudo certo"), 20, 14, kW - 40, 28, juce::Justification::centredLeft);
     g.setColour(ui::kMuted);
     g.setFont(juce::FontOptions(13.0f));
-    g.drawText(txt("Cada item abaixo é verificado ao vivo. Pode fechar e voltar depois (Configurações > Guia de configuração)."),
+    g.drawText(txt("Cada item abaixo é verificado ao vivo. Pode fechar e voltar depois (Configurações > Sobre e ajuda)."),
                20, 42, kW - 40, 20, juce::Justification::centredLeft);
     for (int i = 0; i < 4; ++i) {
         const auto r = rowBounds_[i];

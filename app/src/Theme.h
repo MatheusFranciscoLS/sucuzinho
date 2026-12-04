@@ -25,6 +25,12 @@ public:
     void drawProgressBar(juce::Graphics&, juce::ProgressBar&, int width, int height, double progress,
                          const juce::String& textToShow) override;
     juce::Typeface::Ptr getTypefaceForFont(const juce::Font&) override;
+    // Caixas de diálogo (1.3): cartão arredondado, ícone pequeno colorido e o primeiro botão em menta.
+    void drawAlertBox(juce::Graphics&, juce::AlertWindow&, const juce::Rectangle<int>& textArea, juce::TextLayout&) override;
+    int getAlertWindowButtonHeight() override { return 34; }
+    juce::Font getAlertWindowTitleFont() override { return juce::Font(juce::FontOptions(17.0f, juce::Font::bold)); }
+    juce::Font getAlertWindowMessageFont() override { return juce::Font(juce::FontOptions(14.0f)); }
+    juce::Font getAlertWindowFont() override { return juce::Font(juce::FontOptions(14.0f)); }
 
 private:
     juce::Typeface::Ptr sans_, sansBold_, mono_;
