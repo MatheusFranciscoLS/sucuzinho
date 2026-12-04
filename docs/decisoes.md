@@ -359,3 +359,9 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - Ligar/desligar um efeito mexe só na cadeia ao vivo (o preset salvo não muda) e sobe o contador de "preset aplicado", para o Editor se redesenhar. Tem o mesmo efeito de mexer no módulo do Editor.
 - Armazenamento: chaves `hk.swap` e `hk.fx.0..10` nas configurações. Versões antigas ignoram chaves desconhecidas.
 - Ainda de fora, vindos do mesmo review: indicador de clipping em tempo real, medidor de latência mais preciso, limitador e compressor no Gravador, regiões.
+
+## Rodada 32 (04/12/2026): revisão do ChatGPT sobre a 1.4.0
+- Aprovou manter "Por efeito" na tela Atalhos (não criar tela nova) e manter "alternar com o anterior" em vez de A/B fixo (A/B fica como modo futuro, se fizer falta).
+- **Procede e fica para uma 1.4.1:** mostrar, na aba Por efeito, se cada efeito está ligado ou desligado no preset de agora ("Distorção · desligada"), para o usuário saber o que a tecla fará.
+- **Não procede:** "mostrar o nome do atalho em conflito" já existe (a mensagem diz "Essa combinação já é usada em ..."). O histórico guarda ids (não nomes), pula presets apagados e é guardado nas configurações, então sobrevive ao reinício; apertar F6 sem nenhum outro preset recente não faz nada.
+- Sugestão para a **1.5 (monitoramento)**: indicador de clipping em tempo real com pico retido e aviso preventivo, e medidor de latência que separa estimativa de medição ponta a ponta. Compressor e limitador no Gravador e regiões ficam para depois. O ChatGPT também pede ouvir os efeitos ligando e desligando e testar com Discord ou jogo na frente: continua **não verificado**.
