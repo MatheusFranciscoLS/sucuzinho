@@ -100,7 +100,16 @@ void Recording::shiftLabels(std::int64_t pos, std::int64_t removedLen, std::int6
     sortLabels();
 }
 
-bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with) {
+void Recording::normalizeTakes() {
+    std::erase_if(labels_, [](const Label& l) { return l.take && l.end <= l.start; });
+    sortLabels();
+    int n = 0;
+    for (auto& l : labels_)
+        if (l.take)
+            l.text = std::to_string(++n);
+}
+
+bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with, const LabelMap* map) {
     pos = std::clamp<std::int64_t>(pos, 0, frames());
     removedLen = std::clamp<std::int64_t>(removedLen, 0, frames() - pos);
     if (removedLen == 0 && with.empty())
@@ -116,7 +125,15 @@ bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<flo
         a_.insert(a_.begin() + pos, with.begin(), with.end());
     }
     invalidatePeaks(pos);
-    shiftLabels(pos, removedLen, static_cast<std::int64_t>(with.size()));
+    if (map) {
+        for (auto& l : labels_) {
+            const bool point = l.end == l.start;
+            l.start = (*map)(l.start, false);
+            l.end = point ? l.start : std::max((*map)(l.end, true), l.start);
+        }
+    }
+    shiftLabels(pos, removedLen, map ? removedLen : static_cast<std::int64_t>(with.size())); // com mapa, só ajusta limites e ordena
+    normalizeTakes();
     s.inserted = std::move(with);
     s.labelsAfter = labels_;
 
@@ -316,10 +333,87 @@ bool Recording::updateLabel(int index, const Label& nl) {
 int Recording::labelAt(std::int64_t frame) const {
     for (int i = 0; i < static_cast<int>(labels_.size()); ++i) {
         const auto& l = labels_[static_cast<std::size_t>(i)];
+        if (l.take)
+            continue;
         if (l.end > l.start ? (frame >= l.start && frame < l.end) : frame == l.start)
             return i;
     }
     return -1;
+}
+
+// ---- takes ----------------------------------------------------------------------------------------------------
+int Recording::endTake(std::int64_t start) {
+    start = std::clamp<std::int64_t>(start, 0, frames());
+    if (frames() <= start)
+        return -1;
+    Label t;
+    t.start = start;
+    t.end = frames();
+    t.take = true;
+    labels_.push_back(std::move(t));
+    normalizeTakes();
+    history_.clear(); // gravar não é edição: posições guardadas antes deixam de valer
+    cursor_ = 0;
+    savedCursor_ = kNone;
+    return takeCount() - 1;
+}
+
+int Recording::takeCount() const noexcept {
+    return static_cast<int>(std::count_if(labels_.begin(), labels_.end(), [](const Label& l) { return l.take; }));
+}
+
+std::vector<Label> Recording::takes() const {
+    std::vector<Label> out;
+    for (const auto& l : labels_)
+        if (l.take)
+            out.push_back(l);
+    return out;
+}
+
+std::int64_t Recording::takeStartAt(std::int64_t frame) const {
+    std::int64_t found = -1;
+    for (const auto& l : labels_) {
+        if (!l.take)
+            continue;
+        if (frame >= l.start && (frame < l.end || (frame == l.end && frame == frames())))
+            found = l.start;
+    }
+    return found;
+}
+
+bool Recording::moveTake(int from, int to) {
+    const auto tk = takes();
+    const int n = static_cast<int>(tk.size());
+    if (from < 0 || to < 0 || from >= n || to >= n || from == to)
+        return false;
+    const std::int64_t xa = tk[static_cast<std::size_t>(from)].start, xb = tk[static_cast<std::size_t>(from)].end;
+    const bool earlier = to < from;
+    const std::int64_t ya = earlier ? tk[static_cast<std::size_t>(to)].start : xb;
+    const std::int64_t yb = earlier ? xa : tk[static_cast<std::size_t>(to)].end;
+    const std::int64_t lx = xb - xa, ly = yb - ya;
+    if (lx <= 0)
+        return false;
+    const std::int64_t base = earlier ? ya : xa; // início da região reescrita
+    std::vector<float> merged;
+    merged.reserve(static_cast<std::size_t>(lx + ly));
+    const auto put = [&](std::int64_t a, std::int64_t b) { merged.insert(merged.end(), a_.begin() + a, a_.begin() + b); };
+    if (earlier) {
+        put(xa, xb);
+        put(ya, yb);
+    } else {
+        put(ya, yb);
+        put(xa, xb);
+    }
+    const std::int64_t dx = earlier ? -ly : ly;  // quanto o take anda
+    const std::int64_t dy = earlier ? lx : -lx;  // quanto o trecho que ele atravessa anda
+    const LabelMap map = [=](std::int64_t p, bool isEnd) {
+        const bool inX = isEnd ? (p > xa && p <= xb) : (p >= xa && p < xb);
+        if (inX)
+            return p + dx;
+        const bool inY = isEnd ? (p > ya && p <= yb) : (p >= ya && p < yb);
+        return inY ? p + dy : p;
+    };
+    return apply(base, lx + ly, std::move(merged), &map);
 }
 
 // ---- desfazer / refazer ----------------------------------------------------------------------------------------
@@ -405,6 +499,8 @@ std::string fmtSeconds(std::int64_t frame, double sr) {
 std::string labelsToAudacityText(const std::vector<Label>& labels, double sampleRate) {
     std::string out;
     for (const auto& l : labels) {
+        if (l.take)
+            continue;
         std::string t = markerCategory(l.category).name;
         if (!l.text.empty())
             t += ": " + l.text;
@@ -474,7 +570,7 @@ Status saveProject(const std::filesystem::path& file, const Recording& rec) {
     j["sampleRate"] = rec.sampleRate();
     nlohmann::json ls = nlohmann::json::array();
     for (const auto& l : rec.labels())
-        ls.push_back({{"start", l.start}, {"end", l.end}, {"category", l.category}, {"text", l.text}});
+        ls.push_back({{"start", l.start}, {"end", l.end}, {"category", l.category}, {"text", l.text}, {"take", l.take}});
     j["labels"] = std::move(ls);
     const std::string js = j.dump();
 
@@ -534,6 +630,7 @@ Status loadProject(const std::filesystem::path& file, Recording& out) {
             l.end = e.value("end", l.start);
             l.category = e.value("category", kMarkerCategoryCount - 1);
             l.text = e.value("text", std::string{});
+            l.take = e.value("take", false);
             labels.push_back(std::move(l));
         }
     } catch (const std::exception&) {
@@ -547,6 +644,8 @@ std::vector<LabelSlice> labelSlices(const std::vector<Label>& labels) {
     std::vector<LabelSlice> out;
     int n = 0;
     for (const auto& l : labels) {
+        if (l.take)
+            continue;
         if (l.end <= l.start)
             continue;
         ++n;
@@ -554,6 +653,25 @@ std::vector<LabelSlice> labelSlices(const std::vector<Label>& labels) {
         if (!l.text.empty())
             name += " - " + l.text;
         out.push_back({sanitizeName(name), l.start, l.end});
+    }
+    return out;
+}
+
+std::vector<LabelSlice> takeSlices(const std::vector<Label>& labels) {
+    std::vector<LabelSlice> out;
+    int count = 0;
+    for (const auto& l : labels)
+        if (l.take)
+            ++count;
+    const std::size_t width = std::to_string(count).size() > 1 ? std::to_string(count).size() : (count > 9 ? 2 : 1);
+    int n = 0;
+    for (const auto& l : labels) {
+        if (!l.take || l.end <= l.start)
+            continue;
+        std::string num = std::to_string(++n);
+        if (num.size() < width)
+            num.insert(0, width - num.size(), '0');
+        out.push_back({num, l.start, l.end});
     }
     return out;
 }

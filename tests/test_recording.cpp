@@ -3,6 +3,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 
@@ -351,4 +352,165 @@ TEST_CASE("addLabels: varios marcadores num so passo de desfazer, ajustados aos 
     REQUIRE(r.undo()); // um unico passo desfaz os tres
     REQUIRE(r.labels().size() == 1);
     REQUIRE(r.addLabels({}) == 0);
+}
+
+// ---- takes: cada Gravar/Parar vira uma voz numerada 1..N na mesma sequencia ----------------------------------------
+namespace {
+Recording makeTakes(int n = 3, int len = 100) {
+    Recording r(48000.0);
+    for (int k = 0; k < n; ++k) {
+        const auto s = r.beginTake();
+        std::vector<float> v(static_cast<std::size_t>(len), 0.1f * static_cast<float>(k + 1));
+        r.append(v.data(), len);
+        r.endTake(s);
+    }
+    return r;
+}
+std::vector<std::string> takeNames(const Recording& r) {
+    std::vector<std::string> out;
+    for (const auto& t : r.takes())
+        out.push_back(t.text);
+    return out;
+}
+} // namespace
+
+TEST_CASE("takes: cada gravacao vira um take numerado em sequencia") {
+    auto r = makeTakes();
+    REQUIRE(r.frames() == 300);
+    REQUIRE(r.takeCount() == 3);
+    REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
+    REQUIRE(r.takes()[1].start == 100);
+    REQUIRE(r.takes()[1].end == 200);
+    REQUIRE(r.takeStartAt(150) == 100);
+    REQUIRE(r.takeStartAt(0) == 0);
+    REQUIRE(r.takeStartAt(300) == 200); // fim exato ainda pertence ao ultimo take
+}
+
+TEST_CASE("takes: take vazio nao e criado") {
+    Recording r(48000.0);
+    const auto s = r.beginTake();
+    REQUIRE(r.endTake(s) == -1);
+    REQUIRE(r.takeCount() == 0);
+}
+
+TEST_CASE("takes: trazer um take para tras troca o audio e renumera sozinho") {
+    auto r = makeTakes();
+    REQUIRE(r.moveTake(2, 0)); // o terceiro (0.3) vai para o inicio
+    REQUIRE(r.samples()[0] == Approx(0.3f));
+    REQUIRE(r.samples()[100] == Approx(0.1f));
+    REQUIRE(r.samples()[200] == Approx(0.2f));
+    REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
+    REQUIRE(r.takes()[0].start == 0);
+    REQUIRE(r.takes()[0].end == 100);
+    REQUIRE(r.takes()[2].end == 300);
+}
+
+TEST_CASE("takes: levar um take para frente") {
+    auto r = makeTakes();
+    REQUIRE(r.moveTake(0, 2));
+    REQUIRE(r.samples()[0] == Approx(0.2f));
+    REQUIRE(r.samples()[100] == Approx(0.3f));
+    REQUIRE(r.samples()[200] == Approx(0.1f));
+    REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
+}
+
+TEST_CASE("takes: marcadores acompanham o take quando ele muda de lugar") {
+    auto r = makeTakes();
+    r.addLabel(200, 200, 4, "do terceiro");
+    r.addLabel(100, 100, 1, "do segundo");
+    REQUIRE(r.moveTake(2, 0));
+    int third = -1, second = -1;
+    for (int i = 0; i < static_cast<int>(r.labels().size()); ++i) {
+        if (r.labels()[static_cast<std::size_t>(i)].text == "do terceiro")
+            third = i;
+        if (r.labels()[static_cast<std::size_t>(i)].text == "do segundo")
+            second = i;
+    }
+    REQUIRE(third >= 0);
+    REQUIRE(second >= 0);
+    REQUIRE(r.labels()[static_cast<std::size_t>(third)].start == 0);
+    REQUIRE(r.labels()[static_cast<std::size_t>(second)].start == 200); // o segundo andou uma casa para a frente
+}
+
+TEST_CASE("takes: desfazer e refazer a troca de ordem") {
+    auto r = makeTakes();
+    const auto before = r.samples();
+    REQUIRE(r.moveTake(2, 0));
+    REQUIRE(r.undo());
+    REQUIRE(r.samples() == before);
+    REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
+    REQUIRE(r.takes()[0].end == 100);
+    REQUIRE(r.redo());
+    REQUIRE(r.samples()[0] == Approx(0.3f));
+}
+
+TEST_CASE("takes: mover para o mesmo lugar ou indice invalido nao muda nada") {
+    auto r = makeTakes();
+    REQUIRE_FALSE(r.moveTake(1, 1));
+    REQUIRE_FALSE(r.moveTake(-1, 0));
+    REQUIRE_FALSE(r.moveTake(0, 9));
+    REQUIRE_FALSE(r.canUndo());
+}
+
+TEST_CASE("takes: apagar o audio de um take remove o take e renumera") {
+    auto r = makeTakes();
+    REQUIRE(r.deleteRange(100, 200)); // some o segundo
+    REQUIRE(r.takeCount() == 2);
+    REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2"});
+    REQUIRE(r.takes()[1].start == 100);
+    REQUIRE(r.takes()[1].end == 200);
+    REQUIRE(r.undo());
+    REQUIRE(r.takeCount() == 3);
+    REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
+}
+
+TEST_CASE("takes: novo take depois de editar zera o desfazer e continua a numeracao") {
+    auto r = makeTakes(2);
+    REQUIRE(r.deleteRange(0, 50));
+    REQUIRE(r.canUndo());
+    const auto s = r.beginTake();
+    std::vector<float> v(80, 0.9f);
+    r.append(v.data(), 80);
+    r.endTake(s);
+    REQUIRE_FALSE(r.canUndo());
+    REQUIRE(r.takeCount() == 3);
+    REQUIRE(takeNames(r) == std::vector<std::string>{"1", "2", "3"});
+    REQUIRE(r.takes()[2].start == r.frames() - 80);
+}
+
+TEST_CASE("takes: aparecem no projeto mas nao na lista de marcadores nem no texto") {
+    auto r = makeTakes();
+    r.addLabel(0, 0, 3, "luz");
+    const auto txt = labelsToAudacityText(r.labels(), 48000.0);
+    REQUIRE(txt.find("Light Power: luz") != std::string::npos);
+    REQUIRE(txt.find("Take") == std::string::npos);
+    REQUIRE(std::count(txt.begin(), txt.end(), '\n') == 1);
+
+    const auto file = std::filesystem::temp_directory_path() / "sucuzinho_takes_test.sucuzinho";
+    REQUIRE(saveProject(file, r));
+    Recording back;
+    REQUIRE(loadProject(file, back));
+    std::filesystem::remove(file);
+    REQUIRE(back.takeCount() == 3);
+    REQUIRE(takeNames(back) == std::vector<std::string>{"1", "2", "3"});
+}
+
+TEST_CASE("takes: nomes de arquivo 1..N, com zeros quando passa de 9") {
+    auto r = makeTakes(3);
+    auto s = takeSlices(r.labels());
+    REQUIRE(s.size() == 3);
+    REQUIRE(s[0].name == "1");
+    REQUIRE(s[2].name == "3");
+    REQUIRE(s[1].start == 100);
+    auto big = makeTakes(12, 10);
+    auto sb = takeSlices(big.labels());
+    REQUIRE(sb.size() == 12);
+    REQUIRE(sb[0].name == "01");
+    REQUIRE(sb[11].name == "12");
+}
+
+TEST_CASE("takes: labelSlices ignora takes") {
+    auto r = makeTakes();
+    r.addLabel(10, 20, 2, "x");
+    REQUIRE(labelSlices(r.labels()).size() == 1);
 }

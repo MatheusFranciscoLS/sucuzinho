@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -28,6 +29,9 @@ struct Label {
     std::int64_t start = 0, end = 0;
     int category = 15;
     std::string text; // UTF-8, livre
+    // Take = uma voz gravada (um Gravar/Parar). É um trecho numerado 1..N pela ordem; o número (text) é refeito sozinho
+    // sempre que a ordem muda. Não é marcador: fica fora da lista de marcadores, do .txt e da exportação por marcador.
+    bool take = false;
     bool operator==(const Label&) const = default;
 };
 
@@ -73,6 +77,20 @@ public:
     bool updateLabel(int index, const Label& l);
     int labelAt(std::int64_t frame) const; // marcador cujo trecho contém o ponto (ponto: ±tolerância não aplicada); -1 se nenhum
 
+    // ---- takes (vozes gravadas em sequência) --------------------------------------------------------------
+    // Fluxo: s = beginTake(); append(...) enquanto grava; endTake(s). O take vai de s até o fim atual.
+    std::int64_t beginTake() const noexcept { return frames(); }
+    // Fecha o take [start, fim). Devolve o índice 0-based entre os takes, ou -1 se não gravou nada.
+    // Gravar não é edição: o histórico de desfazer é zerado aqui (as posições antigas deixariam de valer).
+    int endTake(std::int64_t start);
+    int takeCount() const noexcept;
+    std::vector<Label> takes() const; // só os takes, em ordem
+    // Início do take que contém o ponto (o fim exato pertence ao último take); -1 se o ponto está fora de todos.
+    std::int64_t takeStartAt(std::int64_t frame) const;
+    // Troca o take `from` de lugar para a posição `to` (índices 0-based entre os takes): áudio e marcadores
+    // andam juntos, os números são refeitos sozinhos. Uma só operação de desfazer.
+    bool moveTake(int from, int to);
+
     // ---- desfazer / refazer -------------------------------------------------------------------------------
     bool canUndo() const noexcept { return cursor_ > 0; }
     bool canRedo() const noexcept { return cursor_ < history_.size(); }
@@ -93,7 +111,10 @@ private:
         std::vector<float> removed, inserted;
         std::vector<Label> labelsBefore, labelsAfter;
     };
-    bool apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with); // operação central
+    // posição nova de um ponto de marcador: (ponto, ehFim) -> ponto; usado quando um trecho troca de lugar
+    using LabelMap = std::function<std::int64_t(std::int64_t, bool)>;
+    bool apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with, const LabelMap* map = nullptr); // operação central
+    void normalizeTakes(); // tira takes vazios e refaz a numeração pela ordem
     void pushLabelsOnly(std::vector<Label> before);
     void clampRange(std::int64_t& a, std::int64_t& b) const;
     void shiftLabels(std::int64_t pos, std::int64_t removedLen, std::int64_t newLen);
@@ -129,5 +150,7 @@ struct LabelSlice {
     std::int64_t start, end;
 };
 std::vector<LabelSlice> labelSlices(const std::vector<Label>& labels);
+// Um trecho por take, nomeado pelo número ("1", "2"… ou "01"… quando passa de 9 takes).
+std::vector<LabelSlice> takeSlices(const std::vector<Label>& labels);
 
 } // namespace vc
