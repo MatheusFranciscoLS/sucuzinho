@@ -514,3 +514,24 @@ TEST_CASE("takes: labelSlices ignora takes") {
     r.addLabel(10, 20, 2, "x");
     REQUIRE(labelSlices(r.labels()).size() == 1);
 }
+
+TEST_CASE("takes: projeto malformado com takes sobrepostos ou fora do audio nao quebra") {
+    Recording r(48000.0);
+    std::vector<Label> ls;
+    Label a; a.take = true; a.start = 0; a.end = 300; ls.push_back(a);      // engole os outros
+    Label b; b.take = true; b.start = 50; b.end = 100; ls.push_back(b);     // dentro do primeiro
+    Label c; c.take = true; c.start = 200; c.end = 99999; ls.push_back(c);  // passa do fim
+    r.reset(ramp(300), 48000.0, ls);
+    const auto tk = r.takes();
+    for (std::size_t i = 0; i + 1 < tk.size(); ++i)
+        REQUIRE(tk[i].end <= tk[i + 1].start);
+    for (const auto& t : tk) {
+        REQUIRE(t.start >= 0);
+        REQUIRE(t.end <= r.frames());
+        REQUIRE(t.end > t.start);
+    }
+    for (int i = 0; i < r.takeCount(); ++i)
+        for (int j = 0; j < r.takeCount(); ++j)
+            r.moveTake(i, j); // não pode travar nem sair do vetor
+    REQUIRE(r.frames() == 300);
+}

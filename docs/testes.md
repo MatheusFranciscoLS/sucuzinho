@@ -200,3 +200,13 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - O fluxo completo do seletor de arquivo do Windows ao exportar/salvar projeto pela interface não foi concluído em automação (a janela abre; digitar o caminho por automação não funcionou). Salvar/abrir projeto está coberto pelos testes de lógica, não pelos botões.
 - Exportar "um arquivo por marcador", carregar marcadores de .txt e gravações longas (30 min) não foram executados pela interface.
 - Não testei no Discord/OBS.
+
+## 03/12/2026 — Gravador: takes numerados, aba de vozes, indicador de sinal (melhorias da 1.1)
+**Executado de verdade**
+- `vc_tests`: **172/172** (eram 159). Novos (13): takes numerados 1..N em sequência, take vazio não é criado, trazer um take para trás / levar para frente troca o áudio e **renumera sozinho**, marcadores andam junto com o take, desfazer e refazer da troca de ordem, índices inválidos não mudam nada, apagar o áudio de um take remove e renumera, novo take depois de editar zera o desfazer e continua a numeração, takes ficam no projeto mas fora do .txt de marcadores, nomes de arquivo 1..N (01..12 quando passa de 9), projeto malformado com takes sobrepostos ou fora do áudio não quebra (achado de revisão de segurança, corrigido).
+- Interface testada pela instância de teste (UI Automation, microfone real em silêncio): 3 vezes Gravar/Parar + marcador no meio da fala → 3 takes na lista e na onda; cada marcador caiu no **início** do take, não no ponto em que o botão foi apertado; "Para trás" duas vezes levou o take 3 para a posição 1, os números foram refeitos e os marcadores foram junto; quarta gravação entrou depois das três sem perguntar nada; aba Vozes lista os presets com busca; durante a gravação a onda mostra a gravação inteira e os marcadores aparecem (antes sumiam por causa do zoom — falha achada pela revisão do ChatGPT e confirmada no print).
+**Não verificado**
+- Não ouvi nada (sem fala real nos testes); clicar numa voz da aba Vozes e gravar com ela não foi testado ouvindo.
+- Exportar "um arquivo por voz" pelo seletor de pasta do Windows não foi executado (os nomes 1..N estão cobertos por teste de lógica).
+- Recuperação com várias vozes (apagar o app no meio do segundo take) não foi repetida nesta rodada.
+- Arrastar para reordenar não existe: a ordem muda pelos botões Para trás / Para frente.

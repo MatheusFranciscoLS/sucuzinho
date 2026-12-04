@@ -125,10 +125,15 @@ A aba **Gravador** grava a sua voz e edita.
 - **Gravar**: escolha "Microfone modificado" (a voz como sai para o Discord/OBS, com o preset ativo) ou "Microfone original" e aperte Gravar. Parar mostra a gravação inteira. O limite é 30 minutos.
 - **Selecionar**: arraste sobre a onda; duplo clique seleciona tudo. Zoom com Ctrl + roda do mouse. Espaço toca (no fone do teste).
 - **Editar**: Cortar, Copiar, Colar, Apagar, Silenciar, Manter só a seleção, Fade in/out, Ganho, Normalizar, Inverter e *Aplicar preset ativo* (passa o trecho pelo preset). Ctrl+Z desfaz, Ctrl+Y refaz.
-- **Marcadores**: clique numa das 16 cores (ou a tecla indicada) para marcar a seleção, ou o ponto do cursor, ou o instante atual enquanto grava. Duplo clique no marcador edita texto, categoria e tempos; botão direito troca a categoria.
+- **Marcadores**: clique numa das 16 cores (ou a tecla indicada) para marcar a seleção, ou o início da voz onde está o cursor, ou o início da voz que está sendo gravada. Duplo clique no marcador edita texto, categoria e tempos; botão direito troca a categoria.
 - **Exportar** (Ctrl+E): WAV, FLAC, OGG ou MP3; gravação inteira, só a seleção ou um arquivo por marcador; pode incluir a lista de marcadores em .txt.
 - **Projeto** (Ctrl+S): guarda o áudio sem perda e os marcadores num arquivo `.sucuzinho`. *Reverter* volta ao último salvamento.
 - Se o programa fechar no meio de uma gravação, na próxima abertura ele oferece recuperá-la.
+- **Várias vozes em sequência**: cada vez que você aperta Gravar e Parar, nasce uma voz numerada (1, 2, 3…) no fim da mesma gravação. Elas aparecem na aba **Takes** e em faixas numeradas na base da onda. Clique numa voz da lista para selecioná-la; **Para trás** e **Para frente** mudam a ordem, e os números se refazem sozinhos (os marcadores vão junto). **Apagar take** remove a voz e renumera as seguintes. *Novo* começa uma sequência do zero.
+- **Aba Vozes**: ao lado de Marcadores, lista as vozes (presets) com busca e favoritos primeiro. Clique para ativar; vale para a próxima gravação.
+- **Marcador no início da voz**: ao marcar enquanto grava, ele cai no início da voz que está sendo gravada, mesmo que você aperte no meio da fala. Parado, cai no início da voz onde está o cursor. Com um trecho selecionado, marca o trecho.
+- **Exportar um arquivo por voz**: em Exportar, escolha "Um arquivo por voz, numerados"; os arquivos saem como 1, 2, 3… (01, 02… quando passam de 9).
+- **Durante a gravação** aparecem o número da voz, o tempo e o nível; há aviso de "sem sinal" e de sinal estourando.
 
 ## 8. Licença e código-fonte
 

@@ -49,7 +49,7 @@ void Recording::reset(std::vector<float> samples, double sampleRate, std::vector
         if (l.category < 0 || l.category >= kMarkerCategoryCount)
             l.category = kMarkerCategoryCount - 1;
     }
-    sortLabels();
+    normalizeTakes(); // também ordena
     history_.clear();
     cursor_ = savedCursor_ = 0;
     blocks_.clear();
@@ -101,8 +101,23 @@ void Recording::shiftLabels(std::int64_t pos, std::int64_t removedLen, std::int6
 }
 
 void Recording::normalizeTakes() {
-    std::erase_if(labels_, [](const Label& l) { return l.take && l.end <= l.start; });
+    const auto n0 = frames();
+    for (auto& l : labels_)
+        if (l.take) {
+            l.start = std::clamp<std::int64_t>(l.start, 0, n0);
+            l.end = std::clamp<std::int64_t>(l.end, l.start, n0);
+        }
     sortLabels();
+    // takes nunca se sobrepõem (um projeto de fora pode vir malformado): o fim de cada um é cortado no início do próximo
+    Label* prev = nullptr;
+    for (auto& l : labels_) {
+        if (!l.take)
+            continue;
+        if (prev && prev->end > l.start)
+            prev->end = l.start;
+        prev = &l;
+    }
+    std::erase_if(labels_, [](const Label& l) { return l.take && l.end <= l.start; });
     int n = 0;
     for (auto& l : labels_)
         if (l.take)
@@ -391,8 +406,8 @@ bool Recording::moveTake(int from, int to) {
     const std::int64_t ya = earlier ? tk[static_cast<std::size_t>(to)].start : xb;
     const std::int64_t yb = earlier ? xa : tk[static_cast<std::size_t>(to)].end;
     const std::int64_t lx = xb - xa, ly = yb - ya;
-    if (lx <= 0)
-        return false;
+    if (lx <= 0 || ly < 0 || xa < 0 || ya < 0 || xb > frames() || yb > frames() || (earlier ? yb != xa : ya != xb))
+        return false; // takes fora do lugar ou fora do áudio: não mexe
     const std::int64_t base = earlier ? ya : xa; // início da região reescrita
     std::vector<float> merged;
     merged.reserve(static_cast<std::size_t>(lx + ly));

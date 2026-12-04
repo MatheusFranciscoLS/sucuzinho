@@ -139,7 +139,11 @@ void WaveformView::modelChanged() {
     selB_ = std::min(selB_, n);
     cursor_ = std::min(cursor_, n);
     if (follow_) {
-        scroll_ = std::max<std::int64_t>(0, n - static_cast<std::int64_t>(visibleFrames() * 0.85));
+        // Durante a gravação a janela mostra a gravação inteira (mínimo 10 s) e, passando de 2 min, acompanha os últimos 2 min.
+        const double sr = std::max(1.0, rec_.sampleRate());
+        const double window = std::clamp(static_cast<double>(n) * 1.08, 10.0 * sr, 120.0 * sr);
+        fpp_ = std::max(0.25, window / std::max(100, getWidth()));
+        scroll_ = std::max<std::int64_t>(0, n - static_cast<std::int64_t>(window * 0.95));
         cursor_ = n;
     } else {
         clampScroll();
@@ -156,6 +160,8 @@ int WaveformView::labelAtPoint(juce::Point<int> p) const {
     const auto& ls = rec_.labels();
     for (int i = static_cast<int>(ls.size()) - 1; i >= 0; --i) {
         const auto& l = ls[static_cast<std::size_t>(i)];
+        if (l.take)
+            continue;
         const int xs = frameToX(l.start), xe = frameToX(l.end);
         if (l.end > l.start ? (p.x >= xs && p.x <= std::max(xe, xs + 4)) : (p.x >= xs - 5 && p.x <= xs + 16))
             return i;
@@ -244,6 +250,8 @@ void WaveformView::paint(juce::Graphics& g) {
     const auto& ls = rec_.labels();
     for (int i = 0; i < static_cast<int>(ls.size()); ++i) {
         const auto& l = ls[static_cast<std::size_t>(i)];
+        if (l.take)
+            continue; // takes são desenhados abaixo
         const int xs = frameToX(l.start), xe = frameToX(l.end);
         if (xe < -20 || xs > w + 20)
             continue;
@@ -276,6 +284,28 @@ void WaveformView::paint(juce::Graphics& g) {
                 g.setColour(juce::Colours::white);
                 g.drawRoundedRectangle(r.toFloat(), 4.0f, 2.0f);
             }
+        }
+    }
+
+    // takes (vozes gravadas): faixa numerada na base da onda, com linha na divisa entre uma voz e a seguinte
+    {
+        g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
+        const int bandY = wave.getBottom() - 20;
+        for (const auto& l : ls) {
+            if (!l.take)
+                continue;
+            const int xs = frameToX(l.start), xe = frameToX(l.end);
+            if (xe < -20 || xs > w + 20)
+                continue;
+            if (l.start > 0) {
+                g.setColour(juce::Colours::white.withAlpha(0.28f));
+                g.drawVerticalLine(xs, static_cast<float>(kRuler + kLabels), static_cast<float>(wave.getBottom()));
+            }
+            const juce::Rectangle<int> r(std::max(xs, 0) + 1, bandY, std::max(std::min(xe, w) - std::max(xs, 0) - 2, 4), 18);
+            g.setColour(juce::Colour(ui::kAccent).withAlpha(0.22f));
+            g.fillRect(r);
+            g.setColour(juce::Colours::white.withAlpha(0.9f));
+            g.drawText(juce::String::fromUTF8(l.text.c_str()), r.reduced(5, 0), juce::Justification::centredLeft, true);
         }
     }
 

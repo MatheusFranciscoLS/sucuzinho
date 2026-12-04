@@ -21,3 +21,12 @@ O Sucuzinho agora também grava e edita.
 - **Exportar** WAV 16/24/32 bits, FLAC, OGG Vorbis e MP3; a gravação inteira, só a seleção, ou um arquivo por marcador; com lista de marcadores em .txt.
 - **Projeto** (.sucuzinho): salvar, abrir, reverter ao último salvamento. Gravação interrompida (programa fechado, queda de energia) é **recuperada** na próxima abertura.
 - Avisa antes de sair com gravação não salva.
+
+## 1.1.1 (em preparo) — melhorias do Gravador
+- Gravar várias vozes em sequência: cada Gravar/Parar vira a voz 1, 2, 3… na lista Takes e na onda.
+- Trazer uma voz para trás ou para frente: os números se refazem sozinhos e os marcadores vão junto.
+- O marcador cai sempre no início da voz gravada.
+- Aba Vozes ao lado de Marcadores: escolhe a voz (preset) sem sair do Gravador.
+- Exportar um arquivo por voz, nomeado 1, 2, 3…
+- Durante a gravação a onda mostra tudo (os marcadores não somem mais) e aparece o nível, com aviso de sem sinal e de estouro.
+- Lista de marcadores (salvar e carregar) agora é um menu; a barra de botões ocupa duas linhas.

@@ -51,6 +51,17 @@ private:
     void labelMenu(int index, juce::Point<int> screenPos);
     void removeSelectedLabel();
     void pickLabel(int index);
+    int selectedLabelIndex() const; // índice em rec_.labels() do marcador escolhido na lista, ou -1
+    void selectLabel(int labelIndex);
+    void rebuildSideLists();
+    void setSideTab(int tab);
+
+    // ---- takes e vozes
+    int selectedTake() const;
+    void pickTake(int takeIndex);
+    void moveSelectedTake(int delta);
+    void deleteSelectedTake();
+    void refreshVoices();
 
     // ---- arquivos
     void newRecording();
@@ -78,12 +89,28 @@ private:
     static bool loadAudioMono(const juce::File& file, std::vector<float>& mono, double& sampleRate, juce::String& error);
 
     struct LabelList;
+    struct TakeList;
+    struct VoiceList;
 
     AppState& s_;
     vc::Recording rec_;
     WaveformView view_{rec_};
     std::unique_ptr<LabelList> labelModel_;
     juce::ListBox labelList_;
+    std::vector<int> markerRows_; // linha da lista de marcadores -> índice em rec_.labels() (takes ficam de fora)
+    std::unique_ptr<TakeList> takeModel_;
+    juce::ListBox takeList_;
+    std::unique_ptr<VoiceList> voiceModel_;
+    juce::ListBox voiceList_;
+    std::vector<const vc::PresetEntry*> voiceRows_;
+    juce::TextEditor voiceSearch_;
+    juce::TextButton tabTakes_{"Takes"}, tabMarks_{"Marcadores"}, tabVoices_{"Vozes"}, takeBack_{juce::String::fromUTF8("Para trás")},
+        takeFwd_{"Para frente"}, takeDelete_{"Apagar take"};
+    int sideTab_ = 0, seenApplied_ = -1; // 0 takes, 1 marcadores, 2 vozes
+    std::int64_t takeStart_ = 0;         // início do take que está sendo gravado
+    float livePeak_ = 0.0f;              // pico recente da gravação em andamento (0..1), para o indicador de sinal
+    double silentSecs_ = 0.0;            // há quanto tempo a gravação está sem sinal
+    juce::TextButton labelsMenu_{juce::String::fromUTF8("Lista de marcadores")};
     juce::Label info_, status_, listTitle_, markTitle_;
     juce::TextButton record_{juce::String::fromUTF8("● Gravar")}, play_{juce::String::fromUTF8("▶ Tocar")};
     juce::ComboBox source_;
@@ -96,8 +123,7 @@ private:
         openAudio_{juce::String::fromUTF8("Abrir áudio…")},
         openProject_{juce::String::fromUTF8("Abrir projeto…")}, save_{"Salvar projeto"},
         saveAs_{juce::String::fromUTF8("Salvar como…")}, revert_{"Reverter"}, export_{juce::String::fromUTF8("Exportar…")},
-        labelsSave_{juce::String::fromUTF8("Salvar marcadores")},
-        labelsLoad_{juce::String::fromUTF8("Carregar marcadores")}, labelEdit_{juce::String::fromUTF8("Editar…")},
+        labelEdit_{juce::String::fromUTF8("Editar…")},
         labelRemove_{"Remover"};
     juce::OwnedArray<juce::TextButton> markButtons_;
     std::vector<juce::TextButton*> toolbarButtons_;
