@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" alt="Sucuzinho" width="320"></p>
+
 # Sucuzinho
 
 Alterador de voz em tempo real para Windows (e, em breve, gravador de áudio). Feito para jogar e conversar no Discord, OBS e jogos mudando a voz: mulher, voz grossa, demônio, monstro, robô, criança e mais de 90 presets. Tudo roda no seu computador, **offline e grátis**; o áudio nunca sai do PC.

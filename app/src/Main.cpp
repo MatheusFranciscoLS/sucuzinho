@@ -2,25 +2,16 @@
 #include "SetupGuide.h"
 #include "Theme.h"
 
+#include <SucuzinhoAssets.h>
+
 #include <juce_gui_extra/juce_gui_extra.h>
 
 namespace {
-// Ícone do app (janela e bandeja), desenhado em código: círculo azul com um microfone branco.
+// Ícone do app (janela e bandeja): o copo de suco da logo, embutido no programa (assets/icon-256.png).
 juce::Image makeAppIcon(int size) {
-    juce::Image img(juce::Image::ARGB, size, size, true);
-    juce::Graphics g(img);
-    const auto s = static_cast<float>(size);
-    g.setColour(ui::kAccent);
-    g.fillEllipse(0.0f, 0.0f, s, s);
-    g.setColour(juce::Colours::white);
-    const float cw = s * 0.26f, ch = s * 0.40f, cx = s * 0.5f;
-    g.fillRoundedRectangle(cx - cw / 2, s * 0.17f, cw, ch, cw / 2);
-    g.drawEllipse(cx - s * 0.2f, s * 0.26f, s * 0.4f, s * 0.38f, s * 0.05f); // arco do suporte
-    g.fillRect(cx - s * 0.025f, s * 0.64f, s * 0.05f, s * 0.12f);
-    g.fillRect(cx - s * 0.12f, s * 0.75f, s * 0.24f, s * 0.05f);
-    return img;
+    const auto img = juce::ImageFileFormat::loadFrom(SucuzinhoAssets::icon256_png, SucuzinhoAssets::icon256_pngSize);
+    return img.isValid() ? img.rescaled(size, size, juce::Graphics::highResamplingQuality) : juce::Image();
 }
-
 // O app se chamava VoiceChanger: traz presets, favoritos, sons e configurações da pasta antiga para a nova (uma vez só),
 // e troca a entrada "iniciar com o Windows" do nome antigo para o novo.
 void migrateFromOldName() {

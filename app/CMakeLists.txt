@@ -1,7 +1,11 @@
 juce_add_gui_app(VoiceChangerApp
     PRODUCT_NAME "Sucuzinho"
     COMPANY_NAME "Sucuzinho"
+    ICON_BIG "${CMAKE_SOURCE_DIR}/assets/icon-256.png"
+    ICON_SMALL "${CMAKE_SOURCE_DIR}/assets/icon-256.png"
     VERSION ${PROJECT_VERSION})
+
+juce_add_binary_data(SucuzinhoAssets HEADER_NAME SucuzinhoAssets.h NAMESPACE SucuzinhoAssets SOURCES ${CMAKE_SOURCE_DIR}/assets/icon-256.png)
 
 target_sources(VoiceChangerApp PRIVATE
     src/Main.cpp
@@ -34,6 +38,7 @@ target_link_libraries(VoiceChangerApp
     PRIVATE
         vc_dsp
         vc_core
+        SucuzinhoAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

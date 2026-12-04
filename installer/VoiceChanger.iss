@@ -24,6 +24,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\Sucuzinho.exe
+SetupIconFile={#RepoDir}\assets\icon.ico
 LicenseFile={#RepoDir}\LICENSE
 CloseApplications=yes
 RestartApplications=no
