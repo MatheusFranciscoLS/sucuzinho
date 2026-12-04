@@ -96,6 +96,8 @@ private:
     void fileMenu();
     void editLabel(int index);
     void labelMenu(int index, juce::Point<int> screenPos);
+    void applyHandle(HandleKind k, int takeIndex, double value);
+    struct LastHandle { HandleKind kind = HandleKind::None; int takeId = 0; std::size_t pos = 0; } lastHandle_;
     void waveRightClick(std::int64_t frame, juce::Point<int> screenPos);
     int rightClickAction() const; // 0 apagar a voz, 1 menu, 2 só selecionar, 3 nada
     void setRightClickAction(int a);

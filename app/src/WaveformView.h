@@ -6,6 +6,10 @@
 #include <vc_core/Recording.h>
 
 #include <functional>
+#include <map>
+
+// Alças da voz selecionada (como o fade e o volume do clipe no DaVinci Resolve e no Premiere).
+enum class HandleKind { None, FadeIn, FadeOut, Gain };
 
 class WaveformView final : public juce::Component, private juce::ScrollBar::Listener {
 public:
@@ -26,11 +30,17 @@ public:
     int selectedLabel() const noexcept { return selLabel_; }
     void setSelectedLabel(int i);
 
+    // Alças: ao soltar, avisa o tipo, a voz (índice 0-based), e o valor (fades em amostras; ganho em dB). Quem aplica é a tela.
+    std::function<void(HandleKind, int, double)> onHandleEdit;
+    // Valores mostrados nas alças (o que já foi aplicado), por identificador da voz. Limpos quando o áudio muda por outro caminho.
+    void setHandleValue(int takeId, HandleKind k, double value);
+    void clearHandleValues() { hv_.clear(); repaint(); }
+
     void zoomAll();
     void zoomSelection();
     void zoomBy(double factor, std::int64_t aroundFrame);
     void scrollToFrame(std::int64_t f); // deixa o ponto visível
-    void modelChanged();                 // a gravação mudou (edição ou mais áudio)
+    void modelChanged(bool keepHandles = false); // a gravação mudou (edição ou mais áudio)
 
     std::function<void()> onViewChanged;                     // cursor/seleção mudaram
     std::function<void(int)> onLabelClicked;                 // clique no marcador
@@ -57,6 +67,18 @@ private:
     void clampScroll();
     void updateScrollBar();
     int labelAtPoint(juce::Point<int> p) const;
+    // voz inteira selecionada (a seleção é exatamente uma voz)?
+    bool selectedVoice(vc::Label& out, int& index) const;
+    juce::Rectangle<int> handleRect(HandleKind k, const vc::Label& t, double fadeIn, double fadeOut, double gainDb) const;
+    bool tryStartHandle(juce::Point<int> p);
+    struct HVals { double fadeIn = 0, fadeOut = 0, gain = 0; };
+    std::map<int, HVals> hv_;
+    HandleKind hk_ = HandleKind::None;
+    HVals hdrag_;
+    int hdragIndex_ = -1, hdragId_ = 0;
+    std::int64_t hdragLen_ = 0, hdragStart_ = 0;
+    int hdragY0_ = 0;
+    double hdragGain0_ = 0;
     void notify();
 
     vc::Recording& rec_;

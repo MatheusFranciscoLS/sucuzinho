@@ -133,8 +133,11 @@ void WaveformView::scrollToFrame(std::int64_t f) {
     repaint();
 }
 
-void WaveformView::modelChanged() {
+void WaveformView::modelChanged(bool keepHandles) {
     const auto n = rec_.frames();
+    if (!keepHandles)
+        hv_.clear();
+    hk_ = HandleKind::None;
     selA_ = std::min(selA_, n);
     selB_ = std::min(selB_, n);
     cursor_ = std::min(cursor_, n);
@@ -152,6 +155,81 @@ void WaveformView::modelChanged() {
         selLabel_ = -1;
     updateScrollBar();
     repaint();
+}
+
+void WaveformView::setHandleValue(int takeId, HandleKind k, double value) {
+    auto& h = hv_[takeId];
+    if (k == HandleKind::FadeIn)
+        h.fadeIn = value;
+    else if (k == HandleKind::FadeOut)
+        h.fadeOut = value;
+    else if (k == HandleKind::Gain)
+        h.gain = value;
+    repaint();
+}
+
+bool WaveformView::selectedVoice(vc::Label& out, int& index) const {
+    if (!hasSelection())
+        return false;
+    int i = 0;
+    for (const auto& t : rec_.takes()) {
+        if (t.start == selA_ && t.end == selB_) {
+            out = t;
+            index = i;
+            return true;
+        }
+        ++i;
+    }
+    return false;
+}
+
+namespace {
+constexpr int kHandle = 12;
+constexpr double kPxPerDb = 3.0;
+} // namespace
+
+juce::Rectangle<int> WaveformView::handleRect(HandleKind k, const vc::Label& t, double fadeIn, double fadeOut, double gainDb) const {
+    const auto wave = waveArea();
+    const int x0 = frameToX(t.start), x1 = frameToX(t.end);
+    const int topY = wave.getY() + 6;
+    switch (k) {
+    case HandleKind::FadeIn: {
+        const int x = std::clamp(x0 + static_cast<int>(fadeIn / fpp_), x0, x1);
+        return juce::Rectangle<int>(kHandle, kHandle).withCentre({x + (fadeIn <= 0.0 ? kHandle / 2 : 0), topY + kHandle / 2});
+    }
+    case HandleKind::FadeOut: {
+        const int x = std::clamp(x1 - static_cast<int>(fadeOut / fpp_), x0, x1);
+        return juce::Rectangle<int>(kHandle, kHandle).withCentre({x - (fadeOut <= 0.0 ? kHandle / 2 : 0), topY + kHandle / 2});
+    }
+    default: {
+        const int baseY = wave.getY() + static_cast<int>(wave.getHeight() * 0.22);
+        const int y = std::clamp(baseY - static_cast<int>(gainDb * kPxPerDb), wave.getY() + kHandle, wave.getBottom() - 24);
+        const int cx = std::clamp((std::max(x0, 0) + std::min(x1, getWidth())) / 2, 0, getWidth());
+        return juce::Rectangle<int>(kHandle + 8, kHandle).withCentre({cx, y});
+    }
+    }
+}
+
+bool WaveformView::tryStartHandle(juce::Point<int> p) {
+    vc::Label t;
+    int idx = -1;
+    if (!selectedVoice(t, idx))
+        return false;
+    const auto& hv = hv_[t.id];
+    for (auto k : {HandleKind::FadeIn, HandleKind::FadeOut, HandleKind::Gain}) {
+        if (!handleRect(k, t, hv.fadeIn, hv.fadeOut, hv.gain).expanded(3).contains(p))
+            continue;
+        hk_ = k;
+        hdrag_ = hv;
+        hdragIndex_ = idx;
+        hdragId_ = t.id;
+        hdragStart_ = t.start;
+        hdragLen_ = t.end - t.start;
+        hdragY0_ = p.y;
+        hdragGain0_ = hv.gain;
+        return true;
+    }
+    return false;
 }
 
 int WaveformView::labelAtPoint(juce::Point<int> p) const {
@@ -309,6 +387,56 @@ void WaveformView::paint(juce::Graphics& g) {
         }
     }
 
+    // alças da voz selecionada: fade in, fade out e volume
+    if (vc::Label t; hasSelection() && rec_.frames() > 0) {
+        int idx = -1;
+        if (selectedVoice(t, idx)) {
+            const HVals hv = hk_ != HandleKind::None && hdragId_ == t.id ? hdrag_ : (hv_.count(t.id) ? hv_.at(t.id) : HVals{});
+            const auto acc = juce::Colour(ui::kOrange);
+            const int x0 = frameToX(t.start), x1 = frameToX(t.end);
+            const auto rIn = handleRect(HandleKind::FadeIn, t, hv.fadeIn, hv.fadeOut, hv.gain);
+            const auto rOut = handleRect(HandleKind::FadeOut, t, hv.fadeIn, hv.fadeOut, hv.gain);
+            const auto rGain = handleRect(HandleKind::Gain, t, hv.fadeIn, hv.fadeOut, hv.gain);
+            if (hv.fadeIn > 0) {
+                juce::Path pth;
+                pth.addTriangle(static_cast<float>(x0), static_cast<float>(wave.getBottom() - 22), static_cast<float>(rIn.getCentreX()),
+                                static_cast<float>(rIn.getCentreY()), static_cast<float>(x0), static_cast<float>(rIn.getCentreY()));
+                g.setColour(acc.withAlpha(0.18f));
+                g.fillPath(pth);
+                g.setColour(acc.withAlpha(0.8f));
+                g.drawLine(static_cast<float>(x0), static_cast<float>(wave.getBottom() - 22), static_cast<float>(rIn.getCentreX()), static_cast<float>(rIn.getCentreY()), 1.4f);
+            }
+            if (hv.fadeOut > 0) {
+                juce::Path pth;
+                pth.addTriangle(static_cast<float>(x1), static_cast<float>(wave.getBottom() - 22), static_cast<float>(rOut.getCentreX()),
+                                static_cast<float>(rOut.getCentreY()), static_cast<float>(x1), static_cast<float>(rOut.getCentreY()));
+                g.setColour(acc.withAlpha(0.18f));
+                g.fillPath(pth);
+                g.setColour(acc.withAlpha(0.8f));
+                g.drawLine(static_cast<float>(x1), static_cast<float>(wave.getBottom() - 22), static_cast<float>(rOut.getCentreX()), static_cast<float>(rOut.getCentreY()), 1.4f);
+            }
+            // linha de volume: tracejada, atravessa a voz; a alça sobe e desce (3 pixels por dB)
+            const float dash[] = {5.0f, 4.0f};
+            g.setColour(acc.withAlpha(0.75f));
+            g.drawDashedLine(juce::Line<float>(static_cast<float>(std::max(x0, 0)), static_cast<float>(rGain.getCentreY()),
+                                               static_cast<float>(std::min(x1, w)), static_cast<float>(rGain.getCentreY())), dash, 2, 1.2f);
+            for (const auto& r : {rIn, rOut, rGain}) {
+                g.setColour(acc);
+                g.fillRoundedRectangle(r.toFloat(), 3.0f);
+                g.setColour(juce::Colours::black.withAlpha(0.55f));
+                g.drawRoundedRectangle(r.toFloat(), 3.0f, 1.0f);
+            }
+            g.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+            g.setColour(acc);
+            const auto gainTxt = (hv.gain > 0 ? "+" : "") + juce::String(hv.gain, 1) + " dB";
+            g.drawText(gainTxt, rGain.getRight() + 5, rGain.getY() - 1, 70, rGain.getHeight() + 2, juce::Justification::centredLeft, false);
+            if (hk_ == HandleKind::FadeIn || hk_ == HandleKind::FadeOut) {
+                const double secs = (hk_ == HandleKind::FadeIn ? hv.fadeIn : hv.fadeOut) / std::max(1.0, sr);
+                g.drawText(juce::String(secs, 2) + " s", (hk_ == HandleKind::FadeIn ? rIn : rOut).getX() - 4, rIn.getBottom() + 3, 60, 14, juce::Justification::centredLeft, false);
+            }
+        }
+    }
+
     // cursor e cabeça de reprodução
     if (!hasSelection()) {
         const int cx = frameToX(cursor_);
@@ -350,6 +478,8 @@ void WaveformView::paint(juce::Graphics& g) {
 void WaveformView::mouseDown(const juce::MouseEvent& e) {
     grabKeyboardFocus();
     const auto p = e.getPosition();
+    if (!e.mods.isPopupMenu() && tryStartHandle(p))
+        return;
     if (const int idx = labelAtPoint(p); idx >= 0) {
         selLabel_ = idx;
         const auto& l = rec_.labels()[static_cast<std::size_t>(idx)];
@@ -404,6 +534,17 @@ void WaveformView::mouseDown(const juce::MouseEvent& e) {
 }
 
 void WaveformView::mouseDrag(const juce::MouseEvent& e) {
+    if (hk_ != HandleKind::None) {
+        const auto f = std::clamp<std::int64_t>(xToFrame(e.x), hdragStart_, hdragStart_ + hdragLen_);
+        if (hk_ == HandleKind::FadeIn)
+            hdrag_.fadeIn = static_cast<double>(std::min<std::int64_t>(f - hdragStart_, hdragLen_ - static_cast<std::int64_t>(hdrag_.fadeOut)));
+        else if (hk_ == HandleKind::FadeOut)
+            hdrag_.fadeOut = static_cast<double>(std::min<std::int64_t>(hdragStart_ + hdragLen_ - f, hdragLen_ - static_cast<std::int64_t>(hdrag_.fadeIn)));
+        else
+            hdrag_.gain = std::clamp(hdragGain0_ + (hdragY0_ - e.y) / kPxPerDb, -36.0, 24.0);
+        repaint();
+        return;
+    }
     if (!dragging_)
         return;
     const auto p = e.getPosition();
@@ -420,7 +561,18 @@ void WaveformView::mouseDrag(const juce::MouseEvent& e) {
     }
 }
 
-void WaveformView::mouseUp(const juce::MouseEvent&) { dragging_ = false; }
+void WaveformView::mouseUp(const juce::MouseEvent&) {
+    dragging_ = false;
+    if (hk_ != HandleKind::None) {
+        const auto k = hk_;
+        hk_ = HandleKind::None;
+        const double v = k == HandleKind::FadeIn ? hdrag_.fadeIn : k == HandleKind::FadeOut ? hdrag_.fadeOut : hdrag_.gain;
+        hv_[hdragId_] = hdrag_;
+        if (onHandleEdit)
+            onHandleEdit(k, hdragIndex_, v);
+        repaint();
+    }
+}
 
 void WaveformView::mouseDoubleClick(const juce::MouseEvent& e) {
     if (const int idx = labelAtPoint(e.getPosition()); idx >= 0) {

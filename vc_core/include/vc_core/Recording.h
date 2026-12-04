@@ -114,6 +114,8 @@ public:
     bool deleteRanges(std::vector<std::pair<std::int64_t, std::int64_t>> ranges);
 
     // ---- desfazer / refazer -------------------------------------------------------------------------------
+    // Posição no histórico (quantos passos já aplicados): serve para saber se o último passo ainda é o mesmo.
+    std::size_t historyPosition() const noexcept { return cursor_; }
     bool canUndo() const noexcept { return cursor_ > 0; }
     bool canRedo() const noexcept { return cursor_ < history_.size(); }
     bool undo();

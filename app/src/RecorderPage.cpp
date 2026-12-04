@@ -340,6 +340,7 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
         takeList_.selectRow(i, false, true);
         voiceClickSync_ = false;
     };
+    view_.onHandleEdit = [this](HandleKind k, int i, double v) { applyHandle(k, i, v); };
     view_.onWaveMenu = [this](std::int64_t f, juce::Point<int> p) { waveRightClick(f, p); };
 
     setSideTab(0); // só aqui: precisa dos botões de marcador já criados
@@ -1348,6 +1349,44 @@ void RecorderPage::setRightClickAction(int a) {
 }
 
 // Botão direito na onda. O padrão apaga a voz clicada na hora (Ctrl+Z desfaz); dá para trocar em Mais ▸ Botão direito.
+// Alças da voz (fade in/out e volume). O efeito é gravado no áudio ao soltar e entra no desfazer. Se o último passo ainda
+// é a mesma alça da mesma voz, ele é desfeito antes: mexer de novo na alça REFAZ o ajuste em vez de somar por cima.
+void RecorderPage::applyHandle(HandleKind k, int takeIndex, double value) {
+    if (mode_ != Mode::Idle)
+        return;
+    auto tk = rec_.takes();
+    if (takeIndex < 0 || takeIndex >= static_cast<int>(tk.size()))
+        return;
+    stopPlayback();
+    const int id = tk[static_cast<std::size_t>(takeIndex)].id;
+    if (lastHandle_.kind == k && lastHandle_.takeId == id && lastHandle_.pos == rec_.historyPosition() && rec_.canUndo()) {
+        rec_.undo();
+        tk = rec_.takes();
+    }
+    lastHandle_ = {};
+    const auto& t = tk[static_cast<std::size_t>(takeIndex)];
+    bool ok = false;
+    juce::String msg;
+    if (k == HandleKind::FadeIn) {
+        const auto len = static_cast<std::int64_t>(value);
+        ok = len > 0 && rec_.fadeIn(t.start, t.start + len);
+        msg = txt("Fade in da voz aplicado. Arraste a alça de novo para refazer; Ctrl+Z desfaz.");
+    } else if (k == HandleKind::FadeOut) {
+        const auto len = static_cast<std::int64_t>(value);
+        ok = len > 0 && rec_.fadeOut(t.end - len, t.end);
+        msg = txt("Fade out da voz aplicado. Arraste a alça de novo para refazer; Ctrl+Z desfaz.");
+    } else {
+        ok = std::abs(value) >= 0.05 && rec_.amplify(t.start, t.end, static_cast<float>(value));
+        msg = txt("Volume da voz: ") + juce::String(value, 1) + txt(" dB. Arraste a linha de novo para refazer; Ctrl+Z desfaz.");
+    }
+    if (ok)
+        lastHandle_ = {k, id, rec_.historyPosition()};
+    view_.modelChanged(true);
+    view_.setHandleValue(id, k, value);
+    refreshUi();
+    setStatus(ok ? msg : txt("Alça de volta ao zero: nada aplicado nesta voz."));
+}
+
 void RecorderPage::waveRightClick(std::int64_t frame, juce::Point<int> screenPos) {
     if (mode_ != Mode::Idle)
         return;
