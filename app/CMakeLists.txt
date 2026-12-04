@@ -5,7 +5,9 @@ juce_add_gui_app(VoiceChangerApp
     ICON_SMALL "${CMAKE_SOURCE_DIR}/assets/icon-256.png"
     VERSION ${PROJECT_VERSION})
 
-juce_add_binary_data(SucuzinhoAssets HEADER_NAME SucuzinhoAssets.h NAMESPACE SucuzinhoAssets SOURCES ${CMAKE_SOURCE_DIR}/assets/icon-256.png)
+juce_add_binary_data(SucuzinhoAssets HEADER_NAME SucuzinhoAssets.h NAMESPACE SucuzinhoAssets SOURCES ${CMAKE_SOURCE_DIR}/assets/icon-256.png
+    ${CMAKE_SOURCE_DIR}/assets/fonts/Manrope-Medium.ttf ${CMAKE_SOURCE_DIR}/assets/fonts/Manrope-Bold.ttf
+    ${CMAKE_SOURCE_DIR}/assets/fonts/JetBrainsMono-Regular.ttf)
 
 target_sources(VoiceChangerApp PRIVATE
     src/Main.cpp

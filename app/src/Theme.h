@@ -1,6 +1,6 @@
 #pragma once
-// Aparência do app: tema escuro neutro com um único destaque azul, vetorial e plano (sem imagens), no estilo
-// dos editores de vídeo/áudio. Fonte: Segoe UI Variable (já vem no Windows 11), com Segoe UI como reserva.
+// Aparência do app (1.3, "Signal Studio"): tema escuro roxo com destaque menta, vetorial e plano.
+// Fontes embutidas: Manrope (texto) e JetBrains Mono (números); reserva: Segoe UI do Windows.
 #include "Ui.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -24,4 +24,8 @@ public:
     int getDefaultScrollbarWidth() override { return 10; }
     void drawProgressBar(juce::Graphics&, juce::ProgressBar&, int width, int height, double progress,
                          const juce::String& textToShow) override;
+    juce::Typeface::Ptr getTypefaceForFont(const juce::Font&) override;
+
+private:
+    juce::Typeface::Ptr sans_, sansBold_, mono_;
 };

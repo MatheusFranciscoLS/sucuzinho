@@ -3,8 +3,6 @@
 #include "Text.h"
 #include "Ui.h"
 
-#include <SucuzinhoAssets.h>
-
 namespace {
 constexpr int kLogoH = 72, kItemH = 40, kGroupH = 26, kStatusH = 84;
 
@@ -85,6 +83,72 @@ void drawIcon(juce::Graphics& g, SideNav::Icon icon, juce::Rectangle<float> r, j
     }
     }
 }
+// Marca simplificada do logo (o suquinho), desenhada em vetor para ficar nítida em tamanho pequeno:
+// pôr do sol rosa e laranja, copo laranja com óculos, canudo rosa e fone menta.
+void drawBrandMark(juce::Graphics& g, juce::Rectangle<float> r) {
+    const float x = r.getX(), y = r.getY(), w = r.getWidth(), h = r.getHeight();
+    const juce::Colour ink{0xff2a0f3a};
+    g.setColour(juce::Colour(0xff241736));
+    g.fillRoundedRectangle(r, w * 0.24f);
+
+    // sol
+    const float sr = w * 0.27f, scx = x + w * 0.5f, scy = y + h * 0.42f;
+    g.setGradientFill(juce::ColourGradient(ui::kPink, scx, scy - sr, ui::kOrange, scx, scy + sr, false));
+    g.fillEllipse(scx - sr, scy - sr, sr * 2.0f, sr * 2.0f);
+
+    // canudo
+    juce::Path straw;
+    straw.startNewSubPath(x + w * 0.58f, y + h * 0.46f);
+    straw.lineTo(x + w * 0.68f, y + h * 0.10f);
+    straw.lineTo(x + w * 0.82f, y + h * 0.07f);
+    g.setColour(ink);
+    g.strokePath(straw, juce::PathStrokeType(w * 0.11f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(ui::kPink.brighter(0.15f));
+    g.strokePath(straw, juce::PathStrokeType(w * 0.06f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    // rodela de limão na borda do copo
+    g.setColour(juce::Colour(0xff9be15d));
+    g.fillEllipse(x + w * 0.17f, y + h * 0.24f, w * 0.24f, h * 0.24f);
+    g.setColour(ink);
+    g.drawEllipse(x + w * 0.17f, y + h * 0.24f, w * 0.24f, h * 0.24f, w * 0.035f);
+
+    // copo
+    juce::Path glass;
+    glass.startNewSubPath(x + w * 0.27f, y + h * 0.40f);
+    glass.lineTo(x + w * 0.73f, y + h * 0.40f);
+    glass.lineTo(x + w * 0.68f, y + h * 0.86f);
+    glass.lineTo(x + w * 0.32f, y + h * 0.86f);
+    glass.closeSubPath();
+    const auto glassR = glass.createPathWithRoundedCorners(w * 0.06f);
+    g.setColour(juce::Colour(0xffffa94d));
+    g.fillPath(glassR);
+    g.setColour(ink);
+    g.strokePath(glassR, juce::PathStrokeType(w * 0.045f));
+
+    // óculos
+    g.setColour(ink);
+    g.fillRoundedRectangle(x + w * 0.31f, y + h * 0.53f, w * 0.17f, h * 0.1f, w * 0.03f);
+    g.fillRoundedRectangle(x + w * 0.52f, y + h * 0.53f, w * 0.17f, h * 0.1f, w * 0.03f);
+    g.fillRect(x + w * 0.46f, y + h * 0.555f, w * 0.08f, h * 0.025f);
+
+    // sorriso
+    juce::Path smile;
+    smile.addCentredArc(x + w * 0.5f, y + h * 0.69f, w * 0.08f, h * 0.06f, 0.0f, 1.9f, 4.4f, true);
+    g.strokePath(smile, juce::PathStrokeType(w * 0.035f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    // fone: arco e conchas
+    juce::Path band;
+    band.addCentredArc(x + w * 0.5f, y + h * 0.58f, w * 0.33f, h * 0.30f, 0.0f, -1.75f, 1.75f, true);
+    g.setColour(ui::kAccent);
+    g.strokePath(band, juce::PathStrokeType(w * 0.06f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    for (float cx : {0.17f, 0.83f}) {
+        const auto cup = juce::Rectangle<float>(x + w * (cx - 0.08f), y + h * 0.5f, w * 0.16f, h * 0.24f);
+        g.setColour(ui::kAccent);
+        g.fillRoundedRectangle(cup, w * 0.06f);
+        g.setColour(ink);
+        g.drawRoundedRectangle(cup, w * 0.06f, w * 0.03f);
+    }
+}
 } // namespace
 
 // Cada tela é um botão de verdade: recebe foco pelo teclado e aparece para leitores de tela pelo nome.
@@ -131,9 +195,6 @@ private:
 };
 
 SideNav::SideNav(AppState& s, std::vector<Entry> entries) : s_(s), entries_(std::move(entries)) {
-    logo_ = juce::ImageFileFormat::loadFrom(SucuzinhoAssets::icon256_png, SucuzinhoAssets::icon256_pngSize);
-    if (logo_.isValid())
-        logo_ = logo_.rescaled(80, 80, juce::Graphics::highResamplingQuality);
     for (int i = 0; i < static_cast<int>(entries_.size()); ++i) {
         items_.push_back(std::make_unique<Item>(*this, i));
         addAndMakeVisible(*items_.back());
@@ -185,13 +246,10 @@ void SideNav::paint(juce::Graphics& g) {
     // logo e nome
     auto top = getLocalBounds().removeFromTop(kLogoH);
     if (compact_) {
-        if (logo_.isValid())
-            g.drawImage(logo_, top.withSizeKeepingCentre(40, 40).toFloat(), juce::RectanglePlacement::centred);
+        drawBrandMark(g, top.withSizeKeepingCentre(38, 38).toFloat());
     } else {
         auto lr = top.reduced(14, 0);
-        if (logo_.isValid())
-            g.drawImage(logo_, lr.removeFromLeft(40).withSizeKeepingCentre(40, 40).toFloat(),
-                        juce::RectanglePlacement::centred);
+        drawBrandMark(g, lr.removeFromLeft(38).withSizeKeepingCentre(38, 38).toFloat());
         lr.removeFromLeft(10);
         const int cy = lr.getCentreY();
         g.setColour(ui::kText);

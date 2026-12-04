@@ -295,3 +295,9 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - Cada item é um botão de verdade (teclado e leitor de tela acham pelo nome); as telas continuam atualizando ao ficar visíveis, como nas abas.
 - **Verificado:** compila sem aviso, 224 testes passam, barra larga e estreita vistas na janela real (Painel e Gravador). Primeira versão tinha o nome sobreposto à versão no topo (o dono viu no print); corrigido e conferido.
 - **Ainda feio de propósito (próximas fatias):** o logo a 40 px fica embolado (falta um ícone simplificado); o conteúdo de cada tela ainda tem o layout antigo.
+
+## Rodada 24 (04/12/2026): 1.3, fatia 3 (fontes e ícone)
+- **Fontes embutidas** (o dono autorizou baixar do Google Fonts): Manrope Medium (texto normal), Manrope Bold (negrito) e JetBrains Mono Regular (números e tempos, para as próximas telas). Arquivos estáticos em `assets/fonts`, vindos da lista oficial de download do Google Fonts (`fonts.google.com/download/list`); a versão variável não serve porque o JUCE não escolhe peso em fonte variável. Licença SIL OFL 1.1, texto em `assets/fonts/*-OFL.txt` e no fim de `installer/THIRD-PARTY-NOTICES.txt`. Cerca de 310 KB a mais no programa.
+- O tema troca a fonte padrão pela Manrope em `VcLookAndFeel::getTypefaceForFont`; se falhar ao carregar, volta para a Segoe UI. Símbolos que a Manrope não tem (★ ▶ ▾ →) aparecem pela fonte de reserva do Windows: conferido na janela.
+- **Ícone simplificado do suquinho**, desenhado em vetor no código (`drawBrandMark` em `SideNav.cpp`): copo laranja com óculos e sorriso, canudo rosa, fone menta, sol e limão atrás. Substitui o logo PNG na barra lateral, que embolava a 40 px. O ícone do programa na barra de tarefas e no instalador ainda é o PNG antigo.
+- **Verificado:** compila sem aviso, 224 testes passam; Painel, Biblioteca e Gravador vistos com as fontes novas e o ícone ampliado conferido em print.

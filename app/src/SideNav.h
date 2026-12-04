@@ -44,7 +44,7 @@ private:
     std::vector<std::unique_ptr<Item>> items_;
     int current_ = 0;
     bool compact_ = false;
-    juce::Image logo_;
+
 
     // estado do áudio (rodapé), atualizado 4 vezes por segundo
     bool running_ = false;

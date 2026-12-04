@@ -1,5 +1,7 @@
 #include "Theme.h"
 
+#include <SucuzinhoAssets.h>
+
 namespace {
 using juce::Colour;
 
@@ -17,8 +19,17 @@ juce::String pickSansName() {
 } // namespace
 
 VcLookAndFeel::VcLookAndFeel() {
-    if (const auto name = pickSansName(); name.isNotEmpty())
-        setDefaultSansSerifTypefaceName(name);
+    // Fontes embutidas (1.3): Manrope (texto; Medium no normal, Bold no negrito) e JetBrains Mono (tempos e números),
+    // ambas SIL OFL 1.1 (assets/fonts). Se algo falhar ao carregar, fica a Segoe UI do Windows.
+    sans_ = juce::Typeface::createSystemTypefaceFor(SucuzinhoAssets::ManropeMedium_ttf,
+                                                    static_cast<size_t>(SucuzinhoAssets::ManropeMedium_ttfSize));
+    sansBold_ = juce::Typeface::createSystemTypefaceFor(SucuzinhoAssets::ManropeBold_ttf,
+                                                        static_cast<size_t>(SucuzinhoAssets::ManropeBold_ttfSize));
+    mono_ = juce::Typeface::createSystemTypefaceFor(SucuzinhoAssets::JetBrainsMonoRegular_ttf,
+                                                    static_cast<size_t>(SucuzinhoAssets::JetBrainsMonoRegular_ttfSize));
+    if (sans_ == nullptr || sansBold_ == nullptr)
+        if (const auto name = pickSansName(); name.isNotEmpty())
+            setDefaultSansSerifTypefaceName(name);
 
     setColourScheme(ColourScheme(ui::kBg,      // janela
                                  kField,       // widget
@@ -68,6 +79,15 @@ VcLookAndFeel::VcLookAndFeel() {
     setColour(juce::AlertWindow::outlineColourId, ui::kLine);
     setColour(juce::ProgressBar::backgroundColourId, kField);
     setColour(juce::ProgressBar::foregroundColourId, ui::kAccent);
+}
+
+juce::Typeface::Ptr VcLookAndFeel::getTypefaceForFont(const juce::Font& f) {
+    const auto name = f.getTypefaceName();
+    if (name == juce::Font::getDefaultSansSerifFontName() && sans_ != nullptr && sansBold_ != nullptr)
+        return f.isBold() ? sansBold_ : sans_;
+    if (name == juce::Font::getDefaultMonospacedFontName() && mono_ != nullptr)
+        return mono_;
+    return LookAndFeel_V4::getTypefaceForFont(f);
 }
 
 void VcLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& b, const Colour& background,
