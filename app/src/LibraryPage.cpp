@@ -322,6 +322,7 @@ void LibraryPage::rebuild() {
     if (sel < 0)
         selectedId_.clear();
     presetList_.repaint();
+    repaint();
     if (!s_.lib().issues().empty())
         report(juce::String(s_.lib().issues().size()) + txt(" arquivo(s) de preset com problema foram ignorados (veja a pasta dos presets)."), true);
     updateButtons();
@@ -472,7 +473,7 @@ void LibraryPage::iconMenu() {
         return;
     const auto id = e->preset.id;
     juce::PopupMenu menu, builtin;
-    menu.addItem(1, txt("Escolher imagem do computador (PNG ou JPEG)..."));
+    menu.addItem(1, txt("Escolher imagem PNG ou JPEG…"));
     const auto& ids = vc::builtinIconIds();
     for (std::size_t i = 0; i < ids.size(); ++i)
         builtin.addItem(static_cast<int>(100 + i), AppState::fromUtf8(ids[i]));
@@ -554,6 +555,14 @@ void LibraryPage::paint(juce::Graphics& g) {
     caption(folderCard_, txt("PASTAS"));
     caption(listCard_, txt("PRESETS  ·  ") + juce::String(rows_.size()));
     caption(detailCard_, txt("DETALHES"));
+    if (rows_.empty()) { // lista vazia: diz o porquê em vez de deixar o cartão em branco
+        const bool filtered = search_.getText().isNotEmpty() || onlyFav_.getToggleState() || category_.getSelectedId() > 1;
+        g.setFont(juce::FontOptions(13.5f));
+        g.drawFittedText(filtered                ? txt("Nenhum preset com esses filtros. Limpe a busca ou escolha outra categoria.")
+                         : folderFilter_.empty() ? txt("A biblioteca está vazia. Importe um pacote zip ou restaure os presets de fábrica em Configurações.")
+                                                 : txt("Esta pasta está vazia. Use Mover… num preset para trazê-lo para cá."),
+                         presetList_.getBounds().reduced(24, 0).withHeight(60).translated(0, 40), juce::Justification::centred, 3);
+    }
 
     if (const auto* e = selectedPreset()) {
         paintDetails(g, detailText_, *e);

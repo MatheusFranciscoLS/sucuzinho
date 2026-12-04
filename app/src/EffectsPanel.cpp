@@ -12,9 +12,9 @@ juce::StringArray optionNames(const char* effectId, const char* paramId) {
     if (p == "keep")
         return {txt("Não"), "Sim"};
     if (e == "distortion" && p == "type")
-        return {txt("Suave (arredondada)"), txt("Dura (corte)"), txt("Dobra (wavefold)")};
+        return {txt("Suave"), txt("Dura"), txt("Dobra")};
     if (e == "modulation" && p == "type")
-        return {txt("Anel (voz de robô)"), txt("Tremolo (volume oscilando)")};
+        return {txt("Anel"), txt("Tremolo")};
     return {};
 }
 } // namespace

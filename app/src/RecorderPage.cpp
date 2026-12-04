@@ -1273,7 +1273,7 @@ void RecorderPage::editLabel(int index) {
         return;
     const auto l = rec_.labels()[static_cast<std::size_t>(index)];
     const double sr = rec_.sampleRate();
-    auto* w = new juce::AlertWindow(txt("Editar marcador"), txt("Início e fim em segundos (ou m:ss.mmm). Igual = marcador de ponto."),
+    auto* w = new juce::AlertWindow(txt("Editar marcador"), txt("Início e fim em segundos ou em m:ss.mmm. Valores iguais fazem um marcador de ponto."),
                                     juce::MessageBoxIconType::NoIcon, this);
     juce::StringArray names;
     for (int c = 0; c < vc::kMarkerCategoryCount; ++c)
@@ -1286,6 +1286,7 @@ void RecorderPage::editLabel(int index) {
     w->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
     w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
     juce::WeakReference<RecorderPage> weak(this);
+    ui::focusFirstField(w);
     w->enterModalState(true,
                        juce::ModalCallbackFunction::create([weak, w, index](int result) {
                            auto* self = weak.get();
@@ -2280,6 +2281,7 @@ void RecorderPage::renameSelectedTake() {
     w->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
     w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
     juce::WeakReference<RecorderPage> weak(this);
+    ui::focusFirstField(w);
     w->enterModalState(true,
                        juce::ModalCallbackFunction::create([weak, w, i](int result) {
                            auto* self = weak.get();
@@ -2758,10 +2760,11 @@ void RecorderPage::exportResolve() {
         fps.add(juce::String::fromUTF8(vc::frameRateLabel(f).c_str()));
     w->addComboBox("fps", fps, txt("Taxa de quadros do projeto de vídeo"));
     w->getComboBoxComponent("fps")->setSelectedItemIndex(resolveFps_, juce::dontSendNotification);
-    w->addTextEditor("tc", resolveStart_, txt("Timecode onde a gravação começa (hh:mm:ss:ff)"));
+    w->addTextEditor("tc", resolveStart_, txt("Timecode inicial, hh:mm:ss:ff"));
     w->addButton(txt("Escolher pasta…"), 1, juce::KeyPress(juce::KeyPress::returnKey));
     w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
     juce::WeakReference<RecorderPage> weak(this);
+    ui::focusFirstField(w);
     w->enterModalState(true,
                        juce::ModalCallbackFunction::create([weak, w](int result) {
                            auto* self = weak.get();

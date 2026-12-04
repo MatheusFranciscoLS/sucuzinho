@@ -87,14 +87,14 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
     audioInfo_.setMinimumHorizontalScale(1.0f);
     setupLabel(modeLabel_, "Modo do Windows", *this);
     setupLabel(inLabel_, "Microfone", *this);
-    setupLabel(outLabel_, txt("Saída (cabo virtual)"), *this);
+    setupLabel(outLabel_, txt("Saída"), *this);
     setupLabel(rateLabel_, "Taxa de amostragem", *this);
     setupLabel(bufLabel_, "Buffer", *this);
     setupLabel(cableHint_, {}, *this, 13.0f);
     cableHint_.setColour(juce::Label::textColourId, ui::kWarn);
 
-    modeBox_.addItem("Normal (WASAPI compartilhado)", 1);
-    modeBox_.addItem(txt("Baixa latência (WASAPI, se o driver suportar)"), 2);
+    modeBox_.addItem(txt("Normal, WASAPI compartilhado"), 1);
+    modeBox_.addItem(txt("Baixa latência, se o driver suportar"), 2);
     modeBox_.setSelectedId(s_.engine().choice().mode == kModeLowLatency ? 2 : 1, juce::dontSendNotification);
     for (auto* b : {&modeBox_, &inBox_, &outBox_, &rateBox_, &bufBox_}) {
         addAndMakeVisible(*b);
@@ -253,7 +253,7 @@ void SettingsPage::refreshFormatLists() {
     rateBox_.setSelectedId(juce::roundToInt(st.sampleRate), juce::dontSendNotification);
     bufBox_.clear(juce::dontSendNotification);
     for (auto b : s_.engine().bufferSizes())
-        bufBox_.addItem(juce::String(b) + " amostras (" + ms(b, st.sampleRate) + ")", b);
+        bufBox_.addItem(juce::String(b) + txt(" amostras  ·  ") + ms(b, st.sampleRate), b);
     bufBox_.setSelectedId(st.bufferSize, juce::dontSendNotification);
     rateBox_.setEnabled(st.running);
     bufBox_.setEnabled(st.running);

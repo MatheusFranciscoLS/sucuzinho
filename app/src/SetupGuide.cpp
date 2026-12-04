@@ -91,7 +91,7 @@ void SetupGuide::timerCallback() {
     // 2) cabo virtual
     const bool cable = s_.engine().cableInstalled();
     const bool outCable = c.output.containsIgnoreCase("cable");
-    rows_[1].title = txt("2. Cabo virtual (VB-Cable)");
+    rows_[1].title = txt("2. Cabo virtual VB-Cable");
     rows_[1].ok = cable && outCable && st.running;
     rows_[1].detail = !cable ? txt("O VB-Cable não está instalado. Instale (grátis), reinicie o computador e abra o Sucuzinho de novo.")
                       : !outCable ? txt("A saída não é o cabo. Em Configurações > Saída escolha \"CABLE Input\".")
@@ -99,7 +99,7 @@ void SetupGuide::timerCallback() {
     cableLink_.setVisible(!cable);
     // 3) fone
     const bool defaultOut = monitorBox_.getSelectedId() == 1;
-    rows_[2].title = txt("3. Fone para se ouvir (teste e retorno)");
+    rows_[2].title = txt("3. Fone para se ouvir");
     rows_[2].ok = !defaultOut;
     rows_[2].detail = defaultOut ? txt("Está na saída padrão do Windows. Se for caixa de som, o microfone capta e dá microfonia: escolha seu FONE.")
                                  : txt("Os testes e o retorno da voz tocam só neste fone, nunca no Discord.");
@@ -130,7 +130,7 @@ void SetupGuide::paint(juce::Graphics& g) {
     g.drawText(txt("Vamos conferir se está tudo certo"), 20, 14, kW - 40, 28, juce::Justification::centredLeft);
     g.setColour(ui::kMuted);
     g.setFont(juce::FontOptions(13.0f));
-    g.drawText(txt("Cada item abaixo é verificado ao vivo. Pode fechar e voltar depois (Configurações > Sobre e ajuda)."),
+    g.drawText(txt("Cada item abaixo é verificado ao vivo. Pode fechar e voltar depois em Configurações > Sobre e ajuda."),
                20, 42, kW - 40, 20, juce::Justification::centredLeft);
     for (int i = 0; i < 4; ++i) {
         const auto r = rowBounds_[i];

@@ -29,7 +29,7 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     recentEmpty_.setText(txt("Os presets que você usar aparecem aqui, o último primeiro."), juce::dontSendNotification);
     recentEmpty_.setFont(juce::FontOptions(14.0f));
     recentEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
-    outPitchTitle_.setText(txt("Tom da saída (semitons, somado ao preset)"), juce::dontSendNotification);
+    outPitchTitle_.setText(txt("Tom da saída em semitons"), juce::dontSendNotification);
     outPitchTitle_.setFont(juce::FontOptions(14.0f, juce::Font::bold));
     monitorVolLabel_.setText(txt("Volume do retorno"), juce::dontSendNotification);
     monitorVolLabel_.setFont(juce::FontOptions(13.0f));
@@ -42,6 +42,8 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
                                                            &favorite_, &stateModified_, &stateOriginal_, &stateMute_, &details_, &limiter_, &noise_, &noiseAmount_, &inMeter_, &outMeter_, &recentTitle_,
                                                            &recentEmpty_, &outPitchTitle_, &outPitch_, &outPitchZero_, &outPitchWoman_, &outPitchThick_, &monitor_, &monitorVol_, &monitorVolLabel_})
         addAndMakeVisible(*c);
+    limiter_.setTooltip(txt("Limitador de pico em -1 dBFS: segura gritos e batidas antes de distorcer."));
+    noise_.setTooltip(txt("Tira chiado e ruído de fundo do microfone. Soma cerca de 30 ms de atraso."));
     limiter_.setToggleState(s_.engine().limiterEnabled(), juce::dontSendNotification);
     limiter_.onClick = [this] {
         s_.engine().setLimiterEnabled(limiter_.getToggleState());
@@ -67,7 +69,7 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     outPitch_.setNumDecimalPlacesToDisplay(2);
     outPitch_.setValue(s_.engine().outputPitch(), juce::dontSendNotification);
     outPitch_.setDoubleClickReturnValue(true, 0.0);
-    outPitch_.setTooltip(txt("Muda o tom e o timbre da saída, como o \"Custom pitch\" do Clownfish. Ex.: voz de mulher 1,85; voz grossa -4,5. "
+    outPitch_.setTooltip(txt("Muda o tom e o timbre da saída, somado ao preset. Ex.: voz de mulher 1,85; voz grossa -4,5. "
                              "0 = desligado. Duplo clique volta a 0."));
     outPitch_.onValueChange = [this] {
         s_.engine().setOutputPitch(static_cast<float>(outPitch_.getValue()));
@@ -77,8 +79,8 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
     outPitchZero_.onClick = [this] { outPitch_.setValue(0.0); };
     outPitchWoman_.onClick = [this] { outPitch_.setValue(1.85); };
     outPitchThick_.onClick = [this] { outPitch_.setValue(-4.5); };
-    outPitchWoman_.setTooltip(txt("Voz de mulher: pitch +1,85 (o mesmo valor do Custom pitch do Clownfish)."));
-    outPitchThick_.setTooltip(txt("Voz grossa: pitch −4,5 (o mesmo valor do Custom pitch do Clownfish)."));
+    outPitchWoman_.setTooltip(txt("Voz de mulher: tom +1,85 semitons."));
+    outPitchThick_.setTooltip(txt("Voz grossa: tom −4,5 semitons."));
     monitorVol_.setRange(0.0, 100.0, 1.0);
     monitorVol_.setTextValueSuffix(" %");
     monitorVol_.setValue(s_.live().volume() * 100.0, juce::dontSendNotification);

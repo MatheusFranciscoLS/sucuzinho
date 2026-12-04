@@ -124,15 +124,15 @@ void KeyButton::paintButton(juce::Graphics& g, bool highlighted, bool down) {
         g.setColour(kAccent.withAlpha(0.8f));
         g.drawRoundedRectangle(r.expanded(1.0f), 9.0f, 1.5f);
     }
-    const auto text = getButtonText();
+    const auto label = getButtonText();
     const auto inner = r.reduced(10.0f, 0.0f);
-    if (waiting_ || !isEnabled() || text.isEmpty() || text.startsWithChar('(') || text == "-") {
+    if (waiting_ || !isEnabled() || label.isEmpty() || label.startsWithChar('(') || label == "-") {
         g.setColour(waiting_ ? kWarn : kMuted.withMultipliedAlpha(isEnabled() ? 1.0f : 0.6f));
         g.setFont(juce::FontOptions(13.0f));
-        g.drawText(waiting_ ? text : txt("sem atalho"), inner, juce::Justification::centredLeft, true);
+        g.drawText(waiting_ ? label : txt("sem atalho"), inner, juce::Justification::centredLeft, true);
         return;
     }
-    drawKeycaps(g, inner.getX(), inner.getCentreY(), text, std::min(22.0f, r.getHeight() - 8.0f));
+    drawKeycaps(g, inner.getX(), inner.getCentreY(), label, std::min(22.0f, r.getHeight() - 8.0f));
 }
 
 void askText(juce::Component* parent, const juce::String& title, const juce::String& message,
@@ -141,6 +141,7 @@ void askText(juce::Component* parent, const juce::String& title, const juce::Str
     w->addTextEditor("text", initial, {});
     w->addButton("OK", 1, juce::KeyPress(juce::KeyPress::returnKey));
     w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    focusFirstField(w);
     juce::Component::SafePointer<juce::Component> self(parent);
     w->enterModalState(true,
                        juce::ModalCallbackFunction::create([self, w, onOk = std::move(onOk)](int result) {
@@ -174,6 +175,20 @@ void showMessage(const juce::String& title, const juce::String& message, bool er
                                      .withMessage(message)
                                      .withButton(juce::String("OK"), 1),
                                  nullptr);
+}
+
+void focusFirstField(juce::AlertWindow* window) {
+    juce::Component::SafePointer<juce::AlertWindow> safe(window);
+    juce::MessageManager::callAsync([safe] {
+        if (safe == nullptr)
+            return;
+        for (auto* c : safe->getChildren())
+            if (auto* editor = dynamic_cast<juce::TextEditor*>(c)) {
+                editor->grabKeyboardFocus();
+                editor->selectAll();
+                return;
+            }
+    });
 }
 
 } // namespace ui

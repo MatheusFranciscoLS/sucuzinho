@@ -36,9 +36,9 @@ private:
     // Estado da voz que sai para o Discord/OBS: um só vale por vez (por dentro continuam "mudo" e "efeitos").
     juce::TextButton stateModified_{txt("Voz modificada")}, stateOriginal_{txt("Voz original")}, stateMute_{txt("Mudo")},
         details_{txt("Detalhes técnicos ▾")};
-    juce::ToggleButton limiter_{txt("Proteção contra estouro (limitador de pico em -1 dBFS)")},
-        noise_{txt("Redução de ruído (+30 ms de atraso)")},
-        monitor_{txt("Ouvir minha voz no fone (retorno)")};
+    juce::ToggleButton limiter_{txt("Proteção contra estouro")},
+        noise_{txt("Redução de ruído")},
+        monitor_{txt("Ouvir minha voz no fone")};
     juce::Slider outPitch_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
     juce::TextButton outPitchZero_{txt("Zerar")}, outPitchWoman_{txt("Mulher 1,85")}, outPitchThick_{txt("Grossa −4,5")};
     juce::Slider monitorVol_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};

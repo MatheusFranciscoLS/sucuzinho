@@ -50,4 +50,8 @@ void confirm(const juce::String& title, const juce::String& message, std::functi
 
 void showMessage(const juce::String& title, const juce::String& message, bool error = false);
 
+// Põe o cursor no primeiro campo de texto da caixa assim que ela aparece, com o texto todo selecionado,
+// para dar para digitar direto (o JUCE não faz isso sozinho).
+void focusFirstField(juce::AlertWindow* window);
+
 } // namespace ui
