@@ -225,3 +225,18 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Nada foi ouvido por pessoa nesta versão. A janela de aviso de disco com pouco espaço real não foi provocada (só a lógica dos limites foi testada).
 - Instalador novo por cima da versão anterior: não repetido nesta rodada.
 - Nada disso foi aberto no DaVinci Resolve, no Discord ou no OBS.
+
+## 04/12/2026 — Versão 1.2.0 (edição de voz e entrega)
+**Executado de verdade**
+- `vc_tests` **213/213** (as ferramentas novas já entraram na contagem da 1.1.2). Principais conferências: seno de 1 kHz com pico de -20 dBFS mede -23 LUFS (±0,15), dobrar a amplitude soma 6,02 dB (48 e 44,1 kHz), a porta ignora silêncio longo, áudio curto ou mudo é recusado, o ganho para o alvo respeita o teto de pico; reamostragem 44,1→48 kHz mantém duração, frequência (2000 cruzamentos por segundo para 1 kHz) e amplitude, ida e volta com três tons fica abaixo de -60 dB de erro, tom acima da nova banda é cortado (mais de 50 dB); silêncios achados nos pontos certos, com folga, sem cortar o início; redução de ruído mantém o tamanho e baixa o chiado branco (RMS abaixo de 70%); regravar voz mais longa/curta empurra as seguintes, mantém marcadores, desfaz e refaz exatos; apagar vários trechos num só passo de desfazer; nome e identificador de voz ficam no projeto.
+- **Interface (instância de teste, cliques reais, microfone em silêncio e arquivos de fala)**
+  - Gravar 3 vozes → **Dar nome** ("Demônio" com acento) aparece na lista como "Voz 3  Demônio" → **arrastar** a voz 3 para o topo (os números se refizeram, o nome e o marcador foram junto) → **Regravar voz 2** (a voz antiga só trocou depois do "Sim": passou de 3,9 s para 5,0 s e a voz 3 andou, Ctrl+Z é oferecido).
+  - Fala real (arquivo de 44 s): **Normalizar por loudness** mediu -23,3 LUFS com pico de -4,3 dBTP, aplicou +3,3 dB e avisou que o teto de pico (-1 dBTP) parou antes do alvo de -16; **Cortar silêncios** achou 7 pausas (8,4 s) e a gravação foi de 44 s para 36 s com um só passo de desfazer; **Reduzir ruído** rodou e manteve a duração.
+  - **Entregar ao Resolve** (três vozes, uma com nome, três marcadores): criou a pasta com `_Master.wav` (WAV 24 bits, tamanho coerente com 48 kHz × 3 bytes), `_Vozes.xml` (um clipe por voz, "Voz 2 Narrador", 0 a 81, 81 a 162, 162 a 242 quadros a 24 fps), `_Marcadores.edl` (Yellow, Red, Blue nos inícios das vozes: 01:00:00:00, 01:00:03:09, 01:00:06:18) e `_Informacoes.txt`.
+  - Seletor de arquivo e de pasta do Windows funcionaram por automação (colando o caminho no campo).
+**Não verificado**
+- **Nada foi aberto no DaVinci Resolve**: se as cores, os nomes (inclusive com acento), a posição dos marcadores, a taxa 23,976/29,97 drop frame e o relink do WAV batem lá é só conferindo no programa; o texto do comentário do EDL (`|C:ResolveColor… |M:… |D:…`) vem de fontes de terceiros, não da documentação oficial.
+- O resultado sonoro de **Reduzir ruído** em voz real com ruído de fundo não foi ouvido por pessoa; o teste de unidade só mede o chiado branco.
+- **Exportar com 48 kHz** pelo diálogo e a opção de taxa de quadros 23,976 / 29,97 / drop frame na janela de entrega não foram clicadas (a lógica tem testes; o clique, não).
+- Regravar uma voz com taxa do dispositivo diferente da sessão (reamostragem automática) só tem teste de reamostragem, não foi provocada na tela.
+- Gravação longa de 60 minutos: ver seção da 1.1.2.
