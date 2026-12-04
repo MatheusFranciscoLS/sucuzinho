@@ -1,6 +1,8 @@
 #include "Hotkeys.h"
 #include "Text.h"
 
+#include <vc_core/Recording.h>
+
 #include <thread>
 
 #define NOMINMAX
@@ -32,7 +34,9 @@ juce::String keyOf(int index) {
         return juce::String(k[index]);
     if (index < Hotkeys::kCount + Hotkeys::kPads)
         return "hk.pad." + juce::String(index - Hotkeys::kCount);
-    return "hk.voice." + juce::String(index - Hotkeys::kCount - Hotkeys::kPads);
+    if (index < Hotkeys::firstMarkerIndex())
+        return "hk.voice." + juce::String(index - Hotkeys::kCount - Hotkeys::kPads);
+    return "hk.marker." + juce::String(index - Hotkeys::firstMarkerIndex());
 }
 } // namespace
 
@@ -75,6 +79,10 @@ Combo Hotkeys::defaultCombo(HotAction a) {
 Combo Hotkeys::defaultCombo(int index) {
     if (index < kCount)
         return defaultCombo(static_cast<HotAction>(index));
+    if (index >= firstMarkerIndex()) { // Alt + Shift + 1 2 3 4 5 6 7 8 9 0 Q W E R T Y (as mesmas teclas do Gravador)
+        static constexpr int keys[kMarkers] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y'};
+        return {kShift | kAlt, keys[index - firstMarkerIndex()]};
+    }
     if (index >= kCount + kPads)
         return {kCtrl | kShift, '1' + (index - kCount - kPads)};
     return {};
@@ -107,6 +115,8 @@ juce::String Hotkeys::describe(Combo c) {
 juce::String Hotkeys::nameOf(int index) const {
     if (index < kCount)
         return actionName(static_cast<HotAction>(index));
+    if (index >= firstMarkerIndex())
+        return txt("Marcador ") + juce::String::fromUTF8(vc::markerShortName(index - firstMarkerIndex()));
     if (index >= kCount + kPads)
         return txt("Voz favorita ") + juce::String(index - kCount - kPads + 1);
     const auto& pad = s_.soundboard().pad(index - kCount);
@@ -200,6 +210,11 @@ void Hotkeys::beep(int hz) const {
 
 void Hotkeys::fire(int index, bool pressed) {
     auto& eng = s_.engine();
+    if (index >= firstMarkerIndex()) { // marcador do Gravador (só vale gravando; a tela decide e mostra o aviso)
+        if (pressed && onMarker && onMarker(index - firstMarkerIndex(), describe(combos_[static_cast<std::size_t>(index)])))
+            beep(1000);
+        return;
+    }
     if (index >= kCount + kPads) { // N-ésimo favorito (na ordem da Biblioteca)
         if (!pressed)
             return;

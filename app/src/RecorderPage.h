@@ -3,20 +3,33 @@
 // normalizar, aplicar preset), marca trechos com as 16 categorias coloridas e exporta. A lógica de edição, desfazer
 // e marcadores está em vc_core (Recording); aqui fica só a interface.
 #include "AppState.h"
+#include "Hotkeys.h"
 #include "Ui.h"
 #include "WaveformView.h"
 
+#include <vc_core/RecorderGuards.h>
 #include <vc_core/Recording.h>
 
 #include <memory>
 
 class RecorderPage final : public juce::Component, private juce::Timer {
 public:
-    explicit RecorderPage(AppState& state);
+    RecorderPage(AppState& state, Hotkeys& hotkeys);
     ~RecorderPage() override;
     void paint(juce::Graphics&) override;
     void resized() override;
     bool keyPressed(const juce::KeyPress&) override;
+
+    // Atalho global de marcador: só vale gravando. true se o marcador foi colocado.
+    bool markerFromHotkey(int category, const juce::String& comboText);
+    // Para o modo compacto
+    bool isRecording() const { return mode_ == Mode::Recording; }
+    void toggleRecordFromOutside() { toggleRecord(); }
+    juce::String liveSummary() const;
+    float livePeak() const { return livePeak_; }
+    float liveRms() const { return liveRms_; }
+    const juce::String& lastToast() const { return toastText_; }
+    std::function<void()> onCompactClosed;
 
     // true se há gravação com mudanças ainda não salvas (para avisar antes de fechar)
     bool hasUnsaved() const { return rec_.frames() > 0 && rec_.modified(); }
@@ -46,7 +59,12 @@ private:
     void doUndo(), doRedo();
 
     // ---- marcadores
-    void addMarker(int category);
+    bool addMarker(int category, const juce::String& via = {});
+    void showToast(const juce::String& text, juce::Colour c);
+    void openMarkerKeys();
+    void openCompact();
+    void checkDisk(bool atStart);
+    void moreMenu();
     void editLabel(int index);
     void labelMenu(int index, juce::Point<int> screenPos);
     void removeSelectedLabel();
@@ -110,9 +128,19 @@ private:
     std::int64_t takeStart_ = 0;         // início do take que está sendo gravado
     float livePeak_ = 0.0f;              // pico recente da gravação em andamento (0..1), para o indicador de sinal
     double silentSecs_ = 0.0;            // há quanto tempo a gravação está sem sinal
-    juce::TextButton labelsMenu_{juce::String::fromUTF8("Lista de marcadores")};
+    juce::TextButton labelsMenu_{juce::String::fromUTF8("Marcadores ▾")}, more_{juce::String::fromUTF8("Mais ▾")}, compact_{"Modo compacto"};
+    juce::Label toast_, dirty_;
+    juce::String toastText_;
+    double toastLeft_ = 0.0, diskIn_ = 0.0;
+    float liveRms_ = 0.0f;
+    vc::DiskLevel diskShown_ = vc::DiskLevel::Ok;
+    juce::Rectangle<int> meterArea_;
+    Hotkeys& hk_;
+    juce::TooltipWindow tooltip_{this, 500};
+    struct CompactWindow;
+    std::unique_ptr<CompactWindow> compactWin_;
     juce::Label info_, status_, listTitle_, markTitle_;
-    juce::TextButton record_{juce::String::fromUTF8("● Gravar")}, play_{juce::String::fromUTF8("▶ Tocar")};
+    juce::TextButton record_{juce::String::fromUTF8("● Gravar")}, play_{juce::String::fromUTF8("▶ Reproduzir")};
     juce::ComboBox source_;
     juce::TextButton undo_{juce::String::fromUTF8("↶ Desfazer")}, redo_{juce::String::fromUTF8("↷ Refazer")},
         cut_{"Cortar"}, copy_{"Copiar"}, paste_{"Colar"}, delete_{"Apagar"}, silence_{"Silenciar"},
@@ -121,8 +149,8 @@ private:
         applyPreset_{juce::String::fromUTF8("Aplicar preset ativo")}, zoomIn_{"Zoom +"}, zoomOut_{"Zoom -"},
         zoomAll_{"Tudo"}, zoomSel_{juce::String::fromUTF8("Seleção")}, new_{"Novo"},
         openAudio_{juce::String::fromUTF8("Abrir áudio…")},
-        openProject_{juce::String::fromUTF8("Abrir projeto…")}, save_{"Salvar projeto"},
-        saveAs_{juce::String::fromUTF8("Salvar como…")}, revert_{"Reverter"}, export_{juce::String::fromUTF8("Exportar…")},
+        openProject_{juce::String::fromUTF8("Abrir sessão…")}, save_{juce::String::fromUTF8("Salvar sessão")},
+        saveAs_{juce::String::fromUTF8("Salvar sessão como…")}, revert_{juce::String::fromUTF8("Restaurar versão salva")}, export_{juce::String::fromUTF8("Exportar áudio…")},
         labelEdit_{juce::String::fromUTF8("Editar…")},
         labelRemove_{"Remover"};
     juce::OwnedArray<juce::TextButton> markButtons_;
@@ -137,6 +165,7 @@ private:
     juce::File lastDir_, lastExportDir_, projectFile_;
     std::unique_ptr<juce::FileOutputStream> recoveryOut_;
     int lastFormat_ = 0;
+    int layoutKey_ = -1;
 
     JUCE_DECLARE_WEAK_REFERENCEABLE(RecorderPage)
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RecorderPage)

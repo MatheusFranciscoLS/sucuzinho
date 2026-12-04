@@ -38,6 +38,24 @@ const MarkerCategory& markerCategory(int index) {
     return kCategories[index];
 }
 
+const char* markerShortName(int index) {
+    static constexpr const char* k[kMarkerCategoryCount] = {
+        "Água",   "Líquido", "Aura",    "Luz",     "Fogo",     "Espada", "Sombrio", "Esquiva",
+        "Soco",   "Tecnologia", "Gelo", "Subida",  "Monstros", "Quebra", "Impacto", "Outros"};
+    if (index < 0 || index >= kMarkerCategoryCount)
+        index = kMarkerCategoryCount - 1;
+    return k[index];
+}
+
+const char* markerResolveColor(int index) {
+    static constexpr const char* k[kMarkerCategoryCount] = {"Blue",    "Cyan",  "Green", "Yellow", "Red",   "Pink",
+                                                            "Purple",  "Fuchsia", "Rose", "Lavender", "Sky", "Mint",
+                                                            "Lemon",   "Sand",  "Cocoa", "Cream"};
+    if (index < 0 || index >= kMarkerCategoryCount)
+        index = kMarkerCategoryCount - 1;
+    return k[index];
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 void Recording::reset(std::vector<float> samples, double sampleRate, std::vector<Label> labels) {
     a_ = std::move(samples);
@@ -118,10 +136,18 @@ void Recording::normalizeTakes() {
         prev = &l;
     }
     std::erase_if(labels_, [](const Label& l) { return l.take && l.end <= l.start; });
-    int n = 0;
-    for (auto& l : labels_)
+    int n = 0, maxId = 0;
+    for (const auto& l : labels_)
         if (l.take)
+            maxId = std::max(maxId, l.id);
+    std::vector<int> seen;
+    for (auto& l : labels_)
+        if (l.take) {
             l.text = std::to_string(++n);
+            if (l.id <= 0 || std::find(seen.begin(), seen.end(), l.id) != seen.end())
+                l.id = ++maxId; // sem identificador (ou repetido, de projeto antigo): ganha um novo
+            seen.push_back(l.id);
+        }
 }
 
 bool Recording::apply(std::int64_t pos, std::int64_t removedLen, std::vector<float> with, const LabelMap* map) {
@@ -431,6 +457,78 @@ bool Recording::moveTake(int from, int to) {
     return apply(base, lx + ly, std::move(merged), &map);
 }
 
+bool Recording::renameTake(int index, const std::string& name) {
+    int n = -1;
+    for (std::size_t i = 0; i < labels_.size(); ++i) {
+        if (!labels_[i].take || ++n != index)
+            continue;
+        if (labels_[i].name == name)
+            return false;
+        auto before = labels_;
+        labels_[i].name = name;
+        pushLabelsOnly(std::move(before));
+        return true;
+    }
+    return false;
+}
+
+bool Recording::replaceTake(int index, std::vector<float> with) {
+    const auto tk = takes();
+    if (index < 0 || index >= static_cast<int>(tk.size()) || with.empty())
+        return false;
+    const std::int64_t a = tk[static_cast<std::size_t>(index)].start, b = tk[static_cast<std::size_t>(index)].end;
+    if (a < 0 || b > frames() || b <= a)
+        return false;
+    const std::int64_t newLen = static_cast<std::int64_t>(with.size()), delta = newLen - (b - a);
+    const LabelMap map = [=](std::int64_t p, bool isEnd) {
+        (void)isEnd;
+        if (p >= b)
+            return p + delta;                              // tudo depois anda junto (o fim da própria voz vira a + newLen)
+        if (p > a)
+            return std::min<std::int64_t>(p, a + newLen);  // dentro da voz: fica, no máximo até o novo fim
+        return p;
+    };
+    return apply(a, b - a, std::move(with), &map);
+}
+
+bool Recording::deleteRanges(std::vector<std::pair<std::int64_t, std::int64_t>> ranges) {
+    std::erase_if(ranges, [&](auto& r) {
+        r.first = std::clamp<std::int64_t>(r.first, 0, frames());
+        r.second = std::clamp<std::int64_t>(r.second, 0, frames());
+        return r.second <= r.first;
+    });
+    if (ranges.empty())
+        return false;
+    std::sort(ranges.begin(), ranges.end());
+    // junta trechos que se tocam ou se sobrepõem
+    std::vector<std::pair<std::int64_t, std::int64_t>> m;
+    for (const auto& r : ranges) {
+        if (!m.empty() && r.first <= m.back().second)
+            m.back().second = std::max(m.back().second, r.second);
+        else
+            m.push_back(r);
+    }
+    const std::int64_t base = m.front().first, end = m.back().second;
+    std::vector<float> kept;
+    std::int64_t cur = base;
+    for (const auto& r : m) {
+        kept.insert(kept.end(), a_.begin() + cur, a_.begin() + r.first);
+        cur = r.second;
+    }
+    // quanto foi apagado antes de cada ponto
+    const auto removedBefore = [m](std::int64_t p) {
+        std::int64_t total = 0;
+        for (const auto& r : m) {
+            if (p <= r.first)
+                break;
+            total += std::min(p, r.second) - r.first;
+        }
+        return total;
+    };
+    const LabelMap map = [=](std::int64_t p, bool) { return p - removedBefore(p); };
+    return apply(base, end - base, std::move(kept), &map);
+}
+
 // ---- desfazer / refazer ----------------------------------------------------------------------------------------
 namespace {
 void swapRegion(std::vector<float>& a, std::int64_t pos, std::size_t oldLen, const std::vector<float>& with) {
@@ -585,7 +683,7 @@ Status saveProject(const std::filesystem::path& file, const Recording& rec) {
     j["sampleRate"] = rec.sampleRate();
     nlohmann::json ls = nlohmann::json::array();
     for (const auto& l : rec.labels())
-        ls.push_back({{"start", l.start}, {"end", l.end}, {"category", l.category}, {"text", l.text}, {"take", l.take}});
+        ls.push_back({{"start", l.start}, {"end", l.end}, {"category", l.category}, {"text", l.text}, {"take", l.take}, {"id", l.id}, {"name", l.name}});
     j["labels"] = std::move(ls);
     const std::string js = j.dump();
 
@@ -646,6 +744,8 @@ Status loadProject(const std::filesystem::path& file, Recording& out) {
             l.category = e.value("category", kMarkerCategoryCount - 1);
             l.text = e.value("text", std::string{});
             l.take = e.value("take", false);
+            l.id = e.value("id", 0);
+            l.name = e.value("name", std::string{});
             labels.push_back(std::move(l));
         }
     } catch (const std::exception&) {
@@ -686,7 +786,7 @@ std::vector<LabelSlice> takeSlices(const std::vector<Label>& labels) {
         std::string num = std::to_string(++n);
         if (num.size() < width)
             num.insert(0, width - num.size(), '0');
-        out.push_back({num, l.start, l.end});
+        out.push_back({l.name.empty() ? num : sanitizeName(num + " " + l.name), l.start, l.end});
     }
     return out;
 }

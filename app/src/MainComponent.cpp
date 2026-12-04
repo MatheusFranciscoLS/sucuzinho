@@ -12,10 +12,11 @@ MainComponent::MainComponent() {
     tabs_.addTab(txt("Atalhos"), tabColour, &hotkeysPage_, false);
     tabs_.addTab(txt("Configurações"), tabColour, &settings_, false);
     addAndMakeVisible(tabs_);
+    hotkeys_.onMarker = [this](int category, const juce::String& combo) { return recorder_.markerFromHotkey(category, combo); };
     setSize(1120, 760);
 }
 
-MainComponent::~MainComponent() = default;
+MainComponent::~MainComponent() { hotkeys_.onMarker = nullptr; }
 
 void MainComponent::paint(juce::Graphics& g) { g.fillAll(ui::kBg); }
 

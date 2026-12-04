@@ -9,6 +9,10 @@ add_library(vc_core STATIC
     src/FactoryPresets.cpp
     src/OggOpus.cpp
     src/Recording.cpp
+    src/RecorderGuards.cpp
+    src/Timecode.cpp
+    src/AudioTools.cpp
+    src/ResolveExport.cpp
     src/Mp3Encoder.cpp)
 target_include_directories(vc_core PUBLIC include)
 target_compile_features(vc_core PUBLIC cxx_std_20)

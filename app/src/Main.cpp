@@ -50,12 +50,20 @@ public:
             return;
         }
         migrateFromOldName();
+        const auto longIdx = commandLine.indexOf("--autoteste-longa");
         juce::Desktop::getInstance().setDefaultLookAndFeel(&lookAndFeel_);
         mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion() + (testInstance() ? " [teste]" : ""),
                                                    commandLine.contains("--minimizado"));
         tray_ = std::make_unique<Tray>(*mainWindow_);
+        if (longIdx >= 0) { // desenvolvimento: "--autoteste-longa <minutos> <relatorio>"
+            juce::StringArray a = juce::StringArray::fromTokens(commandLine.substring(longIdx + 17).trim(), " ", "\"");
+            if (a.size() >= 2)
+                longTest_ = std::make_unique<LongRecordingSelfTest>(mainWindow_->content().state().engine(), a[0].getDoubleValue(), juce::File(a[1].unquoted()),
+                                                                    [] { juce::MessageManager::callAsync([] { juce::JUCEApplication::getInstance()->quit(); }); });
+        }
     }
     void shutdown() override {
+        longTest_ = nullptr;
         tray_ = nullptr;
         mainWindow_ = nullptr;
         juce::Desktop::getInstance().setDefaultLookAndFeel(nullptr);
@@ -157,6 +165,7 @@ private:
     VcLookAndFeel lookAndFeel_;
     std::unique_ptr<MainWindow> mainWindow_;
     std::unique_ptr<Tray> tray_;
+    std::unique_ptr<LongRecordingSelfTest> longTest_;
 };
 
 START_JUCE_APPLICATION(VoiceChangerApplication)

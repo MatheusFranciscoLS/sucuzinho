@@ -28,7 +28,7 @@ private:
     LibraryPage library_{state_};
     EditorPage editor_{state_};
     Hotkeys hotkeys_{state_};
-    RecorderPage recorder_{state_};
+    RecorderPage recorder_{state_, hotkeys_};
     SoundboardPage soundboardPage_{state_, hotkeys_};
     HotkeysPage hotkeysPage_{state_, hotkeys_};
     SettingsPage settings_{state_};

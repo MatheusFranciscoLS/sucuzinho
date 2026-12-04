@@ -7,10 +7,11 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace {
-constexpr double kMaxSeconds = 30.0 * 60.0; // limite de segurança (memória): 30 minutos
+constexpr double kMaxSeconds = 120.0 * 60.0; // limite de segurança (memória): 2 horas (1,4 GB a 48 kHz)
 const juce::String kMarkKeys = "1234567890qwerty";
 
 juce::Colour catColour(int c) { return juce::Colour(0xff000000u | vc::markerCategory(c).rgb); }
@@ -138,7 +139,7 @@ struct RecorderPage::VoiceList final : juce::ListBoxModel {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
-RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sampleRate()) {
+RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(state.engine().sampleRate()), hk_(hotkeys) {
     labelModel_ = std::make_unique<LabelList>(*this);
     labelList_.setModel(labelModel_.get());
     labelList_.setRowHeight(36);
@@ -172,31 +173,49 @@ RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sam
     status_.setColour(juce::Label::textColourId, ui::kMuted);
     listTitle_.setText("Marcadores", juce::dontSendNotification);
     listTitle_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
-    markTitle_.setText(txt("Marcar: clique ou use a tecla indicada. O marcador vai para o início da voz gravada; com seleção, marca o trecho."),
+    markTitle_.setText(txt("Marcadores: clique ou use a tecla. Valem no início da voz; com seleção, marcam o trecho. Atalhos globais em Marcadores."),
                        juce::dontSendNotification);
     markTitle_.setFont(juce::FontOptions(12.5f));
     markTitle_.setColour(juce::Label::textColourId, ui::kMuted);
 
-    source_.addItem(txt("Microfone modificado"), 2);
+    source_.addItem(txt("Voz processada"), 2);
     source_.addItem(txt("Microfone original"), 1);
+    source_.setTooltip(txt("Voz processada grava o que sai para o Discord ou o OBS. Microfone original grava sem efeitos."));
     source_.setSelectedId(2, juce::dontSendNotification);
 
-    toolbarButtons_ = {&undo_, &redo_,  &cut_,  &copy_,   &paste_,  &delete_,    &silence_,   &trim_,      &fadeIn_,
-                       &fadeOut_, &gain_, &normalize_, &reverse_, &applyPreset_, &zoomIn_, &zoomOut_, &zoomAll_,
-                       &zoomSel_, &new_,   &openAudio_, &openProject_, &save_, &saveAs_, &revert_, &export_,
-                       &labelsMenu_};
+    // Os botões raros (fade, ganho, normalizar, inverter, aplicar preset, manter só a seleção) ficam no menu "Mais".
+    toolbarButtons_ = {&undo_,   &redo_,    &cut_,      &copy_,   &paste_,  &delete_, &silence_, &more_,   &zoomIn_,
+                       &zoomOut_, &zoomAll_, &zoomSel_, &new_,    &openAudio_, &openProject_, &save_, &saveAs_, &revert_,
+                       &export_, &labelsMenu_};
+    toast_.setJustificationType(juce::Justification::centredLeft);
+    toast_.setFont(juce::FontOptions(14.0f, juce::Font::bold));
+    toast_.setColour(juce::Label::backgroundColourId, juce::Colour(0xee14181f));
+    toast_.setColour(juce::Label::textColourId, juce::Colours::white);
+    toast_.setBorderSize(juce::BorderSize<int>(0, 14, 0, 10));
+    toast_.setInterceptsMouseClicks(false, false);
+    dirty_.setJustificationType(juce::Justification::centredLeft);
+    dirty_.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+    compact_.setTooltip(txt("Janela pequena sempre na frente: mostra o tempo, o nível, o botão Parar e os marcadores sem abrir o Gravador."));
+    more_.setTooltip(txt("Fade, ganho, normalizar, inverter, aplicar preset e manter só a seleção."));
+    compact_.onClick = [this] { openCompact(); };
+    more_.onClick = [this] { moreMenu(); };
     for (auto* c : std::initializer_list<juce::Component*>{&view_, &labelList_, &info_, &status_, &markTitle_,
-                                                           &record_, &play_, &source_, &labelEdit_, &labelRemove_, &takeList_, &voiceList_, &voiceSearch_,
+                                                           &record_, &play_, &source_, &compact_, &dirty_, &labelEdit_, &labelRemove_, &takeList_, &voiceList_, &voiceSearch_,
                                                            &tabTakes_, &tabMarks_, &tabVoices_, &takeBack_, &takeFwd_, &takeDelete_})
         addAndMakeVisible(*c);
     for (auto* b : toolbarButtons_)
         addAndMakeVisible(*b);
+    addChildComponent(toast_); // por cima da onda
 
     for (int c = 0; c < vc::kMarkerCategoryCount; ++c) {
-        auto* b = markButtons_.add(new juce::TextButton(kMarkKeys.substring(c, c + 1).toUpperCase() + "  " + vc::markerCategory(c).name));
+        auto* b = markButtons_.add(new juce::TextButton(kMarkKeys.substring(c, c + 1).toUpperCase() + "  " + juce::String::fromUTF8(vc::markerShortName(c))));
         const auto col = catColour(c);
         b->setColour(juce::TextButton::buttonColourId, col.withAlpha(0.88f));
-        b->setColour(juce::TextButton::textColourOffId, col.getPerceivedBrightness() > 0.62f ? juce::Colours::black : juce::Colours::white);
+        const auto txtCol = vc::darkTextOn(vc::markerCategory(c).rgb) ? juce::Colours::black : juce::Colours::white;
+        b->setColour(juce::TextButton::textColourOffId, txtCol);
+        b->setColour(juce::TextButton::textColourOnId, txtCol);
+        b->setTooltip(juce::String(vc::markerCategory(c).name) + txt("  ·  cor ") + vc::markerResolveColor(c) + txt(" no DaVinci Resolve  ·  tecla ") +
+                      kMarkKeys.substring(c, c + 1).toUpperCase());
         b->onClick = [this, c] { addMarker(c); };
         addAndMakeVisible(b);
     }
@@ -230,8 +249,10 @@ RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sam
     export_.onClick = [this] { doExport(); };
     labelsMenu_.onClick = [this] {
         juce::PopupMenu m;
-        m.addItem(1, txt("Salvar lista de marcadores"), mode_ == Mode::Idle && !markerRows_.empty());
-        m.addItem(2, txt("Carregar lista de marcadores"), mode_ == Mode::Idle && rec_.frames() > 0);
+        m.addItem(1, txt("Exportar marcadores"), mode_ == Mode::Idle && !markerRows_.empty());
+        m.addItem(2, txt("Importar marcadores"), mode_ == Mode::Idle && rec_.frames() > 0);
+        m.addSeparator();
+        m.addItem(3, txt("Atalhos de marcador"));
         juce::WeakReference<RecorderPage> weak(this);
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&labelsMenu_), [weak](int r) {
             if (auto* self = weak.get()) {
@@ -239,6 +260,8 @@ RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sam
                     self->saveLabelsText();
                 else if (r == 2)
                     self->loadLabelsText();
+                else if (r == 3)
+                    self->openMarkerKeys();
             }
         });
     };
@@ -265,41 +288,68 @@ RecorderPage::RecorderPage(AppState& state) : s_(state), rec_(state.engine().sam
     });
 }
 
-RecorderPage::~RecorderPage() {
-    stopTimer();
-    if (mode_ == Mode::Recording)
-        s_.engine().stopLongRecording();
-    s_.player().stop();
-}
 
-void RecorderPage::paint(juce::Graphics& g) { g.fillAll(ui::kBg); }
+void RecorderPage::paint(juce::Graphics& g) {
+    g.fillAll(ui::kBg);
+    if (!meterArea_.isEmpty()) { // medidor de nível: barra do pico, traço do RMS
+        const auto r = meterArea_.toFloat();
+        g.setColour(ui::kCard);
+        g.fillRoundedRectangle(r, 3.0f);
+        const auto pos = [&](float lin) {
+            const float db = juce::Decibels::gainToDecibels(std::max(lin, 1.0e-5f));
+            return juce::jlimit(0.0f, 1.0f, (db + 60.0f) / 60.0f);
+        };
+        const float pk = mode_ == Mode::Recording ? pos(livePeak_) : 0.0f;
+        const float rms = mode_ == Mode::Recording ? pos(liveRms_) : 0.0f;
+        g.setColour(livePeak_ >= 0.98f ? juce::Colour(0xffe53935) : (pk > 0.83f ? juce::Colour(0xfff9a825) : juce::Colour(ui::kGood)));
+        g.fillRoundedRectangle(r.withWidth(r.getWidth() * pk), 3.0f);
+        if (rms > 0.0f) {
+            g.setColour(juce::Colours::white);
+            g.fillRect(r.getX() + r.getWidth() * rms - 1.0f, r.getY(), 2.0f, r.getHeight());
+        }
+    }
+}
 
 void RecorderPage::resized() {
     auto r = getLocalBounds().reduced(14);
     auto top = r.removeFromTop(36);
-    record_.setBounds(top.removeFromLeft(130));
+    record_.setBounds(top.removeFromLeft(170));
     top.removeFromLeft(8);
-    source_.setBounds(top.removeFromLeft(330));
+    source_.setBounds(top.removeFromLeft(200));
     top.removeFromLeft(8);
-    play_.setBounds(top.removeFromLeft(110));
-    info_.setBounds(top);
+    play_.setBounds(top.removeFromLeft(130));
+    top.removeFromLeft(8);
+    compact_.setBounds(top.removeFromLeft(140));
+    r.removeFromTop(4);
+    auto line2 = r.removeFromTop(22);
+    meterArea_ = line2.removeFromLeft(150).withSizeKeepingCentre(150, 10);
+    line2.removeFromLeft(10);
+    dirty_.setBounds(line2.removeFromLeft(130));
+    info_.setBounds(line2);
     r.removeFromTop(6);
 
-    // botões em linhas (quebram sozinhos)
+    // Barra por contexto: gravando, só o essencial; parado, três grupos (edição, visualização, sessão).
+    const bool recording = mode_ == Mode::Recording;
     int x = r.getX(), y = r.getY();
     const juce::Font font(juce::FontOptions(14.0f));
+    const auto groupEnd = [](juce::TextButton* b, const std::vector<juce::TextButton*>& ends) { return std::find(ends.begin(), ends.end(), b) != ends.end(); };
+    const std::vector<juce::TextButton*> ends{&more_, &zoomSel_};
     for (auto* b : toolbarButtons_) {
+        b->setVisible(!recording);
+        if (recording)
+            continue;
         juce::GlyphArrangement ga;
         ga.addLineOfText(font, b->getButtonText(), 0.0f, 0.0f);
-        const int w = std::max(60, static_cast<int>(ga.getBoundingBox(0, -1, true).getWidth()) + 26);
+        const int w = std::max(56, static_cast<int>(ga.getBoundingBox(0, -1, true).getWidth()) + 24);
         if (x + w > r.getRight()) {
             x = r.getX();
             y += 34;
         }
         b->setBounds(x, y, w, 28);
-        x += w + 6;
+        x += w + (groupEnd(b, ends) ? 22 : 6);
     }
-    r.removeFromTop(y - r.getY() + 34);
+    if (!recording)
+        r.removeFromTop(y - r.getY() + 34);
 
     markTitle_.setBounds(r.removeFromTop(20));
     auto marks = r.removeFromTop(2 * 32 + 4);
@@ -315,6 +365,7 @@ void RecorderPage::resized() {
     auto right = r.removeFromRight(340);
     r.removeFromRight(8);
     view_.setBounds(r);
+    toast_.setBounds(r.getX() + 10, r.getBottom() - 100, std::min(520, r.getWidth() - 20), 44);
     auto tabs = right.removeFromTop(30);
     const int tw = (tabs.getWidth() - 8) / 3;
     tabTakes_.setBounds(tabs.removeFromLeft(tw));
@@ -352,14 +403,20 @@ void RecorderPage::setStatus(const juce::String& text, bool warn) {
 
 void RecorderPage::refreshUi() {
     rebuildSideLists();
+    if (layoutKey_ != static_cast<int>(mode_)) {
+        layoutKey_ = static_cast<int>(mode_);
+        resized();
+    }
     const bool idle = mode_ == Mode::Idle;
     const bool has = rec_.frames() > 0;
     const bool sel = view_.hasSelection();
     const bool playing = s_.player().playing();
-    record_.setButtonText(mode_ == Mode::Recording ? txt("■ Parar") : txt("● Gravar"));
+    record_.setButtonText(mode_ == Mode::Recording ? txt("■ Parar gravação") : txt("● Gravar"));
     record_.setColour(juce::TextButton::buttonColourId, mode_ == Mode::Recording ? juce::Colour(0xffc62828) : juce::Colour(0xff7a1f1f));
     record_.setEnabled(mode_ != Mode::Busy);
-    play_.setButtonText(playing ? txt("■ Parar") : txt("▶ Tocar"));
+    play_.setButtonText(playing ? txt("■ Parar") : txt("▶ Reproduzir"));
+    more_.setEnabled(idle && has);
+    compact_.setEnabled(true);
     play_.setEnabled(idle && has);
     source_.setEnabled(idle);
     undo_.setEnabled(idle && rec_.canUndo());
@@ -389,24 +446,28 @@ void RecorderPage::refreshUi() {
     const double sr = rec_.sampleRate();
     juce::String t;
     if (mode_ == Mode::Recording) {
-        t = txt("● GRAVANDO voz ") + juce::String(rec_.takeCount() + 1) + "   " + WaveformView::formatTime(static_cast<double>(rec_.frames() - takeStart_) / sr, false);
-        if (silentSecs_ > 2.0)
-            t << txt("   Sem sinal: confira o microfone");
-        else if (livePeak_ >= 0.98f)
-            t << txt("   Sinal estourando: afaste o microfone");
-        else
-            t << txt("   Nível ") << juce::String(juce::roundToInt(juce::Decibels::gainToDecibels(std::max(livePeak_, 1.0e-5f)))) << " dB";
+        t = liveSummary();
     } else {
         t << "Cursor " << WaveformView::formatTime(static_cast<double>(view_.cursor()) / sr);
         if (sel)
             t << txt("   Seleção ") << secs(static_cast<double>(view_.selEnd() - view_.selStart()) / sr);
         t << "   Total " << WaveformView::formatTime(rec_.seconds(), false) << "   " << juce::String(juce::roundToInt(sr)) << " Hz";
         if (projectFile_ != juce::File())
-            t << "   [" << projectFile_.getFileName() << "]";
-        if (rec_.modified() && has)
-            t << txt("   (não salvo)");
+            t << "   " << projectFile_.getFileName();
     }
     info_.setText(t, juce::dontSendNotification);
+    if (mode_ == Mode::Recording) {
+        dirty_.setText(txt("● Gravando"), juce::dontSendNotification);
+        dirty_.setColour(juce::Label::textColourId, juce::Colour(0xffe53935));
+    } else if (has && (rec_.modified() || projectFile_ == juce::File())) {
+        dirty_.setText(txt("● Sessão não salva"), juce::dontSendNotification);
+        dirty_.setColour(juce::Label::textColourId, ui::kWarn);
+    } else if (has) {
+        dirty_.setText(txt("✓ Sessão salva"), juce::dontSendNotification);
+        dirty_.setColour(juce::Label::textColourId, ui::kGood);
+    } else {
+        dirty_.setText({}, juce::dontSendNotification);
+    }
 }
 
 void RecorderPage::commit(bool changed, const juce::String& message) {
@@ -441,6 +502,16 @@ void RecorderPage::startRecording() {
         return;
     }
     recordingRate_ = eng.sampleRate();
+    {
+        const auto freeBytes = static_cast<std::uint64_t>(std::max<std::int64_t>(0, recoveryDir().getBytesFreeOnVolume()));
+        if (vc::diskLevel(freeBytes) == vc::DiskLevel::Stop) {
+            eng.stopLongRecording();
+            setStatus(txt("Pouco espaço no disco: libere espaço antes de gravar."), true);
+            return;
+        }
+    }
+    diskShown_ = vc::DiskLevel::Ok;
+    diskIn_ = 0.0;
     const bool appending = rec_.frames() > 0 && std::abs(rec_.sampleRate() - recordingRate_) < 0.5;
     if (!appending) {
         rec_.reset({}, recordingRate_);
@@ -467,18 +538,60 @@ void RecorderPage::drainRecording() {
     std::vector<float> tmp(16384);
     auto& buf = s_.engine().recordBuffer();
     livePeak_ *= 0.92f; // cai aos poucos: mostra o pico dos últimos instantes
+    double sumSq = 0.0;
+    std::size_t total = 0;
     for (;;) {
         const auto n = buf.read(tmp.data(), tmp.size(), &lost_);
         if (n == 0)
             break;
-        for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t i = 0; i < n; ++i) {
             livePeak_ = std::max(livePeak_, std::abs(tmp[i]));
+            sumSq += static_cast<double>(tmp[i]) * tmp[i];
+        }
+        total += n;
         rec_.append(tmp.data(), static_cast<std::int64_t>(n));
         if (recoveryOut_)
             recoveryOut_->write(tmp.data(), n * sizeof(float));
     }
+    if (total > 0)
+        liveRms_ = static_cast<float>(std::sqrt(sumSq / static_cast<double>(total)));
+    else
+        liveRms_ *= 0.9f;
     if (recoveryOut_)
         recoveryOut_->flush();
+}
+
+juce::String RecorderPage::liveSummary() const {
+    if (mode_ != Mode::Recording)
+        return {};
+    juce::String t = txt("● GRAVANDO voz ") + juce::String(rec_.takeCount() + 1) + "   " +
+                     WaveformView::formatTime(static_cast<double>(rec_.frames() - takeStart_) / rec_.sampleRate(), false);
+    if (silentSecs_ > 2.0)
+        t << txt("   Sem sinal: confira o microfone");
+    else if (livePeak_ >= 0.98f)
+        t << txt("   Sinal estourando: afaste o microfone");
+    else
+        t << txt("   Pico ") << juce::roundToInt(juce::Decibels::gainToDecibels(std::max(livePeak_, 1.0e-5f))) << txt(" dB, médio ")
+          << juce::roundToInt(juce::Decibels::gainToDecibels(std::max(liveRms_, 1.0e-5f))) << " dB";
+    return t;
+}
+
+void RecorderPage::checkDisk(bool) {
+    const auto freeBytes = static_cast<std::uint64_t>(std::max<std::int64_t>(0, recoveryDir().getBytesFreeOnVolume()));
+    const auto lvl = vc::diskLevel(freeBytes);
+    const auto mins = vc::minutesOfRecordingLeft(freeBytes, recordingRate_);
+    if (lvl == vc::DiskLevel::Stop) {
+        stopRecording();
+        setStatus(txt("O disco está quase cheio: a gravação parou e o que foi gravado está guardado. Libere espaço e salve a sessão."), true);
+        showToast(txt("Disco quase cheio: gravação parada"), juce::Colour(0xffe53935));
+        return;
+    }
+    if (lvl != vc::DiskLevel::Ok && lvl != diskShown_) {
+        diskShown_ = lvl;
+        const auto msg = txt("Pouco espaço no disco: cabem cerca de ") + juce::String(juce::roundToInt(static_cast<float>(mins))) + txt(" minutos de gravação.");
+        setStatus(msg, true);
+        showToast(msg, lvl == vc::DiskLevel::Critical ? juce::Colour(0xffe53935) : juce::Colour(0xfff9a825));
+    }
 }
 
 void RecorderPage::stopRecording() {
@@ -517,12 +630,25 @@ void RecorderPage::timerCallback() {
         }
         if (rec_.seconds() >= kMaxSeconds) {
             stopRecording();
-            setStatus(txt("Limite de 30 minutos atingido: a gravação parou."), true);
+            setStatus(txt("Limite de 2 horas atingido: a gravação parou. Salve a sessão e grave de novo se precisar de mais."), true);
             return;
         }
         silentSecs_ = livePeak_ < 0.003f ? silentSecs_ + 1.0 / 30.0 : 0.0;
+        diskIn_ -= 1.0 / 30.0;
+        if (diskIn_ <= 0.0) {
+            diskIn_ = 5.0;
+            checkDisk(false);
+        }
+        if (mode_ != Mode::Recording)
+            return;
         view_.modelChanged();
         refreshUi();
+        repaint(meterArea_.expanded(4));
+    }
+    if (toastLeft_ > 0.0) {
+        toastLeft_ -= 1.0 / 30.0;
+        if (toastLeft_ <= 0.0)
+            toast_.setVisible(false);
     }
     const bool playing = s_.player().playing();
     if (playing) {
@@ -565,7 +691,7 @@ void RecorderPage::togglePlay() {
     playStart_ = a;
     playLen_ = n;
     wasPlaying_ = true;
-    setStatus(txt("Tocando no fone do teste (nunca no cabo virtual)."));
+    setStatus(txt("Reproduzindo no fone de teste, nunca no cabo virtual."));
     refreshUi();
 }
 
@@ -729,9 +855,24 @@ void RecorderPage::doRedo() {
 }
 
 // ---- marcadores ------------------------------------------------------------------------------------------------
-void RecorderPage::addMarker(int category) {
+void RecorderPage::showToast(const juce::String& text, juce::Colour c) {
+    toastText_ = text;
+    toast_.setText(text, juce::dontSendNotification);
+    toast_.setColour(juce::Label::outlineColourId, c);
+    toast_.setVisible(true);
+    toast_.toFront(false);
+    toastLeft_ = 3.0;
+}
+
+bool RecorderPage::markerFromHotkey(int category, const juce::String& comboText) {
+    if (mode_ != Mode::Recording)
+        return false; // fora da gravação o atalho global não faz nada, para não atrapalhar outros programas
+    return addMarker(category, comboText);
+}
+
+bool RecorderPage::addMarker(int category, const juce::String& via) {
     if (mode_ == Mode::Busy)
-        return;
+        return false;
     // O marcador fica sempre no INÍCIO da voz (take): gravando, no início do take atual; parado, no início do take
     // que contém o cursor. Com seleção, marca o trecho selecionado; sem takes, vale o ponto do cursor.
     std::int64_t pos;
@@ -751,8 +892,9 @@ void RecorderPage::addMarker(int category) {
     if (pos >= 0)
         for (const auto& l : rec_.labels())
             if (!l.take && l.category == category && l.start == pos && l.end == pos) {
-                setStatus(juce::String("Já existe o marcador \"") + vc::markerCategory(category).name + txt("\" no início desta voz."));
-                return;
+                setStatus(txt("Já existe o marcador \"") + vc::markerCategory(category).name + txt("\" no início desta voz."));
+                showToast(txt("Já existe o marcador ") + juce::String::fromUTF8(vc::markerShortName(category)) + txt(" nesta voz"), juce::Colour(0xfff9a825));
+                return false;
             }
     int idx;
     if (pos >= 0)
@@ -766,6 +908,13 @@ void RecorderPage::addMarker(int category) {
     selectLabel(idx);
     view_.repaint();
     setStatus(juce::String("Marcador \"") + vc::markerCategory(category).name + txt("\" adicionado no início da voz. Duplo clique nele para escrever um texto."));
+    {   // confirmação na hora, sem tirar o foco do jogo; a posição vem das amostras gravadas, não do relógio da tela
+        const auto at = idx >= 0 ? rec_.labels()[static_cast<std::size_t>(idx)].start : std::int64_t{0};
+        showToast(txt("Marcador adicionado   ") + WaveformView::formatTime(static_cast<double>(at) / rec_.sampleRate()) + "   " +
+                      juce::String::fromUTF8(vc::markerShortName(category)) + (via.isNotEmpty() ? "   " + via : juce::String()),
+                  catColour(category));
+    }
+    return true;
 }
 
 int RecorderPage::selectedLabelIndex() const {
@@ -977,6 +1126,226 @@ void RecorderPage::labelMenu(int index, juce::Point<int> screenPos) {
                     });
 }
 
+void RecorderPage::moreMenu() {
+    if (mode_ != Mode::Idle)
+        return;
+    const bool has = rec_.frames() > 0, sel = view_.hasSelection();
+    juce::PopupMenu m;
+    m.addItem(1, "Fade in", has);
+    m.addItem(2, "Fade out", has);
+    m.addItem(3, txt("Ganho…"), has);
+    m.addItem(4, "Normalizar", has);
+    m.addItem(5, "Inverter", has);
+    m.addSeparator();
+    m.addItem(6, txt("Aplicar preset ativo"), has);
+    m.addItem(7, txt("Manter só a seleção"), sel);
+    juce::WeakReference<RecorderPage> weak(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&more_), [weak](int r) {
+        auto* self = weak.get();
+        if (!self)
+            return;
+        switch (r) {
+        case 1: self->doFade(true); break;
+        case 2: self->doFade(false); break;
+        case 3: self->doGain(); break;
+        case 4: self->doNormalize(); break;
+        case 5: self->doReverse(); break;
+        case 6: self->doApplyPreset(); break;
+        case 7: self->doTrim(); break;
+        default: break;
+        }
+    });
+}
+
+// Configuração dos atalhos globais de marcador: uma linha por categoria, com a combinação e o botão Padrão.
+struct MarkerKeysPanel final : juce::Component {
+    explicit MarkerKeysPanel(Hotkeys& hotkeys) : hk(hotkeys) {
+        title.setText(txt("Atalhos de marcador: valem com o jogo ou outro programa na frente, enquanto você grava."), juce::dontSendNotification);
+        title.setFont(juce::FontOptions(13.0f));
+        title.setColour(juce::Label::textColourId, ui::kMuted);
+        title.setJustificationType(juce::Justification::topLeft);
+        addAndMakeVisible(title);
+        status.setFont(juce::FontOptions(12.5f));
+        status.setColour(juce::Label::textColourId, ui::kMuted);
+        addAndMakeVisible(status);
+        for (int i = 0; i < Hotkeys::kMarkers; ++i) {
+            auto& r = rows[static_cast<std::size_t>(i)];
+            r.name.setText(juce::String::fromUTF8(vc::markerShortName(i)), juce::dontSendNotification);
+            r.name.setFont(juce::FontOptions(14.0f));
+            r.name.setColour(juce::Label::textColourId, juce::Colours::white);
+            addAndMakeVisible(r.name);
+            addAndMakeVisible(r.key);
+            addAndMakeVisible(r.reset);
+            r.key.onClick = [this, i] { capture(i); };
+            r.reset.onClick = [this, i] {
+                juce::String err;
+                if (!hk.setCombo(Hotkeys::firstMarkerIndex() + i, Hotkeys::defaultCombo(Hotkeys::firstMarkerIndex() + i), err))
+                    status.setText(err, juce::dontSendNotification);
+                refresh();
+            };
+            r.clear.onClick = [this, i] {
+                juce::String err;
+                hk.setCombo(Hotkeys::firstMarkerIndex() + i, Combo{}, err);
+                refresh();
+            };
+            addAndMakeVisible(r.clear);
+        }
+        refresh();
+        setSize(560, 70 + 16 * 30 + 30);
+    }
+    void refresh() {
+        for (int i = 0; i < Hotkeys::kMarkers; ++i)
+            rows[static_cast<std::size_t>(i)].key.setButtonText(Hotkeys::describe(hk.combo(Hotkeys::firstMarkerIndex() + i)));
+    }
+    void capture(int i) {
+        if (hk.capturing())
+            return;
+        rows[static_cast<std::size_t>(i)].key.setButtonText(txt("Aperte a combinação…"));
+        status.setText(txt("Aperte a combinação (Esc cancela). Use Ctrl, Shift ou Alt junto, para não atrapalhar o jogo."), juce::dontSendNotification);
+        juce::Component::SafePointer<MarkerKeysPanel> self(this);
+        hk.beginCapture(Hotkeys::firstMarkerIndex() + i, [self](const juce::String& error) {
+            if (self == nullptr)
+                return;
+            self->refresh();
+            self->status.setText(error.isEmpty() ? txt("Atalho salvo.") : error, juce::dontSendNotification);
+        });
+    }
+    void resized() override {
+        auto r = getLocalBounds().reduced(14, 10);
+        title.setBounds(r.removeFromTop(44));
+        for (auto& row : rows) {
+            auto line = r.removeFromTop(30);
+            row.name.setBounds(line.removeFromLeft(170));
+            row.clear.setBounds(line.removeFromRight(64).reduced(0, 2));
+            line.removeFromRight(4);
+            row.reset.setBounds(line.removeFromRight(72).reduced(0, 2));
+            line.removeFromRight(4);
+            row.key.setBounds(line.reduced(0, 2));
+        }
+        status.setBounds(r.removeFromTop(24));
+    }
+    void paint(juce::Graphics& g) override {
+        g.fillAll(ui::kBg);
+        auto r = getLocalBounds().reduced(14, 10);
+        r.removeFromTop(44);
+        for (int i = 0; i < Hotkeys::kMarkers; ++i) {
+            g.setColour(catColour(i));
+            g.fillRoundedRectangle(14.0f, static_cast<float>(r.getY() + i * 30 + 7), 8.0f, 16.0f, 3.0f);
+        }
+    }
+    struct Row {
+        juce::Label name;
+        juce::TextButton key, reset{txt("Padrão")}, clear{"Limpar"};
+    };
+    Hotkeys& hk;
+    juce::Label title, status;
+    std::array<Row, Hotkeys::kMarkers> rows;
+};
+
+void RecorderPage::openMarkerKeys() {
+    juce::DialogWindow::LaunchOptions o;
+    o.content.setOwned(new MarkerKeysPanel(hk_));
+    o.dialogTitle = txt("Atalhos de marcador");
+    o.dialogBackgroundColour = ui::kBg;
+    o.escapeKeyTriggersCloseButton = true;
+    o.useNativeTitleBar = true;
+    o.resizable = false;
+    o.launchAsync();
+}
+
+// Modo compacto: janela pequena sempre na frente, para gravar e marcar sem abrir a tela do Gravador.
+struct RecorderPage::CompactWindow final : juce::DocumentWindow, private juce::Timer {
+    CompactWindow(RecorderPage& page, std::function<void()> onBack)
+        : juce::DocumentWindow(txt("Sucuzinho: gravando"), ui::kBg, juce::DocumentWindow::closeButton), p(page), back(std::move(onBack)) {
+        setUsingNativeTitleBar(true);
+        auto* c = new Content(*this);
+        setContentOwned(c, true);
+        setAlwaysOnTop(true);
+        setResizable(false, false);
+        centreWithSize(420, 190);
+        setVisible(true);
+        startTimerHz(15);
+    }
+    void closeButtonPressed() override { back(); }
+    void timerCallback() override { content()->refresh(); }
+
+    struct Content final : juce::Component {
+        explicit Content(CompactWindow& w) : win(w) {
+            for (auto* l : {&line1, &line2}) {
+                l->setColour(juce::Label::textColourId, juce::Colours::white);
+                addAndMakeVisible(*l);
+            }
+            line1.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+            line2.setFont(juce::FontOptions(13.0f));
+            line2.setColour(juce::Label::textColourId, ui::kMuted);
+            rec.onClick = [this] { win.p.toggleRecordFromOutside(); };
+            open.onClick = [this] { win.back(); };
+            addAndMakeVisible(rec);
+            addAndMakeVisible(open);
+            setSize(420, 190);
+        }
+        void refresh() {
+            const bool r = win.p.isRecording();
+            rec.setButtonText(r ? txt("■ Parar gravação") : txt("● Gravar"));
+            rec.setColour(juce::TextButton::buttonColourId, r ? juce::Colour(0xffc62828) : juce::Colour(0xff7a1f1f));
+            line1.setText(r ? win.p.liveSummary() : txt("Parado. Aperte Gravar para a próxima voz."), juce::dontSendNotification);
+            line2.setText(win.p.lastToast().isEmpty() ? txt("Marque com os atalhos de marcador, mesmo com o jogo na frente.") : win.p.lastToast(),
+                          juce::dontSendNotification);
+            repaint(meter);
+        }
+        void paint(juce::Graphics& g) override {
+            g.fillAll(ui::kBg);
+            const auto r = meter.toFloat();
+            g.setColour(ui::kCard);
+            g.fillRoundedRectangle(r, 3.0f);
+            const auto pos = [](float lin) { return juce::jlimit(0.0f, 1.0f, (juce::Decibels::gainToDecibels(std::max(lin, 1.0e-5f)) + 60.0f) / 60.0f); };
+            const float pk = win.p.isRecording() ? pos(win.p.livePeak()) : 0.0f;
+            g.setColour(win.p.livePeak() >= 0.98f ? juce::Colour(0xffe53935) : juce::Colour(ui::kGood));
+            g.fillRoundedRectangle(r.withWidth(r.getWidth() * pk), 3.0f);
+        }
+        void resized() override {
+            auto r = getLocalBounds().reduced(14, 10);
+            line1.setBounds(r.removeFromTop(28));
+            meter = r.removeFromTop(14).reduced(0, 2);
+            r.removeFromTop(6);
+            line2.setBounds(r.removeFromTop(40));
+            auto b = r.removeFromBottom(34);
+            rec.setBounds(b.removeFromLeft(190));
+            b.removeFromLeft(8);
+            open.setBounds(b.removeFromLeft(190));
+        }
+        CompactWindow& win;
+        juce::Label line1, line2;
+        juce::TextButton rec{txt("● Gravar")}, open{txt("Abrir o Sucuzinho")};
+        juce::Rectangle<int> meter;
+    };
+    Content* content() { return static_cast<Content*>(getContentComponent()); }
+    RecorderPage& p;
+    std::function<void()> back;
+};
+
+void RecorderPage::openCompact() {
+    if (compactWin_)
+        return;
+    juce::WeakReference<RecorderPage> weak(this);
+    compactWin_ = std::make_unique<CompactWindow>(*this, [weak] {
+        juce::MessageManager::callAsync([weak] {
+            auto* self = weak.get();
+            if (!self)
+                return;
+            self->compactWin_.reset();
+            if (auto* top = self->getTopLevelComponent())
+                if (auto* peer = top->getPeer())
+                    peer->setMinimised(false);
+            if (auto* top = self->getTopLevelComponent())
+                top->toFront(true);
+        });
+    });
+    if (auto* top = getTopLevelComponent())
+        if (auto* peer = top->getPeer())
+            peer->setMinimised(true);
+}
+
 // ---- arquivos --------------------------------------------------------------------------------------------------
 void RecorderPage::withDiscardCheck(std::function<void()> then) {
     if (!hasUnsaved()) {
@@ -1030,7 +1399,7 @@ bool RecorderPage::loadAudioMono(const juce::File& file, std::vector<float>& mon
         return false;
     }
     if (static_cast<double>(reader->lengthInSamples) / reader->sampleRate > kMaxSeconds) {
-        error = txt("O áudio tem mais de 30 minutos; o limite do Gravador é 30 minutos.");
+        error = txt("O áudio tem mais de 2 horas; o limite do Gravador é 2 horas.");
         return false;
     }
     const auto total = static_cast<std::int64_t>(reader->lengthInSamples);
@@ -1183,7 +1552,7 @@ void RecorderPage::saveLabelsText() {
     if (markerRows_.empty() || mode_ != Mode::Idle)
         return;
     const auto dir = lastExportDir_.exists() ? lastExportDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
-    chooser_ = std::make_unique<juce::FileChooser>(txt("Salvar marcadores"), dir.getChildFile(baseFileName() + "-marcadores.txt"), "*.txt");
+    chooser_ = std::make_unique<juce::FileChooser>(txt("Exportar marcadores"), dir.getChildFile(baseFileName() + "-marcadores.txt"), "*.txt");
     juce::WeakReference<RecorderPage> weak(this);
     chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
                           [weak](const juce::FileChooser& fc) {
@@ -1195,7 +1564,7 @@ void RecorderPage::saveLabelsText() {
                               self->lastExportDir_ = f.getParentDirectory();
                               const auto text = self->labelsTextFor(0, self->rec_.frames());
                               if (f.replaceWithText(text, false, false, "\n"))
-                                  self->setStatus(txt("Marcadores salvos: ") + f.getFullPathName());
+                                  self->setStatus(txt("Marcadores exportados: ") + f.getFullPathName());
                               else
                                   ui::showMessage("Marcadores", txt("Não consegui gravar o arquivo."), true);
                           });
@@ -1204,7 +1573,7 @@ void RecorderPage::saveLabelsText() {
 void RecorderPage::loadLabelsText() {
     if (rec_.frames() == 0 || mode_ != Mode::Idle)
         return;
-    chooser_ = std::make_unique<juce::FileChooser>(txt("Carregar marcadores"), lastExportDir_.exists() ? lastExportDir_ : juce::File(), "*.txt");
+    chooser_ = std::make_unique<juce::FileChooser>(txt("Importar marcadores"), lastExportDir_.exists() ? lastExportDir_ : juce::File(), "*.txt");
     juce::WeakReference<RecorderPage> weak(this);
     chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [weak](const juce::FileChooser& fc) {
         auto* self = weak.get();
@@ -1238,7 +1607,7 @@ void RecorderPage::doExport() {
         regions += (!l.take && l.end > l.start) ? 1 : 0;
     const bool hasSel = view_.hasSelection();
 
-    auto* w = new juce::AlertWindow(txt("Exportar"), txt("Escolha o formato e o que exportar."), juce::MessageBoxIconType::NoIcon, this);
+    auto* w = new juce::AlertWindow(txt("Exportar áudio"), txt("Escolha o formato e o que exportar."), juce::MessageBoxIconType::NoIcon, this);
     juce::StringArray fmts;
     for (const auto& f : audioexport::formats())
         fmts.add(txt(f.label));
@@ -1353,7 +1722,8 @@ void RecorderPage::runExport(std::vector<std::pair<juce::File, std::pair<std::in
             file.replaceWithText(text, false, false, "\n");
         const auto lastFile = jobs.back().first;
         const auto n = static_cast<int>(jobs.size());
-        juce::MessageManager::callAsync([weak, first, done, n, lastFile] {
+        const auto nTexts = static_cast<int>(texts.size());
+        juce::MessageManager::callAsync([weak, first, done, n, lastFile, nTexts] {
             auto* self = weak.get();
             if (!self)
                 return;
@@ -1362,10 +1732,21 @@ void RecorderPage::runExport(std::vector<std::pair<juce::File, std::pair<std::in
             if (!first) {
                 self->setStatus(txt("Falha ao exportar: ") + AppState::fromUtf8(first.message), true);
                 ui::showMessage("Exportar", AppState::fromUtf8(first.message), true);
-            } else if (n == 1) {
-                self->setStatus(txt("Exportado: ") + lastFile.getFullPathName() + " (" + juce::File::descriptionOfSizeInBytes(lastFile.getSize()) + ")");
             } else {
-                self->setStatus(juce::String(done) + txt(" arquivos exportados em ") + lastFile.getParentDirectory().getFullPathName());
+                juce::String summary;
+                std::int64_t total = 0;
+                total = lastFile.getSize();
+                if (n == 1) {
+                    summary = txt("Arquivo: ") + lastFile.getFileName() + "\n" + txt("Pasta: ") + lastFile.getParentDirectory().getFullPathName() + "\n" +
+                              txt("Tamanho: ") + juce::File::descriptionOfSizeInBytes(total);
+                    self->setStatus(txt("Exportado: ") + lastFile.getFullPathName() + " (" + juce::File::descriptionOfSizeInBytes(total) + ")");
+                } else {
+                    summary = juce::String(done) + txt(" arquivos exportados.") + "\n" + txt("Pasta: ") + lastFile.getParentDirectory().getFullPathName();
+                    self->setStatus(juce::String(done) + txt(" arquivos exportados em ") + lastFile.getParentDirectory().getFullPathName());
+                }
+                if (nTexts > 0)
+                    summary << "\n" << txt("Lista de marcadores incluída (.txt).");
+                ui::showMessage(txt("Exportação concluída"), summary);
             }
         });
     });
@@ -1387,14 +1768,14 @@ void RecorderPage::writeProject(const juce::File& file) {
     const auto st = vc::saveProject(AppState::toPath(file), rec_);
     juce::MouseCursor::hideWaitCursor();
     if (!st) {
-        ui::showMessage("Salvar projeto", AppState::fromUtf8(st.message), true);
+        ui::showMessage(txt("Salvar sessão"), AppState::fromUtf8(st.message), true);
         return;
     }
     rec_.markSaved();
     projectFile_ = file;
     clearRecovery();
     refreshUi();
-    setStatus(txt("Projeto salvo: ") + file.getFullPathName() + txt(" (guarda o áudio sem perda e os marcadores)."));
+    setStatus(txt("Sessão salva: ") + file.getFullPathName() + txt(". Guarda o áudio sem perda, os takes e os marcadores. Para entregar o áudio, use Exportar áudio."));
 }
 
 void RecorderPage::saveProject(bool saveAs) {
@@ -1406,7 +1787,7 @@ void RecorderPage::saveProject(bool saveAs) {
     }
     const auto dir = projectFile_ != juce::File() ? projectFile_.getParentDirectory()
                                                    : (lastDir_.exists() ? lastDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory));
-    chooser_ = std::make_unique<juce::FileChooser>(txt("Salvar projeto"), dir.getChildFile(baseFileName() + vc::kProjectExtension),
+    chooser_ = std::make_unique<juce::FileChooser>(txt("Salvar sessão"), dir.getChildFile(baseFileName() + vc::kProjectExtension),
                                                    juce::String("*") + vc::kProjectExtension);
     juce::WeakReference<RecorderPage> weak(this);
     chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -1424,7 +1805,7 @@ void RecorderPage::saveProject(bool saveAs) {
 
 void RecorderPage::openProject() {
     withDiscardCheck([this] {
-        chooser_ = std::make_unique<juce::FileChooser>(txt("Abrir projeto"), lastDir_.exists() ? lastDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
+        chooser_ = std::make_unique<juce::FileChooser>(txt("Abrir sessão"), lastDir_.exists() ? lastDir_ : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
                                                        juce::String("*") + vc::kProjectExtension);
         juce::WeakReference<RecorderPage> weak(this);
         chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [weak](const juce::FileChooser& fc) {
@@ -1437,12 +1818,12 @@ void RecorderPage::openProject() {
             const auto st = vc::loadProject(AppState::toPath(f), self->rec_);
             juce::MouseCursor::hideWaitCursor();
             if (!st) {
-                ui::showMessage("Abrir projeto", AppState::fromUtf8(st.message), true);
+                ui::showMessage(txt("Abrir sessão"), AppState::fromUtf8(st.message), true);
                 return;
             }
             self->projectFile_ = f;
             self->clearRecovery();
-            self->afterLoad(txt("Projeto aberto: ") + f.getFileName());
+            self->afterLoad(txt("Sessão aberta: ") + f.getFileName());
         });
     });
 }
@@ -1450,10 +1831,10 @@ void RecorderPage::openProject() {
 void RecorderPage::revertProject() {
     if (!projectFile_.existsAsFile() || mode_ != Mode::Idle)
         return;
-    ui::confirm("Reverter", txt("Descartar todas as mudanças feitas desde o último salvamento e voltar ao projeto salvo?"), [this] {
+    ui::confirm(txt("Restaurar versão salva"), txt("Descartar todas as mudanças feitas desde o último salvamento e voltar à sessão salva?"), [this] {
         const auto st = vc::loadProject(AppState::toPath(projectFile_), rec_);
         if (!st) {
-            ui::showMessage("Reverter", AppState::fromUtf8(st.message), true);
+            ui::showMessage(txt("Restaurar versão salva"), AppState::fromUtf8(st.message), true);
             return;
         }
         afterLoad(txt("Voltou ao último salvamento de ") + projectFile_.getFileName() + ".");
@@ -1536,6 +1917,13 @@ void RecorderPage::checkRecovery() {
                     self->recordingRate_ = sr;
                     self->rec_.reset(std::move(a), sr, std::move(labels));
                     self->rec_.markUnsaved();
-                    self->afterLoad(txt("Gravação recuperada. Salve o projeto (Ctrl+S) para não perder de novo."));
+                    self->afterLoad(txt("Gravação recuperada. Salve a sessão (Ctrl+S) para não perder de novo."));
                 });
+}
+
+RecorderPage::~RecorderPage() {
+    stopTimer();
+    if (mode_ == Mode::Recording)
+        s_.engine().stopLongRecording();
+    s_.player().stop();
 }

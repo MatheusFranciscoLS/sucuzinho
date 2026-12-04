@@ -24,7 +24,8 @@ public:
     static constexpr int kCount = static_cast<int>(HotAction::Count);
     static constexpr int kPads = Soundboard::kSlots;   // um atalho opcional por posição do soundboard
     static constexpr int kVoices = 9;                  // Ctrl+Shift+1..9 = 1º..9º favorito
-    static constexpr int kTotal = kCount + kPads + kVoices; // índices 0..kCount-1 = ações; depois os sons; depois as vozes favoritas
+    static constexpr int kMarkers = 16;                    // um atalho por categoria de marcador do Gravador (valem durante a gravação)
+    static constexpr int kTotal = kCount + kPads + kVoices + kMarkers; // ações; sons; vozes favoritas; marcadores
     static juce::String actionName(HotAction);
     static juce::String actionHelp(HotAction);
     static Combo defaultCombo(HotAction);
@@ -49,6 +50,10 @@ public:
     void beginCapture(HotAction a, std::function<void(const juce::String& error)> done) { beginCapture(static_cast<int>(a), std::move(done)); }
     void beginCapture(int index, std::function<void(const juce::String& error)> done);
     bool capturing() const noexcept { return capturing_; }
+
+    // Chamado quando um atalho de marcador é apertado (categoria 0..15). Devolve true se o marcador foi colocado.
+    std::function<bool(int category, const juce::String& comboText)> onMarker;
+    static constexpr int firstMarkerIndex() { return kCount + kPads + kVoices; }
 
 private:
     void timerCallback() override;

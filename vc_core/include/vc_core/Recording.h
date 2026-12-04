@@ -23,6 +23,10 @@ struct MarkerCategory {
     std::uint32_t rgb;       // 0xRRGGBB
 };
 const MarkerCategory& markerCategory(int index); // índice fora da faixa vira 15 ("Queda / Pouso / Outros")
+// Nome curto (UTF-8) para botões e atalhos; o nome completo continua sendo o que vai para arquivos e listas.
+const char* markerShortName(int index);
+// Nome da cor de marcador do DaVinci Resolve na mesma ordem das 16 categorias ("Blue", "Cyan", ..., "Cream").
+const char* markerResolveColor(int index);
 
 // ---- marcador (ponto se start == end, região se end > start); posições em amostras ---------------------------
 struct Label {
@@ -32,6 +36,9 @@ struct Label {
     // Take = uma voz gravada (um Gravar/Parar). É um trecho numerado 1..N pela ordem; o número (text) é refeito sozinho
     // sempre que a ordem muda. Não é marcador: fica fora da lista de marcadores, do .txt e da exportação por marcador.
     bool take = false;
+    // Só para takes: nome dado pelo usuário (opcional) e identificador permanente, que não muda quando a ordem muda.
+    std::string name;
+    int id = 0;
     bool operator==(const Label&) const = default;
 };
 
@@ -90,6 +97,13 @@ public:
     // Troca o take `from` de lugar para a posição `to` (índices 0-based entre os takes): áudio e marcadores
     // andam juntos, os números são refeitos sozinhos. Uma só operação de desfazer.
     bool moveTake(int from, int to);
+    // Dá um nome à voz (vazio tira o nome). Entra no desfazer.
+    bool renameTake(int index, const std::string& name);
+    // Troca o áudio da voz `index` por outro de qualquer tamanho, mantendo número, nome e identificador. As vozes seguintes
+    // avançam ou recuam; marcadores dentro da voz ficam onde estavam, no máximo até o novo fim. Uma só operação de desfazer.
+    bool replaceTake(int index, std::vector<float> with);
+    // Apaga vários trechos de uma vez (ordenados, sem se sobrepor): um só passo de desfazer; marcadores acompanham.
+    bool deleteRanges(std::vector<std::pair<std::int64_t, std::int64_t>> ranges);
 
     // ---- desfazer / refazer -------------------------------------------------------------------------------
     bool canUndo() const noexcept { return cursor_ > 0; }
