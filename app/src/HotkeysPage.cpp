@@ -46,6 +46,50 @@ HotkeysPage::HotkeysPage(AppState& state, Hotkeys& hotkeys) : s_(state), hk_(hot
         };
     }
 
+    // aba "Por efeito": um atalho opcional para ligar/desligar cada efeito sem trocar de preset
+    setup(fxHint_, txt("Liga ou desliga só esse efeito no preset de agora, sem trocar de preset. Cada atalho começa vazio."),
+          13.0f, false, ui::kMuted);
+    fxHint_.setJustificationType(juce::Justification::topLeft);
+    fxHint_.setMinimumHorizontalScale(1.0f);
+    addAndMakeVisible(fxView_);
+    fxView_.setViewedComponent(&fxBox_, false);
+    fxView_.setScrollBarsShown(true, false);
+    for (int i = 0; i < Hotkeys::kEffects; ++i) {
+        auto& r = fxRows_[static_cast<std::size_t>(i)];
+        const int index = Hotkeys::firstEffectIndex() + i;
+        const auto name = Hotkeys::effectName(i);
+        r.name.setText(name, juce::dontSendNotification);
+        r.name.setFont(juce::FontOptions(14.0f, juce::Font::bold));
+        r.name.setColour(juce::Label::textColourId, ui::kText);
+        r.name.setBorderSize({});
+        fxBox_.addAndMakeVisible(r.name);
+        r.key.setTooltip(txt("Clique e aperte a nova combinação"));
+        r.key.setTitle(txt("Ligar/desligar: ") + name);
+        fxBox_.addAndMakeVisible(r.key);
+        fxBox_.addAndMakeVisible(r.clear);
+        r.clear.setTooltip(txt("Tira o atalho deste efeito"));
+        r.key.onClick = [this, index] { capture(index); };
+        r.clear.onClick = [this, index] {
+            juce::String err;
+            hk_.setCombo(index, {}, err);
+            status_.setText(txt("Atalho removido."), juce::dontSendNotification);
+            status_.setColour(juce::Label::textColourId, ui::kGood);
+            refreshButtons();
+        };
+    }
+    for (auto* b : {&tabMain_, &tabFx_}) {
+        b->setClickingTogglesState(true);
+        b->setRadioGroupId(4712);
+        b->setColour(juce::TextButton::buttonOnColourId, ui::kAccent);
+        b->setColour(juce::TextButton::textColourOnId, ui::kOnAccent);
+        addAndMakeVisible(b);
+    }
+    tabMain_.setToggleState(true, juce::dontSendNotification);
+    tabMain_.onClick = [this] { showTab(false); };
+    tabFx_.onClick = [this] { showTab(true); };
+    tabFx_.setTooltip(txt("Atalhos para ligar e desligar um efeito de cada vez"));
+    showTab(false);
+
     const std::array<std::pair<const char*, const char*>, 3> opts{{
         {"Atalhos ligados", "Valem mesmo com outro programa na frente."},
         {"Bipe ao trocar", "Toca só no fone: agudo ao ligar, grave ao desligar."},
@@ -77,6 +121,27 @@ void HotkeysPage::refreshButtons() {
         key.setWaiting(false);
         key.setButtonText(Hotkeys::describe(hk_.combo(static_cast<HotAction>(i))));
     }
+    for (int i = 0; i < Hotkeys::kEffects; ++i) {
+        auto& key = fxRows_[static_cast<std::size_t>(i)].key;
+        const auto c = hk_.combo(Hotkeys::firstEffectIndex() + i);
+        key.setWaiting(false);
+        key.setButtonText(c.valid() ? Hotkeys::describe(c) : txt("Sem atalho"));
+        fxRows_[static_cast<std::size_t>(i)].clear.setEnabled(c.valid());
+    }
+}
+
+void HotkeysPage::showTab(bool effects) {
+    showEffects_ = effects;
+    for (auto& r : rows_) {
+        r.name.setVisible(!effects);
+        r.help.setVisible(!effects);
+        r.key.setVisible(!effects);
+        r.reset.setVisible(!effects);
+    }
+    fxHint_.setVisible(effects);
+    fxView_.setVisible(effects);
+    resized();
+    repaint();
 }
 
 // Quais vozes cada Ctrl+Shift+número chama agora (os favoritos, na ordem da Biblioteca).
@@ -107,13 +172,14 @@ void HotkeysPage::refreshVoices() {
 void HotkeysPage::capture(int index) {
     if (hk_.capturing())
         return;
-    auto& btn = rows_[static_cast<std::size_t>(index)].key;
+    auto& btn = index >= Hotkeys::firstEffectIndex() ? fxRows_[static_cast<std::size_t>(index - Hotkeys::firstEffectIndex())].key
+                                                     : rows_[static_cast<std::size_t>(index)].key;
     btn.setButtonText(txt("Aperte a combinação..."));
     btn.setWaiting(true);
     status_.setText(txt("Aguardando você apertar as teclas (Esc cancela)..."), juce::dontSendNotification);
     status_.setColour(juce::Label::textColourId, ui::kWarn);
     juce::Component::SafePointer<HotkeysPage> self(this);
-    hk_.beginCapture(static_cast<HotAction>(index), [self](const juce::String& error) {
+    hk_.beginCapture(index, [self](const juce::String& error) {
         if (self == nullptr)
             return;
         self->refreshButtons();
@@ -160,6 +226,7 @@ void HotkeysPage::paint(juce::Graphics& g) {
     };
     caption(nowCard_, txt("AGORA"));
     caption(listCard_, txt("ATALHOS"));
+
     caption(favCard_, txt("VOZES FAVORITAS POR TECLA"));
     caption(optCard_, txt("OPÇÕES"));
 
@@ -172,7 +239,7 @@ void HotkeysPage::paint(juce::Graphics& g) {
 
     // divisórias entre os atalhos
     g.setColour(ui::kLine.withAlpha(0.7f));
-    for (std::size_t i = 1; i < rows_.size(); ++i) {
+    for (std::size_t i = 1; i < rows_.size() && !showEffects_; ++i) {
         const int y = rows_[i].name.getY() - 9;
         g.fillRect(listCard_.getX() + 18, y, listCard_.getWidth() - 36, 1);
     }
@@ -206,10 +273,32 @@ void HotkeysPage::resized() {
 
     {
         auto in = listCard_.reduced(18, 14);
-        in.removeFromTop(26);
+        {
+            auto head = in.removeFromTop(26); // abas à direita da legenda
+            tabFx_.setBounds(head.removeFromRight(104).withSizeKeepingCentre(104, 26));
+            head.removeFromRight(6);
+            tabMain_.setBounds(head.removeFromRight(104).withSizeKeepingCentre(104, 26));
+        }
         markersHint_.setBounds(in.removeFromBottom(20));
         status_.setBounds(in.removeFromBottom(22));
         in.removeFromBottom(6);
+        if (showEffects_) {
+            fxHint_.setBounds(in.removeFromTop(38));
+            fxView_.setBounds(in);
+            const int w = fxView_.getMaximumVisibleWidth();
+            fxBox_.setSize(w, FxBox::kRowH * Hotkeys::kEffects);
+            const int keyW = w >= 520 ? 230 : 190;
+            for (int i = 0; i < Hotkeys::kEffects; ++i) {
+                auto line = juce::Rectangle<int>(0, i * FxBox::kRowH, w, FxBox::kRowH).reduced(0, 3);
+                auto& fr = fxRows_[static_cast<std::size_t>(i)];
+                fr.clear.setBounds(line.removeFromRight(80).withSizeKeepingCentre(80, 30));
+                line.removeFromRight(8);
+                fr.key.setBounds(line.removeFromRight(keyW).withSizeKeepingCentre(keyW, 32));
+                line.removeFromRight(12);
+                fr.name.setBounds(line);
+            }
+            in = {};
+        }
         const int rowH = std::min(66, in.getHeight() / Hotkeys::kCount);
         const int keyW = in.getWidth() >= 560 ? 230 : 190;
         for (auto& row : rows_) {

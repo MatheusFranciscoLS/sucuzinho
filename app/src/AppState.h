@@ -33,6 +33,8 @@ public:
     const std::vector<std::string>& recent() const noexcept { return recent_; } // mais recente primeiro, até kMaxRecent
     static constexpr std::size_t kMaxRecent = 8;
     bool apply(const std::string& id);   // aplica na cadeia; false se não existe
+    bool swapPreset();                   // alterna com o preset usado logo antes (apertar de novo volta); false se não há outro
+    void setEffectOn(int effectId, bool on); // liga/desliga um efeito da cadeia ao vivo (atalho por efeito)
     void stepPreset(int direction);      // próximo/anterior entre os favoritos (ou entre todos, se não há favoritos)
     int appliedCounter() const noexcept { return applied_; } // sobe a cada preset aplicado (as telas se atualizam)
     // Passa uma gravação mono pela cadeia de um preset (sem tocar no motor ao vivo): serve para ouvir o preset antes de aplicar.

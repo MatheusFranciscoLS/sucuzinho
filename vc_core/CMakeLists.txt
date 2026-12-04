@@ -4,6 +4,7 @@ add_library(vc_core STATIC
     src/Util.cpp
     src/Preset.cpp
     src/PresetApply.cpp
+    src/PresetSwap.cpp
     src/PresetLibrary.cpp
     src/ZipPackage.cpp
     src/FactoryPresets.cpp

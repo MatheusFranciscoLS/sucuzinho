@@ -29,14 +29,16 @@ bool isModifierKey(int vk) {
 bool isFunctionKey(int vk) { return vk >= VK_F1 && vk <= VK_F24; }
 
 juce::String keyOf(int index) {
-    static const char* k[] = {"hk.toggle", "hk.hold", "hk.mute", "hk.next", "hk.prev", "hk.noise"};
+    static const char* k[] = {"hk.toggle", "hk.hold", "hk.mute", "hk.next", "hk.prev", "hk.noise", "hk.swap"};
     if (index < Hotkeys::kCount)
         return juce::String(k[index]);
     if (index < Hotkeys::kCount + Hotkeys::kPads)
         return "hk.pad." + juce::String(index - Hotkeys::kCount);
     if (index < Hotkeys::firstMarkerIndex())
         return "hk.voice." + juce::String(index - Hotkeys::kCount - Hotkeys::kPads);
-    return "hk.marker." + juce::String(index - Hotkeys::firstMarkerIndex());
+    if (index < Hotkeys::firstEffectIndex())
+        return "hk.marker." + juce::String(index - Hotkeys::firstMarkerIndex());
+    return "hk.fx." + juce::String(index - Hotkeys::firstEffectIndex());
 }
 } // namespace
 
@@ -48,6 +50,7 @@ juce::String Hotkeys::actionName(HotAction a) {
     case HotAction::NextPreset: return txt("Próximo preset");
     case HotAction::PrevPreset: return txt("Preset anterior");
     case HotAction::ToggleNoise: return txt("Ligar/desligar a redução de ruído");
+    case HotAction::SwapPreset: return txt("Alternar com o preset anterior");
     default: return {};
     }
 }
@@ -60,6 +63,7 @@ juce::String Hotkeys::actionHelp(HotAction a) {
     case HotAction::NextPreset: return txt("Passa para o próximo favorito (ou próximo preset, se não houver favoritos).");
     case HotAction::PrevPreset: return txt("Volta ao favorito anterior.");
     case HotAction::ToggleNoise: return txt("Liga ou desliga o filtro que tira chiado, ventilador e barulho de teclado.");
+    case HotAction::SwapPreset: return txt("Troca entre o preset de agora e o usado logo antes. Aperte de novo para voltar.");
     default: return {};
     }
 }
@@ -72,6 +76,7 @@ Combo Hotkeys::defaultCombo(HotAction a) {
     case HotAction::NextPreset: return {kCtrl | kShift, VK_F12};
     case HotAction::PrevPreset: return {kCtrl | kShift, VK_F11};
     case HotAction::ToggleNoise: return {kCtrl | kShift, VK_F7};
+    case HotAction::SwapPreset: return {kCtrl | kShift, VK_F6};
     default: return {};
     }
 }
@@ -79,6 +84,8 @@ Combo Hotkeys::defaultCombo(HotAction a) {
 Combo Hotkeys::defaultCombo(int index) {
     if (index < kCount)
         return defaultCombo(static_cast<HotAction>(index));
+    if (index >= firstEffectIndex())
+        return {}; // atalhos por efeito começam sem tecla: o dono escolhe os que quer
     if (index >= firstMarkerIndex()) { // Alt + Shift + 1 2 3 4 5 6 7 8 9 0 Q W E R T Y (as mesmas teclas do Gravador)
         static constexpr int keys[kMarkers] = {'1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y'};
         return {kShift | kAlt, keys[index - firstMarkerIndex()]};
@@ -112,9 +119,18 @@ juce::String Hotkeys::describe(Combo c) {
     return s;
 }
 
+juce::String Hotkeys::effectName(int effectId) {
+    for (const auto& e : vc::effectCatalog())
+        if (e.chainIndex == effectId)
+            return AppState::fromUtf8(e.name);
+    return {};
+}
+
 juce::String Hotkeys::nameOf(int index) const {
     if (index < kCount)
         return actionName(static_cast<HotAction>(index));
+    if (index >= firstEffectIndex())
+        return txt("Ligar/desligar: ") + effectName(index - firstEffectIndex());
     if (index >= firstMarkerIndex())
         return txt("Marcador ") + juce::String::fromUTF8(vc::markerShortName(index - firstMarkerIndex()));
     if (index >= kCount + kPads)
@@ -210,6 +226,15 @@ void Hotkeys::beep(int hz) const {
 
 void Hotkeys::fire(int index, bool pressed) {
     auto& eng = s_.engine();
+    if (index >= firstEffectIndex()) { // liga/desliga só esse efeito, sem trocar de preset
+        if (pressed) {
+            const int id = index - firstEffectIndex();
+            const bool on = !eng.chain().isEnabled(id);
+            s_.setEffectOn(id, on);
+            beep(on ? 1050 : 650);
+        }
+        return;
+    }
     if (index >= firstMarkerIndex()) { // marcador do Gravador (só vale gravando; a tela decide e mostra o aviso)
         if (pressed && onMarker && onMarker(index - firstMarkerIndex(), describe(combos_[static_cast<std::size_t>(index)])))
             beep(1000);
@@ -270,6 +295,10 @@ void Hotkeys::fire(int index, bool pressed) {
             s_.stepPreset(-1);
             beep(900);
         }
+        break;
+    case HotAction::SwapPreset:
+        if (pressed && s_.swapPreset())
+            beep(900);
         break;
     case HotAction::ToggleNoise:
         if (pressed) {

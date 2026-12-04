@@ -82,3 +82,8 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - **Biblioteca**: o cartão de detalhes sem preset escolhido ganhou ícone e uma explicação em vez de ficar quase em branco.
 - **Editor**: a coluna do Teste de voz ficou mais estreita e os módulos ganharam espaço.
 - **Painel**: as sugestões ocupam uma fileira (duas, se não há usados recentemente) e o cartão tem só a altura do conteúdo.
+
+## 1.4.0 (04/12/2026) — atalhos para alternar presets e para cada efeito
+- **Alternar com o preset anterior** (padrão Ctrl+Shift+F6): troca entre o preset de agora e o usado logo antes. Aperte de novo e volta; serve para ir e voltar entre duas vozes com uma tecla. Usa a lista de usados recentemente e ignora presets apagados.
+- **Atalhos por efeito** (aba Por efeito na tela Atalhos): um atalho opcional para ligar ou desligar só um dos 11 efeitos, sem trocar de preset. Todos começam vazios; Limpar remove. Bipe agudo ao ligar e grave ao desligar, como nos outros atalhos. O Editor e o Painel acompanham a mudança (o Painel marca "modificado" até você escolher o preset de novo).
+- Versão **1.4.0**.

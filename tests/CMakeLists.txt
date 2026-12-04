@@ -12,6 +12,7 @@ add_executable(vc_tests
     test_clip_player.cpp
     test_preset_json.cpp
     test_preset_apply.cpp
+    test_preset_swap.cpp
     test_library.cpp
     test_zip.cpp
     test_factory.cpp

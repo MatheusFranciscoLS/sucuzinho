@@ -74,9 +74,10 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 **Atalhos** — troca a voz com uma tecla, sem mexer no microfone dos outros apps.
 - No alto, **Agora** mostra o estado da voz (alterada, original ou mudo). Deixe o Discord/OBS/jogo **sempre** com o microfone "CABLE Output" e fale normalmente. O Sucuzinho decide se sai sua voz original ou alterada.
 - Atalhos padrão (valem mesmo com outro programa na frente): **Ctrl+Shift+F9** liga/desliga a voz alterada; **Ctrl+Shift+F10** altera a voz **só enquanto você segura**;
-  **Ctrl+Shift+F8** silencia o microfone; **Ctrl+Shift+F7** liga/desliga a redução de ruído; **Ctrl+Shift+F12 / F11** próximo/anterior preset (entre os favoritos).
+  **Ctrl+Shift+F8** silencia o microfone; **Ctrl+Shift+F7** liga/desliga a redução de ruído; **Ctrl+Shift+F12 / F11** próximo/anterior preset (entre os favoritos); **Ctrl+Shift+F6** alterna com o preset usado logo antes (aperte de novo para voltar).
 - As teclas aparecem desenhadas (Ctrl, Shift, F9). Para trocar um atalho: clique nele (a moldura fica amarela) e aperte a nova combinação (Esc cancela, Delete remove). Letras precisam de Ctrl, Shift ou Alt junto; teclas F1 a F24 podem ir sozinhas.
   Uma combinação não pode ser usada em duas ações.
+- **Por efeito** (aba ao lado de Principais): um atalho opcional para ligar ou desligar só um efeito (por exemplo a reverberação ou a distorção) no preset de agora, sem trocar de preset. Todos começam sem tecla. Depois de usar, o Painel mostra o preset como modificado, como se você tivesse mexido no Editor; escolher o preset de novo desfaz.
 - **Vozes favoritas por tecla** (à direita): Ctrl+Shift+1 a 9 e o favorito que cada uma aplica.
 - **Opções:** Atalhos ligados; Bipe ao trocar (agudo = voz alterada, grave = original, só no fone); Começar com a voz original.
 

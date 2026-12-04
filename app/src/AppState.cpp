@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstring>
 #include <vc_core/FactoryPresets.h>
+#include <vc_core/PresetSwap.h>
 
 namespace {
 constexpr const char* kUserFolder = "Meus presets";
@@ -87,6 +88,20 @@ bool AppState::apply(const std::string& id) {
     saveWorkingState();
     sendChangeMessage();
     return true;
+}
+
+bool AppState::swapPreset() {
+    const auto id = vc::swapTarget(recent_, currentId_, [this](const std::string& r) { return lib_.find(r) != nullptr; });
+    return !id.empty() && apply(id);
+}
+
+void AppState::setEffectOn(int effectId, bool on) {
+    if (effectId < 0 || effectId >= vc::kEffectCount)
+        return;
+    engine_.chain().setEnabled(effectId, on);
+    ++applied_; // o Editor e o Painel reveem a cadeia
+    saveWorkingState();
+    sendChangeMessage();
 }
 
 void AppState::stepPreset(int direction) {

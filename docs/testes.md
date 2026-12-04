@@ -286,3 +286,17 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 **Não verificado**
 - Instalar por cima da versão anterior (a 1.1.1 do dono está aberta). Mover, Ícone e Importar/Exportar zip na Biblioteca; Salvar como novo, Sobrescrever e Gravar teste no Editor; Regravar trecho no Gravador; favoritos por tecla preenchidos; um som tocando no Soundboard; leitor de tela real.
 - **Nada foi aberto no DaVinci Resolve** e o som do Remover cliques, da rampa e da emenda do punch continua sem ser ouvido por pessoa.
+
+## 04/12/2026 — Versão 1.4.0 (alternar presets e atalhos por efeito)
+**Executado de verdade**
+- `vc_tests`: **229 casos**, todos passam (5 novos em `test_preset_swap.cpp`: volta ao anterior, alterna ao repetir, sem histórico, preset apagado, preset atual fora da lista). App compila sem aviso.
+- **Janela real (instância de teste, 1100x720)**: a tela Atalhos mostra a nova linha "Alternar com o preset anterior" (Ctrl+Shift+F6) e a aba "Por efeito" com os 11 efeitos, "Sem atalho" e Limpar apagado; a lista rola.
+- **Captura de tecla por efeito**: cliquei em Reverberação e segurei Ctrl+Shift+F4 por 350 ms; a tecla ficou salva ("Atalho salvo.") e Limpar foi habilitado.
+- **Atalho por efeito funcionando**: com o preset ASMR suave aplicado, Ctrl+Shift+F4 fez o Painel mostrar "modificado no Editor, ainda não salvo"; apertando de novo, o aviso sumiu.
+- **Alternar presets funcionando**: Ctrl+Shift+F12 foi de Alienígena para Anão; Ctrl+Shift+F6 voltou para Alienígena; F6 de novo foi para Anão.
+- Os atalhos foram acionados por teclas seguradas (keybd_event). SendKeys não serve: aperta e solta rápido demais para a leitura a 40 Hz.
+**Não verificado**
+- O **som** da reverberação (ou de outro efeito) ligando e desligando não foi ouvido; só o estado da cadeia e o aviso do Painel.
+- Bipes ao trocar não foram ouvidos nesta rodada.
+- Instalar por cima da versão anterior (a 1.1.1 do dono está aberta), e os itens antigos da lista de não verificados.
+- A instância de teste usa as configurações do dono: depois do teste, tirei as chaves novas, voltei a lista de recentes e o estado atual para ASMR suave.

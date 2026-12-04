@@ -16,11 +16,26 @@ private:
     void refreshButtons();
     void refreshVoices();
     void capture(int index);
+    void showTab(bool effects);
 
     struct Row {
         juce::Label name, help;
         ui::KeyButton key;
         juce::TextButton reset{txt("Padrão")};
+    };
+    struct FxRow {
+        juce::Label name;
+        ui::KeyButton key;
+        juce::TextButton clear{txt("Limpar")};
+    };
+    // Lista rolável dos atalhos por efeito (11 linhas não cabem sempre na altura da janela).
+    struct FxBox final : juce::Component {
+        static constexpr int kRowH = 40;
+        void paint(juce::Graphics& g) override {
+            g.setColour(ui::kLine.withAlpha(0.7f));
+            for (int i = 1; i < Hotkeys::kEffects; ++i)
+                g.fillRect(0, i * kRowH, getWidth(), 1);
+        }
     };
     struct Option {
         juce::ToggleButton toggle;
@@ -31,6 +46,12 @@ private:
     Hotkeys& hk_;
     juce::Label state_, intro_, status_, markersHint_, favEmpty_;
     std::array<Row, Hotkeys::kCount> rows_;
+    std::array<FxRow, Hotkeys::kEffects> fxRows_;
+    FxBox fxBox_;
+    juce::Viewport fxView_;
+    juce::Label fxHint_;
+    juce::TextButton tabMain_{txt("Principais")}, tabFx_{txt("Por efeito")};
+    bool showEffects_ = false;
     std::array<juce::Label, Hotkeys::kVoices> voiceNames_;
     std::array<juce::String, Hotkeys::kVoices> voiceCombos_;
     std::array<Option, 3> options_; // atalhos ligados, bipe, começar com a voz original

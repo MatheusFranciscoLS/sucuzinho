@@ -351,3 +351,11 @@ então o teste não era encontrado. Regra: nomes em `TEST_CASE` sem acento; come
 - Exportar áudio em menta quando há gravação e o app está parado.
 - O ChatGPT sugeriu para uma 1.4 falar com a voz alterada só enquanto uma tecla é segurada, mas isso **já existe** (Segurar para alterar a voz, Ctrl+Shift+F10). Sobram para a 1.4 alternar entre dois presets com uma tecla e atalhos por efeito.
 - Versão **1.3.1**.
+
+## Rodada 31 (04/12/2026): 1.4.0, atalhos para alternar presets e para cada efeito
+- Escopo aprovado pelo dono ("Sim, vamos fazer isso") a partir das sugestões do ChatGPT: alternar entre dois presets com uma tecla e atalhos por efeito.
+- **Alternar presets sem configurar dois presets A e B**: o atalho vai ao preset usado logo antes (a lista de recentes, que já existia). Como aplicar põe o preset no topo da lista, apertar de novo volta. Regra pura em `vc::swapTarget` (vc_core), com 5 testes. Se a ideia de "fixar A e B" fizer falta, entra depois.
+- **Atalhos por efeito começam vazios**: 11 atalhos novos com teclas padrão ocupariam combinações que o dono já usa em outros programas. A aba "Por efeito" fica ao lado de "Principais" na mesma tela, com lista rolável, em vez de uma tela nova.
+- Ligar/desligar um efeito mexe só na cadeia ao vivo (o preset salvo não muda) e sobe o contador de "preset aplicado", para o Editor se redesenhar. Tem o mesmo efeito de mexer no módulo do Editor.
+- Armazenamento: chaves `hk.swap` e `hk.fx.0..10` nas configurações. Versões antigas ignoram chaves desconhecidas.
+- Ainda de fora, vindos do mesmo review: indicador de clipping em tempo real, medidor de latência mais preciso, limitador e compressor no Gravador, regiões.

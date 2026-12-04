@@ -7,7 +7,7 @@
 #include <array>
 #include <functional>
 
-enum class HotAction { ToggleEffects, HoldEffects, ToggleMute, NextPreset, PrevPreset, ToggleNoise, Count };
+enum class HotAction { ToggleEffects, HoldEffects, ToggleMute, NextPreset, PrevPreset, ToggleNoise, SwapPreset, Count };
 
 struct Combo {
     int mods = 0; // 1 = Ctrl, 2 = Shift, 4 = Alt
@@ -25,7 +25,8 @@ public:
     static constexpr int kPads = Soundboard::kSlots;   // um atalho opcional por posição do soundboard
     static constexpr int kVoices = 9;                  // Ctrl+Shift+1..9 = 1º..9º favorito
     static constexpr int kMarkers = 16;                    // um atalho por categoria de marcador do Gravador (valem durante a gravação)
-    static constexpr int kTotal = kCount + kPads + kVoices + kMarkers; // ações; sons; vozes favoritas; marcadores
+    static constexpr int kEffects = vc::kEffectCount;          // um atalho opcional por efeito da cadeia (liga/desliga só ele)
+    static constexpr int kTotal = kCount + kPads + kVoices + kMarkers + kEffects; // ações; sons; vozes favoritas; marcadores; efeitos
     static juce::String actionName(HotAction);
     static juce::String actionHelp(HotAction);
     static Combo defaultCombo(HotAction);
@@ -54,6 +55,8 @@ public:
     // Chamado quando um atalho de marcador é apertado (categoria 0..15). Devolve true se o marcador foi colocado.
     std::function<bool(int category, const juce::String& comboText)> onMarker;
     static constexpr int firstMarkerIndex() { return kCount + kPads + kVoices; }
+    static constexpr int firstEffectIndex() { return firstMarkerIndex() + kMarkers; }
+    static juce::String effectName(int effectId); // nome do efeito na cadeia (o mesmo do Editor)
 
 private:
     void timerCallback() override;
