@@ -96,6 +96,10 @@ private:
     void fileMenu();
     void editLabel(int index);
     void labelMenu(int index, juce::Point<int> screenPos);
+    void waveRightClick(std::int64_t frame, juce::Point<int> screenPos);
+    int rightClickAction() const; // 0 apagar a voz, 1 menu, 2 só selecionar, 3 nada
+    void setRightClickAction(int a);
+    bool voiceClickSync_ = false; // seleção vinda do clique na onda: não rolar a tela
     void removeSelectedLabel();
     void pickLabel(int index);
     int selectedLabelIndex() const; // índice em rec_.labels() do marcador escolhido na lista, ou -1

@@ -36,6 +36,8 @@ public:
     std::function<void(int)> onLabelClicked;                 // clique no marcador
     std::function<void(int)> onLabelEdit;                    // duplo clique
     std::function<void(int, juce::Point<int>)> onLabelMenu;  // botão direito
+    std::function<void(int)> onVoiceClicked;                 // clique simples numa voz (índice 0-based entre as vozes)
+    std::function<void(std::int64_t, juce::Point<int>)> onWaveMenu; // botão direito na onda: amostra clicada e posição na tela
 
     void paint(juce::Graphics&) override;
     void resized() override;

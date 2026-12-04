@@ -370,6 +370,27 @@ void WaveformView::mouseDown(const juce::MouseEvent& e) {
         return;
     selLabel_ = -1;
     const auto f = std::clamp<std::int64_t>(xToFrame(p.x), 0, rec_.frames());
+    if (e.mods.isPopupMenu()) { // botão direito: quem decide o que fazer é a tela (apagar a voz, menu, nada...)
+        if (onWaveMenu)
+            onWaveMenu(f, e.getScreenPosition());
+        return;
+    }
+    if (!e.mods.isShiftDown() && !e.mods.isCtrlDown() && f < rec_.frames()) {
+        // Clique simples numa voz seleciona a voz inteira: as edições valem só para ela. Arrastar refaz a seleção.
+        int idx = 0;
+        for (const auto& t : rec_.takes()) {
+            if (f >= t.start && f < t.end) {
+                anchor_ = f;
+                setSelection(t.start, t.end);
+                cursor_ = f;
+                dragging_ = true;
+                if (onVoiceClicked)
+                    onVoiceClicked(idx);
+                return;
+            }
+            ++idx;
+        }
+    }
     if (e.mods.isShiftDown() && (hasSelection() || cursor_ != f)) {
         const auto base = hasSelection() ? anchor_ : cursor_;
         anchor_ = base;

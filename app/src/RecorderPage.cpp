@@ -333,6 +333,14 @@ RecorderPage::RecorderPage(AppState& state, Hotkeys& hotkeys) : s_(state), rec_(
     view_.onLabelClicked = [this](int i) { selectLabel(i); };
     view_.onLabelEdit = [this](int i) { editLabel(i); };
     view_.onLabelMenu = [this](int i, juce::Point<int> p) { labelMenu(i, p); };
+    view_.onVoiceClicked = [this](int i) {
+        if (mode_ != Mode::Idle)
+            return;
+        voiceClickSync_ = true;
+        takeList_.selectRow(i, false, true);
+        voiceClickSync_ = false;
+    };
+    view_.onWaveMenu = [this](std::int64_t f, juce::Point<int> p) { waveRightClick(f, p); };
 
     setSideTab(0); // só aqui: precisa dos botões de marcador já criados
     setStatus(txt("Pronto. Grave sua voz (já com os efeitos do preset ativo) ou abra um arquivo de áudio para editar."));
@@ -1198,7 +1206,8 @@ void RecorderPage::pickTake(int takeIndex) {
         return;
     const auto& t = tk[static_cast<std::size_t>(takeIndex)];
     view_.setSelection(t.start, t.end);
-    view_.scrollToFrame(t.start);
+    if (!voiceClickSync_)
+        view_.scrollToFrame(t.start);
     refreshUi();
 }
 
@@ -1329,6 +1338,56 @@ void RecorderPage::editLabel(int index) {
                        true);
 }
 
+int RecorderPage::rightClickAction() const {
+    return std::clamp(s_.engine().settings().getIntValue("recorder.rightClick", 0), 0, 3);
+}
+
+void RecorderPage::setRightClickAction(int a) {
+    s_.engine().settings().setValue("recorder.rightClick", a);
+    s_.engine().settings().saveIfNeeded();
+}
+
+// Botão direito na onda. O padrão apaga a voz clicada na hora (Ctrl+Z desfaz); dá para trocar em Mais ▸ Botão direito.
+void RecorderPage::waveRightClick(std::int64_t frame, juce::Point<int> screenPos) {
+    if (mode_ != Mode::Idle)
+        return;
+    int idx = -1, n = 0;
+    for (const auto& t : rec_.takes()) {
+        if (frame >= t.start && frame < t.end)
+            idx = n;
+        ++n;
+    }
+    const int action = rightClickAction();
+    if (idx < 0 || action == 3)
+        return;
+    voiceClickSync_ = true;
+    takeList_.selectRow(idx, false, true);
+    voiceClickSync_ = false;
+    if (action == 2)
+        return;
+    if (action == 0) {
+        deleteSelectedTake();
+        return;
+    }
+    juce::PopupMenu m;
+    m.addItem(1, txt("Apagar esta voz"));
+    m.addItem(2, txt("Dividir aqui"));
+    m.addItem(3, txt("Dar um nome…"));
+    juce::WeakReference<RecorderPage> weak(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea({screenPos.x, screenPos.y, 1, 1}), [weak, frame](int r) {
+        auto* self = weak.get();
+        if (!self || r == 0)
+            return;
+        if (r == 1)
+            self->deleteSelectedTake();
+        else if (r == 2) {
+            self->view_.setCursor(frame);
+            self->doSplitTake();
+        } else if (r == 3)
+            self->renameSelectedTake();
+    });
+}
+
 void RecorderPage::labelMenu(int index, juce::Point<int> screenPos) {
     if (mode_ != Mode::Idle)
         return;
@@ -1413,11 +1472,23 @@ void RecorderPage::moreMenu() {
     m.addItem(14, txt("Selecionar por tempo…     Ctrl+G"), has);
     m.addSeparator();
     m.addItem(15, txt("Atalhos de edição…"));
+    juce::PopupMenu rc;
+    const int cur = rightClickAction();
+    rc.addItem(20, txt("Apagar a voz na hora"), true, cur == 0);
+    rc.addItem(21, txt("Abrir um menu da voz"), true, cur == 1);
+    rc.addItem(22, txt("Só selecionar a voz"), true, cur == 2);
+    rc.addItem(23, txt("Não fazer nada"), true, cur == 3);
+    m.addSubMenu(txt("Botão direito na onda"), rc);
     juce::WeakReference<RecorderPage> weak(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&more_), [weak](int r) {
         auto* self = weak.get();
         if (!self)
             return;
+        if (r >= 20 && r <= 23) {
+            self->setRightClickAction(r - 20);
+            self->setStatus(txt("Botão direito na onda: ") + (r == 20 ? txt("apaga a voz clicada. Ctrl+Z desfaz.") : r == 21 ? txt("abre um menu da voz.") : r == 22 ? txt("só seleciona a voz.") : txt("sem ação.")));
+            return;
+        }
         switch (r) {
         case 1: self->doFade(true); break;
         case 2: self->doFade(false); break;
