@@ -3,6 +3,7 @@
 
 #include <vc_core/Recording.h>
 
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 
@@ -159,4 +160,81 @@ TEST_CASE("Projeto guarda nome e identificador das vozes", "[takes]") {
     CHECK(back.takes()[0].name == "Narrador");
     CHECK(back.takes()[0].id == id1);
     CHECK(back.takes()[1].id != back.takes()[0].id);
+}
+
+TEST_CASE("Rampa de volume: vai de um ganho ao outro, em dB, e desfaz", "[takes]") {
+    Recording r(48000.0);
+    std::vector<float> a(1000, 0.5f);
+    r.append(a.data(), 1000);
+    REQUIRE(r.gainRamp(0, 1000, 0.0f, -20.0f));
+    CHECK(r.samples()[0] == Catch::Approx(0.5f).margin(1e-4));
+    CHECK(r.samples()[500] == Catch::Approx(0.5f * std::pow(10.0f, -10.0f / 20.0f)).margin(2e-3));
+    CHECK(r.samples()[999] == Catch::Approx(0.05f).margin(2e-3));
+    CHECK(r.samples()[1000 - 1] < r.samples()[500]);
+    REQUIRE(r.undo());
+    CHECK(r.samples()[999] == 0.5f);
+    CHECK_FALSE(r.gainRamp(0, 1000, 0.0f, 0.0f)); // nada a fazer
+    CHECK_FALSE(r.gainRamp(10, 10, 0.0f, -6.0f));
+    // só o trecho escolhido muda
+    REQUIRE(r.gainRamp(200, 400, -6.0f, -6.0f));
+    CHECK(r.samples()[199] == 0.5f);
+    CHECK(r.samples()[200] == Catch::Approx(0.25f).margin(2e-3));
+    CHECK(r.samples()[400] == 0.5f);
+}
+
+TEST_CASE("Dividir voz: uma voz vira duas, os números se refazem e o desfazer volta", "[takes]") {
+    auto r = three(); // 100 + 200 + 50
+    REQUIRE(r.splitTake(150)); // dentro da voz 2 (100..300)
+    auto t = r.takes();
+    REQUIRE(t.size() == 4);
+    CHECK(t[1].start == 100);
+    CHECK(t[1].end == 150);
+    CHECK(t[2].start == 150);
+    CHECK(t[2].end == 300);
+    CHECK(t[2].text == "3");
+    CHECK(t[3].text == "4");
+    CHECK(t[1].id != t[2].id);
+    CHECK(r.frames() == 350); // o áudio não muda
+    // o nome fica na primeira metade
+    REQUIRE(r.undo());
+    REQUIRE(r.takeCount() == 3);
+    REQUIRE(r.renameTake(1, "Fala"));
+    REQUIRE(r.splitTake(200));
+    CHECK(r.takes()[1].name == "Fala");
+    CHECK(r.takes()[2].name.empty());
+    // nos limites ou fora de qualquer voz não divide
+    CHECK_FALSE(r.splitTake(0));
+    CHECK_FALSE(r.splitTake(100));
+    CHECK_FALSE(r.splitTake(350));
+    CHECK_FALSE(r.splitTake(9999));
+}
+
+TEST_CASE("Punch: trocar um trecho dentro de uma voz mantém as vozes e os marcadores", "[takes]") {
+    auto r = three();
+    r.addLabel(120, 120, 2, "ponto");
+    // regrava 120..160 com um trecho mais comprido: o resto anda junto
+    REQUIRE(r.replaceRange(120, 160, std::vector<float>(60, 0.9f)));
+    CHECK(r.frames() == 350 + 20);
+    const auto t = r.takes();
+    REQUIRE(t.size() == 3);
+    CHECK(t[1].start == 100);
+    CHECK(t[1].end == 320);
+    CHECK(t[2].start == 320);
+    CHECK(t[2].end == 370);
+    bool found = false;
+    for (const auto& l : r.labels())
+        if (!l.take) {
+            found = true;
+            CHECK(l.start == 120);
+        }
+    CHECK(found);
+}
+
+TEST_CASE("Punch: gravar além do fim estende a última voz", "[takes]") {
+    auto r = three(); // 350 quadros
+    REQUIRE(r.replaceRange(340, 350, std::vector<float>(40, 0.7f)));
+    CHECK(r.frames() == 380);
+    const auto t = r.takes();
+    REQUIRE(t.size() == 3);
+    CHECK(t[2].end == 380);
 }

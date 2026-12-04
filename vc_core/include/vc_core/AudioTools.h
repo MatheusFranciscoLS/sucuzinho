@@ -2,6 +2,7 @@
 // Ferramentas offline do Gravador (sem JUCE, fora da thread de áudio): loudness (ITU-R BS.1770), reamostragem de
 // alta qualidade, detecção de silêncios e redução de ruído por trecho.
 #include <cstdint>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -38,5 +39,19 @@ std::vector<std::pair<std::int64_t, std::int64_t>> findSilences(const float* x, 
 // ---- redução de ruído (RNNoise) -----------------------------------------------------------------------------------
 // Devolve o trecho tratado, com o mesmo tamanho (o atraso do filtro é compensado). amount 0..1.
 std::vector<float> denoise(const std::vector<float>& in, double sampleRate, float amount);
+
+// ---- remover cliques ----------------------------------------------------------------------------------------------
+// Acha estalos curtos (até 3 ms: cliques de boca, estalos de cabo) e troca cada um por uma curva que liga o som antes
+// e depois. Trechos mais longos ou parecidos com o resto do som ficam como estão. sensitivity: 1 = normal, mais alto
+// pega estalos mais fracos (e arrisca mexer em som de verdade). Devolve o trecho com o mesmo tamanho; clicksFound
+// (opcional) diz quantos estalos foram trocados.
+std::vector<float> declick(const std::vector<float>& in, double sampleRate, float sensitivity, int* clicksFound = nullptr);
+
+// ---- tempo digitado -----------------------------------------------------------------------------------------------
+// "12,5", "1:05.230", "1:02:03" (segundos, minutos:segundos ou horas:minutos:segundos). false se não for tempo válido.
+bool parseTimeText(std::string_view text, double& seconds);
+// "início fim" (separados por espaço, traço ou ponto e vírgula; fora de ordem é trocado). Com um valor só, end = -1
+// (posicionar o cursor). false se vazio, inválido ou com mais de dois valores.
+bool parseTimeRange(std::string_view text, double& start, double& end);
 
 } // namespace vc

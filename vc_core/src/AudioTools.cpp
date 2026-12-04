@@ -4,7 +4,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
+#include <cstdlib>
+#include <string>
 #include <numbers>
 
 namespace vc {
@@ -236,6 +239,151 @@ std::vector<float> denoise(const std::vector<float>& in, double sr, float amount
     for (std::size_t pos = 0; pos < buf.size(); pos += kBlock)
         ns.process(buf.data() + pos, static_cast<int>(std::min<std::size_t>(kBlock, buf.size() - pos)));
     return std::vector<float>(buf.begin() + latency, buf.begin() + latency + static_cast<std::ptrdiff_t>(in.size()));
+}
+
+// ---- remover cliques ------------------------------------------------------------------------------------------------
+std::vector<float> declick(const std::vector<float>& in, double sr, float sensitivity, int* clicksFound) {
+    if (clicksFound)
+        *clicksFound = 0;
+    const std::size_t n = in.size();
+    if (n < 32 || !(sr > 0.0))
+        return in;
+    const float sens = std::clamp(sensitivity, 0.25f, 4.0f);
+    // segunda diferença: um estalo vira um pico enorme; som suave quase não aparece nela
+    std::vector<float> d(n, 0.0f);
+    for (std::size_t i = 2; i < n; ++i)
+        d[i] = std::abs(in[i] - 2.0f * in[i - 1] + in[i - 2]);
+    constexpr std::size_t kBlock = 1024;
+    std::vector<float> thr((n + kBlock - 1) / kBlock);
+    {
+        std::vector<float> tmp;
+        for (std::size_t b = 0; b < thr.size(); ++b) {
+            const std::size_t lo = b * kBlock, hi = std::min(n, lo + kBlock);
+            tmp.assign(d.begin() + static_cast<std::ptrdiff_t>(lo), d.begin() + static_cast<std::ptrdiff_t>(hi));
+            std::nth_element(tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(tmp.size() / 2), tmp.end());
+            const float median = tmp[tmp.size() / 2];
+            thr[b] = std::max(0.004f / sens, median * (10.0f / sens)); // piso fixo evita mexer no chiado de fundo
+        }
+    }
+    const auto maxLen = static_cast<std::int64_t>(std::llround(0.003 * sr));
+    std::vector<float> out = in;
+    int count = 0;
+    const auto flagged = [&](std::size_t i) { return d[i] > thr[i / kBlock]; };
+    std::size_t i = 2;
+    while (i < n) {
+        if (!flagged(i)) {
+            ++i;
+            continue;
+        }
+        // junta marcas próximas (a mesma rajada)
+        const std::size_t f = i;
+        std::size_t l = i;
+        std::size_t j = i + 1;
+        while (j < n && j <= l + 8) {
+            if (flagged(j))
+                l = j;
+            ++j;
+        }
+        i = l + 1;
+        // um estalo em x[k] marca d[k], d[k+1] e d[k+2]: as amostras estragadas vão de f até l-2 (mais uma de folga de cada lado)
+        const std::int64_t start = static_cast<std::int64_t>(f) - 1;
+        const std::int64_t end = std::max<std::int64_t>(static_cast<std::int64_t>(l) - 2, static_cast<std::int64_t>(f)) + 1;
+        if (end - start + 1 > maxLen || start < 2 || end + 2 >= static_cast<std::int64_t>(n))
+            continue;
+        const auto idx = [&](std::int64_t k) { return static_cast<std::size_t>(k); };
+        const double p0 = in[idx(start - 1)], p1 = in[idx(end + 1)];
+        const double gap = static_cast<double>(end - start + 2);
+        const double m0 = (in[idx(start - 1)] - in[idx(start - 2)]) * gap, m1 = (in[idx(end + 2)] - in[idx(end + 1)]) * gap;
+        for (std::int64_t k = start; k <= end; ++k) {
+            const double t = static_cast<double>(k - start + 1) / gap;
+            const double t2 = t * t, t3 = t2 * t;
+            out[idx(k)] = static_cast<float>((2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1);
+        }
+        ++count;
+    }
+    if (clicksFound)
+        *clicksFound = count;
+    return out;
+}
+
+// ---- tempo digitado -----------------------------------------------------------------------------------------------
+bool parseTimeText(std::string_view text, double& seconds) {
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())))
+        text.remove_prefix(1);
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())))
+        text.remove_suffix(1);
+    if (text.empty())
+        return false;
+    std::vector<std::string> parts;
+    std::string cur;
+    for (char c : text) {
+        if (c == ':') {
+            parts.push_back(cur);
+            cur.clear();
+        } else {
+            cur.push_back(c == ',' ? '.' : c);
+        }
+    }
+    parts.push_back(cur);
+    if (parts.size() > 3)
+        return false;
+    std::array<double, 3> v{};
+    for (std::size_t k = 0; k < parts.size(); ++k) {
+        const auto& p = parts[k];
+        const bool last = k + 1 == parts.size();
+        if (p.empty())
+            return false;
+        int dots = 0;
+        for (char c : p) {
+            if (c == '.')
+                ++dots;
+            else if (!std::isdigit(static_cast<unsigned char>(c)))
+                return false;
+        }
+        if (dots > 1 || (dots == 1 && !last) || p == ".")
+            return false;
+        v[k] = std::strtod(p.c_str(), nullptr);
+    }
+    double total = 0.0;
+    for (std::size_t k = 0; k < parts.size(); ++k) {
+        const bool last = k + 1 == parts.size();
+        if (parts.size() > 1 && !(k == 0) && v[k] >= 60.0)
+            return false; // minutos e segundos até 59
+        (void)last;
+        total = total * (k == 0 ? 1.0 : 60.0) + v[k];
+    }
+    seconds = total;
+    return true;
+}
+
+bool parseTimeRange(std::string_view text, double& start, double& end) {
+    std::vector<std::string> tok;
+    std::string cur;
+    for (char c : text) {
+        if (std::isspace(static_cast<unsigned char>(c)) || c == ';' || c == '-') {
+            if (!cur.empty())
+                tok.push_back(cur);
+            cur.clear();
+        } else {
+            cur.push_back(c);
+        }
+    }
+    if (!cur.empty())
+        tok.push_back(cur);
+    if (tok.empty() || tok.size() > 2)
+        return false;
+    double a = 0, b = -1;
+    if (!parseTimeText(tok[0], a))
+        return false;
+    if (tok.size() == 2) {
+        if (!parseTimeText(tok[1], b))
+            return false;
+        if (b < a)
+            std::swap(a, b);
+    }
+    start = a;
+    end = b;
+    return true;
 }
 
 } // namespace vc

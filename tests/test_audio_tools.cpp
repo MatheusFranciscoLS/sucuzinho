@@ -165,3 +165,110 @@ TEST_CASE("Redução de ruído: mesmo tamanho e baixa o chiado", "[audiotools]")
     CHECK(rms(out.data(), 24000, out.size()) < rms(noise.data(), 24000, noise.size()) * 0.7);
     CHECK(denoise({}, 48000.0, 1.0f).empty());
 }
+
+namespace {
+std::vector<float> speechLike(double sr, double seconds) {
+    std::vector<float> v(static_cast<std::size_t>(sr * seconds));
+    for (std::size_t i = 0; i < v.size(); ++i) {
+        const double t = static_cast<double>(i) / sr;
+        const double env = 0.5 + 0.5 * std::sin(2.0 * std::numbers::pi * 3.0 * t); // sílabas
+        double s = 0.0;
+        for (int h = 1; h <= 8; ++h)
+            s += std::sin(2.0 * std::numbers::pi * 140.0 * h * t) / h;
+        v[i] = static_cast<float>(0.25 * env * s);
+    }
+    return v;
+}
+} // namespace
+
+TEST_CASE("Remover cliques: tira um estalo curto e deixa o resto igual", "[audiotools]") {
+    const double sr = 48000.0;
+    const auto clean = speechLike(sr, 2.0);
+    auto x = clean;
+    x[40000] += 0.8f;            // estalo de 1 amostra
+    x[70000] -= 0.7f;            // estalo de 3 amostras
+    x[70001] -= 0.6f;
+    x[70002] -= 0.5f;
+    int found = 0;
+    const auto y = declick(x, sr, 1.0f, &found);
+    REQUIRE(y.size() == x.size());
+    CHECK(found == 2);
+    double worst = 0.0;
+    for (std::size_t i = 39990; i < 40010; ++i)
+        worst = std::max(worst, static_cast<double>(std::abs(y[i] - clean[i])));
+    for (std::size_t i = 69990; i < 70010; ++i)
+        worst = std::max(worst, static_cast<double>(std::abs(y[i] - clean[i])));
+    CHECK(worst < 0.02);
+    // longe dos estalos nada muda
+    for (std::size_t i = 0; i < 39000; ++i)
+        REQUIRE(y[i] == x[i]);
+    for (std::size_t i = 80000; i < y.size(); ++i)
+        REQUIRE(y[i] == x[i]);
+}
+
+TEST_CASE("Remover cliques: fala limpa e chiado não são mexidos", "[audiotools]") {
+    const auto clean = speechLike(48000.0, 3.0);
+    int found = -1;
+    const auto y = declick(clean, 48000.0, 1.0f, &found);
+    CHECK(found == 0);
+    CHECK(y == clean);
+    std::mt19937 rng(11);
+    std::normal_distribution<float> g(0.0f, 0.01f);
+    std::vector<float> noise(48000 * 3);
+    for (auto& v : noise)
+        v = g(rng);
+    found = -1;
+    const auto z = declick(noise, 48000.0, 1.0f, &found);
+    CHECK(found == 0);
+    CHECK(z == noise);
+}
+
+TEST_CASE("Remover cliques: um trecho comprido e alto é som de verdade, não estalo", "[audiotools]") {
+    auto x = speechLike(48000.0, 2.0);
+    for (std::size_t i = 50000; i < 50000 + 960; ++i) // 20 ms de rajada
+        x[i] += ((i % 2) ? 0.6f : -0.6f);
+    int found = -1;
+    const auto y = declick(x, 48000.0, 1.0f, &found);
+    CHECK(found == 0);
+    CHECK(y == x);
+    CHECK(declick({}, 48000.0, 1.0f).empty());
+}
+
+TEST_CASE("Tempo digitado: aceita segundos, minutos e horas, com vírgula ou ponto", "[audiotools]") {
+    double s = -1;
+    REQUIRE(parseTimeText("12.5", s));
+    CHECK(s == Catch::Approx(12.5));
+    REQUIRE(parseTimeText(" 12,5 ", s));
+    CHECK(s == Catch::Approx(12.5));
+    REQUIRE(parseTimeText("1:05.230", s));
+    CHECK(s == Catch::Approx(65.23));
+    REQUIRE(parseTimeText("1:02:03", s));
+    CHECK(s == Catch::Approx(3723.0));
+    REQUIRE(parseTimeText("0:00", s));
+    CHECK(s == 0.0);
+    CHECK_FALSE(parseTimeText("", s));
+    CHECK_FALSE(parseTimeText("abc", s));
+    CHECK_FALSE(parseTimeText("-3", s));
+    CHECK_FALSE(parseTimeText("1:75", s)); // segundos até 59,999
+    CHECK_FALSE(parseTimeText("1:2:3:4", s));
+    CHECK_FALSE(parseTimeText("1..5", s));
+}
+
+TEST_CASE("Tempo digitado: início e fim na mesma linha", "[audiotools]") {
+    double a = -1, b = -1;
+    REQUIRE(parseTimeRange("0:12,5 0:20", a, b));
+    CHECK(a == Catch::Approx(12.5));
+    CHECK(b == Catch::Approx(20.0));
+    REQUIRE(parseTimeRange("5 - 9", a, b));
+    CHECK(a == 5.0);
+    CHECK(b == 9.0);
+    REQUIRE(parseTimeRange("7", a, b)); // um valor só: posiciona o cursor
+    CHECK(a == 7.0);
+    CHECK(b < 0.0);
+    REQUIRE(parseTimeRange("9 5", a, b)); // fora de ordem: troca
+    CHECK(a == 5.0);
+    CHECK(b == 9.0);
+    CHECK_FALSE(parseTimeRange("", a, b));
+    CHECK_FALSE(parseTimeRange("1 2 3", a, b));
+    CHECK_FALSE(parseTimeRange("x y", a, b));
+}

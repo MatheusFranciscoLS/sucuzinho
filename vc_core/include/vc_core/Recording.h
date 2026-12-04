@@ -69,6 +69,8 @@ public:
     bool fadeIn(std::int64_t a, std::int64_t b);
     bool fadeOut(std::int64_t a, std::int64_t b);
     bool amplify(std::int64_t a, std::int64_t b, float gainDb);
+    // Rampa de volume: o ganho vai de fromDb (no início do trecho) a toDb (no fim), de forma linear em dB.
+    bool gainRamp(std::int64_t a, std::int64_t b, float fromDb, float toDb);
     bool normalize(std::int64_t a, std::int64_t b, float peakDb = -1.0f); // pico do trecho vai a peakDb
     bool reverse(std::int64_t a, std::int64_t b);
     // Troca o trecho [a,b) por `with` (qualquer tamanho): usado para "aplicar efeito na seleção".
@@ -97,6 +99,9 @@ public:
     // Troca o take `from` de lugar para a posição `to` (índices 0-based entre os takes): áudio e marcadores
     // andam juntos, os números são refeitos sozinhos. Uma só operação de desfazer.
     bool moveTake(int from, int to);
+    // Divide a voz que contém `frame` em duas (o áudio não muda). O nome fica na primeira metade; a segunda ganha novo
+    // identificador. false se `frame` está no começo, no fim ou fora de qualquer voz. Entra no desfazer.
+    bool splitTake(std::int64_t frame);
     // Dá um nome à voz (vazio tira o nome). Entra no desfazer.
     bool renameTake(int index, const std::string& name);
     // Troca o áudio da voz `index` por outro de qualquer tamanho, mantendo número, nome e identificador. As vozes seguintes

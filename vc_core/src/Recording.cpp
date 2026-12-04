@@ -269,6 +269,20 @@ bool Recording::amplify(std::int64_t a, std::int64_t b, float gainDb) {
     return apply(a, b - a, std::move(v));
 }
 
+bool Recording::gainRamp(std::int64_t a, std::int64_t b, float fromDb, float toDb) {
+    clampRange(a, b);
+    if (b <= a || (fromDb == 0.0f && toDb == 0.0f))
+        return false;
+    auto v = copyRange(a, b);
+    const auto n = static_cast<double>(v.size());
+    for (std::size_t i = 0; i < v.size(); ++i) {
+        const double t = n > 1.0 ? static_cast<double>(i) / (n - 1.0) : 0.0;
+        const double db = static_cast<double>(fromDb) + (static_cast<double>(toDb) - static_cast<double>(fromDb)) * t;
+        v[i] *= static_cast<float>(std::pow(10.0, db / 20.0));
+    }
+    return apply(a, b - a, std::move(v));
+}
+
 bool Recording::normalize(std::int64_t a, std::int64_t b, float peakDb) {
     clampRange(a, b);
     if (b <= a)
@@ -455,6 +469,24 @@ bool Recording::moveTake(int from, int to) {
         return inY ? p + dy : p;
     };
     return apply(base, lx + ly, std::move(merged), &map);
+}
+
+bool Recording::splitTake(std::int64_t frame) {
+    for (std::size_t i = 0; i < labels_.size(); ++i) {
+        if (!labels_[i].take || frame <= labels_[i].start || frame >= labels_[i].end)
+            continue;
+        auto before = labels_;
+        Label second;
+        second.take = true;
+        second.start = frame;
+        second.end = labels_[i].end;
+        labels_[i].end = frame;
+        labels_.push_back(std::move(second));
+        normalizeTakes();
+        pushLabelsOnly(std::move(before));
+        return true;
+    }
+    return false;
 }
 
 bool Recording::renameTake(int index, const std::string& name) {
