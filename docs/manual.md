@@ -157,3 +157,14 @@ Os avisos das bibliotecas usadas estão em `THIRD-PARTY-NOTICES.txt`.
 - **Modo compacto** (*Mais ▾ → Modo compacto*): uma janela pequena que fica sempre por cima, com Gravar/Parar, o tempo e o nível. Os marcadores continuam pelos atalhos globais (Marcadores ▾ → Atalhos de marcador). Feche-a, ou use Abrir o Sucuzinho, para voltar à janela principal.
 - **Indicadores**: "● Sessão não salva" lembra de salvar; durante a gravação a barra mostra pico e volume médio, "sem sinal" e estouro.
 - O limite de uma gravação agora é de **2 horas**.
+
+## Gravador: novidades da 1.2.0
+- **Regravar uma voz**: selecione a voz na lista e aperte **Regravar voz**. Grave e aperte Parar gravação. A nova gravação toca no fone de teste e uma janela pergunta se ela troca a antiga. Dizendo Sim, o número, o nome e os marcadores da voz ficam; as vozes seguintes andam para ajustar ao novo tamanho. Ctrl+Z desfaz. Marcadores feitos durante a regravação caem no início da voz.
+- **Dar nome**: selecione a voz e aperte **Dar nome** (ou dê duplo clique). O nome aparece na lista, no nome dos arquivos exportados e nos clipes do editor de vídeo. Deixe vazio para tirar o nome.
+- **Arrastar**: arraste uma voz na lista para outra posição.
+- **Mais ▾ → Normalizar por loudness**: pede o volume alvo em LUFS (-16 é comum em vídeo e podcast, -14 em redes sociais). O programa mede o trecho (ou a gravação toda) e aplica o ganho. O pico nunca passa de -1 dBTP; se o pico limitar, o resultado fica abaixo do alvo e o aviso diz isso.
+- **Mais ▾ → Reduzir ruído**: aplica a redução de ruído ao trecho (ou à gravação toda). Ouça depois, e use Ctrl+Z se não gostar.
+- **Mais ▾ → Cortar silêncios**: mostra quantas pausas serão removidas e quanto tempo sai. Depois de cortar, o que vinha depois anda para trás: use antes de entregar ao editor, nunca depois de ele já ter montado o vídeo.
+- **Exportar áudio → Taxa de amostragem**: *Taxa da sessão* ou *48 kHz* (padrão de vídeo).
+- **Entregar ao Resolve…** (veja também o arquivo Informacoes.txt gerado): informe o nome base, a taxa de quadros do projeto de vídeo e o timecode onde a gravação começa (o padrão 01:00:00:00 é o início usual de uma linha do tempo do Resolve), escolha a pasta e o programa cria `<nome>_Entrega` com `_Master.wav`, `_Vozes.xml`, `_Marcadores.edl` e `_Informacoes.txt`. No Resolve: *File > Import > Timeline* para o XML e *Timelines > Import > Timeline Markers from EDL* para o EDL. **Esses arquivos seguem convenções públicas, mas ainda não foram abertos no Resolve: se uma cor, nome ou posição não bater, avise.**
+- **SYNC**: *Marcadores ▾ → Marcar ponto de sincronismo no cursor* põe um marcador "SYNC" para alinhar com uma palma ou batida do vídeo.

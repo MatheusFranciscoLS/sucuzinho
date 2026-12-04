@@ -2216,7 +2216,7 @@ void RecorderPage::exportResolve() {
     w->addComboBox("fps", fps, txt("Taxa de quadros do projeto de vídeo"));
     w->getComboBoxComponent("fps")->setSelectedItemIndex(resolveFps_, juce::dontSendNotification);
     w->addTextEditor("tc", resolveStart_, txt("Timecode onde a gravação começa (hh:mm:ss:ff)"));
-    w->addButton("Escolher pasta…", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    w->addButton(txt("Escolher pasta…"), 1, juce::KeyPress(juce::KeyPress::returnKey));
     w->addButton("Cancelar", 0, juce::KeyPress(juce::KeyPress::escapeKey));
     juce::WeakReference<RecorderPage> weak(this);
     w->enterModalState(true,
