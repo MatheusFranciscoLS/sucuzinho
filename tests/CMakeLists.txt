@@ -18,7 +18,8 @@ add_executable(vc_tests
     test_ogg_opus.cpp
     test_noise_suppressor.cpp
     test_monitor_buffer.cpp
-    test_render.cpp)
+    test_render.cpp
+    test_recording.cpp)
 target_link_libraries(vc_tests PRIVATE vc_dsp vc_core nlohmann_json::nlohmann_json miniz opus Catch2::Catch2WithMain)
 
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)
