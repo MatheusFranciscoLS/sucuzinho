@@ -219,8 +219,8 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - **Gravação longa (autoteste interno `--autoteste-longa`, microfone real em silêncio, taxa de 48 kHz)**
   - 1 minuto: 60,02 s recebidos em 60,03 s de relógio, 0 amostras perdidas, memória 128 MB.
   - **30 minutos: 1800,10 s recebidos em 1800,17 s de relógio (diferença -0,075 s), 0 amostras perdidas, memória máxima 434,7 MB, arquivo de recuperação 329,6 MB.** Durante esse teste, compilações do projeto e testes de interface rodaram no mesmo computador.
+  - **60 minutos: 3600,50 s recebidos em 3600,56 s de relógio (diferença -0,057 s), 0 amostras perdidas, memória máxima 546,6 MB, arquivo de recuperação 659,3 MB.** Compilações, geração de instalador e testes de interface também rodaram durante esse teste. A memória cresce de forma linear (cerca de 11,5 MB por minuto), o que daria cerca de 1,4 GB em 2 horas, o limite do app (extrapolação: 2 horas não foram gravadas).
 **Não verificado**
-- Gravação de 60 minutos: veja a linha seguinte (preenchida quando terminou).
 - O sinal gravado foi silêncio (pico -50 dBFS): o teste prova que nenhuma amostra se perde e que a memória cresce de forma linear, não que a voz fica boa.
 - Nada foi ouvido por pessoa nesta versão. A janela de aviso de disco com pouco espaço real não foi provocada (só a lógica dos limites foi testada).
 - Instalador novo por cima da versão anterior: não repetido nesta rodada.
