@@ -30,7 +30,8 @@ public:
 
     void initialise(const juce::String& commandLine) override {
         juce::Desktop::getInstance().setDefaultLookAndFeel(&lookAndFeel_);
-        mainWindow_ = std::make_unique<MainWindow>(getApplicationName(), commandLine.contains("--minimizado"));
+        mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion(),
+                                                   commandLine.contains("--minimizado"));
         tray_ = std::make_unique<Tray>(*mainWindow_);
     }
     void shutdown() override {

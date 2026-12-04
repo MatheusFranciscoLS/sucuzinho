@@ -93,7 +93,7 @@ SettingsPage::SettingsPage(AppState& state) : s_(state) {
                     });
     };
     setupLabel(aboutLabel_,
-               txt("VoiceChanger — código aberto (AGPLv3, JUCE). Áudio processado só neste computador; nada é enviado "
+               txt("VoiceChanger versão " JUCE_APPLICATION_VERSION_STRING " — código aberto (AGPLv3, JUCE). Áudio processado só neste computador; nada é enviado "
                    "pela internet."),
                *this, 12.0f);
     aboutLabel_.setColour(juce::Label::textColourId, ui::kMuted);
