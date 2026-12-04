@@ -239,4 +239,4 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - O resultado sonoro de **Reduzir ruído** em voz real com ruído de fundo não foi ouvido por pessoa; o teste de unidade só mede o chiado branco.
 - **Exportar com 48 kHz** pelo diálogo e a opção de taxa de quadros 23,976 / 29,97 / drop frame na janela de entrega não foram clicadas (a lógica tem testes; o clique, não).
 - Regravar uma voz com taxa do dispositivo diferente da sessão (reamostragem automática) só tem teste de reamostragem, não foi provocada na tela.
-- Gravação longa de 60 minutos: ver seção da 1.1.2.
+- Gravação longa: as medições de 30 e 60 minutos (seção da 1.1.2) foram feitas no caminho de captura, que a 1.2.0 não mudou; a regravação de voz usa um buffer separado e só foi exercitada por 3 a 5 segundos pela interface.
