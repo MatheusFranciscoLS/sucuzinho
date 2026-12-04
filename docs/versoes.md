@@ -30,3 +30,14 @@ O Sucuzinho agora também grava e edita.
 - Exportar um arquivo por voz, nomeado 1, 2, 3…
 - Durante a gravação a onda mostra tudo (os marcadores não somem mais) e aparece o nível, com aviso de sem sinal e de estouro.
 - Lista de marcadores (salvar e carregar) agora é um menu; a barra de botões ocupa duas linhas.
+
+## 1.1.2 (04/12/2026) — Gravador mais seguro e mais claro
+- **Atalhos globais de marcador**: 16 combinações configuráveis (padrão Alt+Shift+1..0, Q..Y), funcionam com o jogo ou o OBS em primeiro plano, só enquanto grava; um bipe curto confirma, e marcador repetido no mesmo ponto avisa em vez de duplicar. Janela *Marcadores ▾ → Atalhos de marcador*.
+- **Aviso de espaço em disco** durante a gravação (2 GB, 500 MB, 100 MB); com menos de 100 MB a gravação é parada sozinha, sem perder o que já foi gravado.
+- **Barra de botões por contexto**: gravando, só aparecem os botões que valem para gravar; parado, os botões ficam agrupados (Arquivo, Editar, Zoom). Textos novos: Reproduzir, Parar gravação, Abrir/Salvar sessão, Restaurar versão salva, Exportar áudio.
+- **Indicador de sessão** ("● Sessão não salva", "✓ Sessão salva", "● Gravando"), indicador de pico e volume médio (RMS) durante a gravação.
+- **Botões dos marcadores** com nomes curtos legíveis e dica com o nome completo, a cor do DaVinci Resolve e a tecla.
+- **Aviso na tela** (3 s) quando um marcador é criado ou recusado.
+- **Modo compacto**: janela pequena sempre à frente com gravar/parar, tempo e nível (os marcadores seguem pelos atalhos globais); minimiza a janela principal.
+- **Limite de gravação** de 2 horas (era 30 min), com memória medida (`docs/testes.md`).
+- Por baixo (sem tela ainda): conversão de timecode, EDL, XML, loudness, reamostragem, silêncios e redução de ruído em `vc_core`, com testes; a tela chega na 1.2.0.
