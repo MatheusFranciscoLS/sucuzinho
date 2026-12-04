@@ -38,12 +38,14 @@ class VoiceChangerApplication final : public juce::JUCEApplication {
 public:
     const juce::String getApplicationName() override { return JUCE_APPLICATION_NAME_STRING; }
     const juce::String getApplicationVersion() override { return JUCE_APPLICATION_VERSION_STRING; }
-    bool moreThanOneInstanceAllowed() override { return false; }
+    // Só para desenvolvimento: "--instancia-teste" abre uma segunda janela (título com [teste]) sem fechar a do uso diário.
+    static bool testInstance() { return juce::JUCEApplicationBase::getCommandLineParameters().contains("--instancia-teste"); }
+    bool moreThanOneInstanceAllowed() override { return testInstance(); }
 
     void initialise(const juce::String& commandLine) override {
         migrateFromOldName();
         juce::Desktop::getInstance().setDefaultLookAndFeel(&lookAndFeel_);
-        mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion(),
+        mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion() + (testInstance() ? " [teste]" : ""),
                                                    commandLine.contains("--minimizado"));
         tray_ = std::make_unique<Tray>(*mainWindow_);
     }

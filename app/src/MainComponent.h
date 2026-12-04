@@ -6,6 +6,7 @@
 #include "Hotkeys.h"
 #include "HotkeysPage.h"
 #include "LibraryPage.h"
+#include "RecorderPage.h"
 #include "SettingsPage.h"
 #include "SoundboardPage.h"
 
@@ -26,6 +27,7 @@ private:
     LibraryPage library_{state_};
     EditorPage editor_{state_};
     Hotkeys hotkeys_{state_};
+    RecorderPage recorder_{state_};
     SoundboardPage soundboardPage_{state_, hotkeys_};
     HotkeysPage hotkeysPage_{state_, hotkeys_};
     SettingsPage settings_{state_};
