@@ -38,7 +38,7 @@ public:
         g.drawText(label_, text, juce::Justification::centredLeft);
 
         const auto track = r.withSizeKeepingCentre(r.getWidth(), std::min(r.getHeight(), 12.0f));
-        g.setColour(juce::Colour(0xff0e1013));
+        g.setColour(ui::kField);
         g.fillRoundedRectangle(track, 3.0f);
 
         const auto toX = [&](float gain) {

@@ -3,9 +3,9 @@
 namespace {
 using juce::Colour;
 
-const Colour kField{0xff0e1013};   // fundo de campos e trilhas
-const Colour kButton{0xff23282e};  // botão normal
-const Colour kText{0xffe8ecef};
+const Colour kField = ui::kField;    // fundo de campos e trilhas
+const Colour kButton = ui::kButton;  // botão normal
+const Colour kText = ui::kText;
 
 juce::String pickSansName() {
     const auto names = juce::Font::findAllTypefaceNames();
@@ -26,12 +26,12 @@ VcLookAndFeel::VcLookAndFeel() {
                                  ui::kLine,    // contorno
                                  kText,        // texto
                                  ui::kAccent,  // preenchimento
-                                 juce::Colours::white, ui::kAccent, kText));
+                                 ui::kOnAccent, ui::kAccent, kText));
 
     setColour(juce::TextButton::buttonColourId, kButton);
     setColour(juce::TextButton::buttonOnColourId, ui::kAccent);
     setColour(juce::TextButton::textColourOffId, kText);
-    setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+    setColour(juce::TextButton::textColourOnId, ui::kOnAccent);
     setColour(juce::ToggleButton::textColourId, kText);
     setColour(juce::ToggleButton::tickColourId, ui::kAccent);
     setColour(juce::Label::textColourId, kText);
@@ -54,12 +54,12 @@ VcLookAndFeel::VcLookAndFeel() {
     setColour(juce::PopupMenu::backgroundColourId, ui::kCard);
     setColour(juce::PopupMenu::textColourId, kText);
     setColour(juce::PopupMenu::highlightedBackgroundColourId, ui::kAccent);
-    setColour(juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+    setColour(juce::PopupMenu::highlightedTextColourId, ui::kOnAccent);
 
     setColour(juce::ListBox::backgroundColourId, ui::kCard);
     setColour(juce::ListBox::outlineColourId, ui::kLine);
-    setColour(juce::ScrollBar::thumbColourId, Colour(0xff4a535c));
-    setColour(juce::TooltipWindow::backgroundColourId, Colour(0xff2a3037));
+    setColour(juce::ScrollBar::thumbColourId, Colour(0xff55486f));
+    setColour(juce::TooltipWindow::backgroundColourId, ui::kButton);
     setColour(juce::TooltipWindow::textColourId, kText);
     setColour(juce::TooltipWindow::outlineColourId, ui::kLine);
 
@@ -101,7 +101,7 @@ void VcLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, b
     const float h = 18.0f, w = 32.0f;
     auto track = juce::Rectangle<float>(area.getX() + 2.0f, area.getCentreY() - h / 2.0f, w, h);
 
-    auto trackColour = on ? ui::kAccent : Colour(0xff3a424a);
+    auto trackColour = on ? ui::kAccent : Colour(0xff453a60);
     if (highlighted && enabled)
         trackColour = trackColour.brighter(0.1f);
     if (down && enabled)
@@ -139,7 +139,7 @@ void VcLookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width,
     const float left = static_cast<float>(x), right = static_cast<float>(x + width);
     juce::Rectangle<float> track(left, cy - trackH / 2.0f, right - left, trackH);
 
-    g.setColour(Colour(0xff2f363d).withMultipliedAlpha(enabled ? 1.0f : 0.5f));
+    g.setColour(Colour(0xff3a2f55).withMultipliedAlpha(enabled ? 1.0f : 0.5f));
     g.fillRoundedRectangle(track, trackH / 2.0f);
 
     // Parâmetros com zero no meio (tom, ganho de EQ...) preenchem a partir do zero; os demais, da esquerda.
@@ -189,7 +189,7 @@ void VcLookAndFeel::drawTabButton(juce::TabBarButton& b, juce::Graphics& g, bool
         g.setColour(juce::Colours::white.withAlpha(down ? 0.08f : 0.05f));
         g.fillRoundedRectangle(r.reduced(4.0f, 5.0f), 6.0f);
     }
-    g.setColour(front ? juce::Colours::white : ui::kMuted);
+    g.setColour(front ? ui::kText : ui::kMuted);
     g.setFont(juce::FontOptions(15.0f, front ? juce::Font::bold : juce::Font::plain));
     g.drawText(b.getButtonText(), r, juce::Justification::centred, true);
     if (front) {
@@ -210,7 +210,7 @@ void VcLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar& sb, int x,
                                                          static_cast<float>(width) - 4.0f, static_cast<float>(thumbSize))
                                 : juce::Rectangle<float>(static_cast<float>(thumbStart), static_cast<float>(y) + 2.0f,
                                                          static_cast<float>(thumbSize), static_cast<float>(height) - 4.0f);
-    g.setColour(Colour(0xff4a535c).brighter(down ? 0.3f : (over ? 0.15f : 0.0f)));
+    g.setColour(Colour(0xff55486f).brighter(down ? 0.3f : (over ? 0.15f : 0.0f)));
     g.fillRoundedRectangle(thumb, 3.0f);
 }
 

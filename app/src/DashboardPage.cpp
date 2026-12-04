@@ -99,7 +99,7 @@ DashboardPage::DashboardPage(AppState& state) : s_(state) {
         b->setColour(juce::TextButton::buttonOnColourId, ui::kAccent);
         b->setTooltip(stateTip);
     }
-    stateMute_.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffd9534f));
+    stateMute_.setColour(juce::TextButton::buttonOnColourId, ui::kDanger);
     stateModified_.onClick = [this] { setVoiceState(0); };
     stateOriginal_.onClick = [this] { setVoiceState(1); };
     stateMute_.onClick = [this] { setVoiceState(2); };
@@ -260,7 +260,7 @@ void DashboardPage::drawTile(juce::Graphics& g, const Tile& t) {
     if (!e || t.bounds.isEmpty())
         return;
     const bool active = t.id == s_.currentId();
-    g.setColour(active ? ui::kAccent.withAlpha(0.35f) : juce::Colour(0xff262c32));
+    g.setColour(active ? ui::kAccent.withAlpha(0.35f) : ui::kButton);
     g.fillRoundedRectangle(t.bounds.toFloat(), 8.0f);
     if (active) {
         g.setColour(ui::kAccent);

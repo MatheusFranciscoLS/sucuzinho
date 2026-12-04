@@ -20,7 +20,7 @@ struct LibraryPage::PresetModel final : juce::ListBoxModel {
         if (row < 0 || row >= getNumRows())
             return;
         const auto& e = *page.rows_[static_cast<std::size_t>(row)];
-        g.setColour(selected ? ui::kAccent.withAlpha(0.30f) : (row % 2 ? juce::Colour(0xff1d2125) : juce::Colour(0xff20252a)));
+        g.setColour(selected ? ui::kAccent.withAlpha(0.30f) : (row % 2 ? ui::kRowA : ui::kRowB));
         g.fillRect(0, 0, w, h);
         ui::drawIcon(g, juce::Rectangle<float>(8.0f, 7.0f, static_cast<float>(h - 14), static_cast<float>(h - 14)),
                      e.preset.icon, page.s_.lib());
@@ -37,7 +37,7 @@ struct LibraryPage::PresetModel final : juce::ListBoxModel {
         g.setFont(juce::FontOptions(13.0f));
         const auto where = e.folder.empty() ? juce::String("(raiz)") : AppState::fromUtf8(e.folder);
         g.drawText(where + "  —  " + AppState::fromUtf8(e.preset.description), r, juce::Justification::centredLeft, true);
-        g.setColour(e.preset.favorite ? juce::Colour(0xffffc83d) : juce::Colour(0xff55606a));
+        g.setColour(e.preset.favorite ? juce::Colour(0xffffc83d) : juce::Colour(0xff6c6088));
         g.setFont(juce::FontOptions(22.0f));
         g.drawText(txt(e.preset.favorite ? "★" : "☆"), juce::Rectangle<int>(w - 44, 0, 36, h), juce::Justification::centred);
     }

@@ -1145,6 +1145,7 @@ void RecorderPage::setSideTab(int tab) {
     for (int i = 0; i < 3; ++i) {
         auto* b = i == 0 ? &tabTakes_ : i == 1 ? &tabMarks_ : &tabVoices_;
         b->setColour(juce::TextButton::buttonColourId, i == tab ? juce::Colour(ui::kAccent) : juce::Colour(ui::kCard));
+        b->setColour(juce::TextButton::textColourOffId, i == tab ? ui::kOnAccent : ui::kText);
     }
     if (tab == 2)
         refreshVoices();

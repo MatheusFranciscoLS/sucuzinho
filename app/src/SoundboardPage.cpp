@@ -134,7 +134,7 @@ void SoundboardPage::refresh() {
         } else {
             b.setButtonText(txt("+ vazio"));
         }
-        b.setColour(juce::TextButton::buttonColourId, i == selected_ ? ui::kAccent.withAlpha(0.28f) : juce::Colour(0xff23282e));
+        b.setColour(juce::TextButton::buttonColourId, i == selected_ ? ui::kAccent.withAlpha(0.28f) : ui::kButton);
     }
     const auto& p = sb().pad(selected_);
     selTitle_.setText(p.used ? txt("Som selecionado: ") + p.name : txt("Posição ") + juce::String(selected_ + 1) + txt(" (vazia)"),

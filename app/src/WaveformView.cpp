@@ -172,7 +172,7 @@ int WaveformView::labelAtPoint(juce::Point<int> p) const {
 // ---------------------------------------------------------------------------------------------------------------
 void WaveformView::paint(juce::Graphics& g) {
     const auto w = getWidth();
-    g.fillAll(juce::Colour(0xff0d0f12));
+    g.fillAll(ui::kField);
     const auto wave = waveArea();
     const double sr = rec_.sampleRate();
 
@@ -204,13 +204,13 @@ void WaveformView::paint(juce::Graphics& g) {
     }
 
     // faixa de marcadores
-    g.setColour(juce::Colour(0xff15181c));
+    g.setColour(ui::kRowA);
     g.fillRect(0, kRuler, w, kLabels);
     g.setColour(ui::kLine);
     g.drawHorizontalLine(kRuler + kLabels - 1, 0.0f, static_cast<float>(w));
 
     // forma de onda
-    g.setColour(juce::Colour(0xff121519));
+    g.setColour(ui::kBg);
     g.fillRect(wave);
     const float mid = static_cast<float>(wave.getCentreY()), half = static_cast<float>(wave.getHeight()) * 0.46f;
     g.setColour(ui::kLine);
