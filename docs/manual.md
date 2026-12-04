@@ -38,16 +38,19 @@ Se aparecer "VB-Cable não encontrado" em Configurações, o cabo não está ins
 ## 3. As telas
 
 **Painel** — o dia a dia.
-- Preset ativo, com ◀ ▶ para trocar (anda pelos favoritos; se não houver favoritos, por todos) e ☆ para favoritar.
-- **Microfone mudo:** os outros apps recebem silêncio. **Efeitos ligados:** desmarque para enviar sua voz original sem efeitos.
+- **Voz ativa** (cartão grande): ícone, nome e descrição do preset, com ◀ ▶ para trocar (anda pelos favoritos; se não houver favoritos, por todos) e ☆ para favoritar.
+- **Voz modificada / Voz original / Mudo:** com efeitos, sem efeitos, ou silêncio para os outros apps.
+- **Sinal** (ao lado): estado do áudio, microfone → saída e os medidores de entrada e saída; **Detalhes técnicos** mostra latência e carga do processador.
+- **Ajustes rápidos:** tom da saída (com Mulher 1,85, Grossa −4,5 e Zerar), proteção contra estouro, redução de ruído e monitoração no fone.
 - **Redução de ruído (RNNoise):** tira chiado, ventilador, ar-condicionado e barulho de teclado da sua voz com uma rede neural pequena, 100 % no seu PC (desligada por padrão). Adiciona cerca de **30 ms** de atraso e usa ~4 % de um núcleo do processador. A barra ao lado ajusta a intensidade (100 % = tira o máximo; menos = deixa passar um pouco do som original). Atalho padrão: **Ctrl+Shift+F7**. Ela age **antes** dos efeitos. Se você fala muito baixo ou o ruído é de outra voz/música, o resultado pode soar "picotado": reduza a intensidade.
 - **Proteção contra estouro:** limitador de pico em -1 dBFS (ligado por padrão). Quando ele atua, o Painel mostra quantos dB está segurando.
-- **Favoritos:** um clique troca de preset. Os medidores, a latência e a carga do processador ficam embaixo.
+- **Usados recentemente** e **Favoritos:** um clique troca de preset.
 
-**Biblioteca** — organiza os presets.
-- Pastas e subpastas (sem limite), busca (ignora acentos), "só favoritos" e filtro por categoria.
-- Selecione um preset e use **Aplicar** (ou clique duas vezes), **Favoritar, Duplicar, Renomear, Mover..., Ícone..., Apagar**.
-  O **Ícone** pode ser um dos 30 internos ou uma imagem PNG/JPEG sua (até 2 MB).
+**Biblioteca** — organiza os presets em três colunas: pastas, lista e detalhes.
+- Pastas e subpastas (sem limite) à esquerda; **Pasta ▾** renomeia, move ou apaga a pasta selecionada.
+- Busca (ignora acentos), "só favoritos" e filtro por categoria em cima da lista. **Compacta** mostra uma linha por preset. A ☆ de cada linha favorita.
+- Selecione um preset: à direita aparecem categoria, pasta, descrição e os efeitos ligados. Use **Aplicar** (ou clique duas vezes, ou Enter), **Ouvir, Favoritar, Editar** (aplica e abre o Editor), **Duplicar, Renomear, Mover…, Ícone…, Apagar**.
+  O **Ícone** pode ser um dos 36 internos ou uma imagem PNG/JPEG sua (até 2 MB).
 - **Apagar** nunca some de vez: vai para a pasta `.lixeira` dentro da biblioteca.
 - **Exportar zip / Importar zip:** passa uma pasta de presets para outra pessoa (ou outro computador). Na importação o programa confere tudo
   e ignora o que for inseguro ou inválido; os presets importados entram numa pasta nova, sem sobrescrever os seus.

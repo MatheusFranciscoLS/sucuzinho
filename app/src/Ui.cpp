@@ -55,9 +55,9 @@ void drawIcon(juce::Graphics& g, juce::Rectangle<float> r, const std::string& ic
 
 void drawCard(juce::Graphics& g, juce::Rectangle<float> r) {
     g.setColour(kCard);
-    g.fillRoundedRectangle(r, 8.0f);
+    g.fillRoundedRectangle(r, 12.0f);
     g.setColour(kLine);
-    g.drawRoundedRectangle(r.reduced(0.5f), 8.0f, 1.0f);
+    g.drawRoundedRectangle(r.reduced(0.5f), 12.0f, 1.0f);
 }
 
 void askText(juce::Component* parent, const juce::String& title, const juce::String& message,

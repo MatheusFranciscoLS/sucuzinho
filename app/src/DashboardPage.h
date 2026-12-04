@@ -11,6 +11,8 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     void mouseUp(const juce::MouseEvent&) override;
+    void mouseMove(const juce::MouseEvent&) override;
+    void mouseExit(const juce::MouseEvent&) override;
 
 private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override { refresh(); }
@@ -43,7 +45,9 @@ private:
     juce::Slider noiseAmount_{juce::Slider::LinearHorizontal, juce::Slider::TextBoxRight};
     LevelMeterView inMeter_{"Entrada"}, outMeter_{txt("Saída")};
     std::vector<Tile> tiles_, recentTiles_;
-    juce::Rectangle<int> presetCard_, switchCard_, recentCard_, favCard_, signalCard_;
+    juce::Rectangle<int> presetCard_, quickCard_, recentCard_, favCard_, signalCard_;
+    int quickSplitX_ = 0;
+    std::string hovered_; // cartão de preset sob o mouse
     int ticks_ = 0;
     bool showDetails_ = false;
 };

@@ -157,6 +157,7 @@ public:
     Item(SideNav& nav, int index) : juce::Button(nav.entries_[static_cast<size_t>(index)].label), nav_(nav), index_(index) {
         setClickingTogglesState(false);
         setTriggeredOnMouseDown(true);
+        setMouseClickGrabsKeyboardFocus(false); // o contorno de foco fica só para quem navega pelo teclado
         onClick = [this] {
             if (nav_.onSelect)
                 nav_.onSelect(index_);

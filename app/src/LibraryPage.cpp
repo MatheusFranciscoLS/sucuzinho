@@ -7,50 +7,128 @@ bool inside(const std::string& folder, const std::string& root) {
 }
 std::string leaf(const std::string& p) { return p.substr(p.rfind('/') == std::string::npos ? 0 : p.rfind('/') + 1); }
 int depth(const std::string& p) { return static_cast<int>(std::count(p.begin(), p.end(), '/')); }
+
+juce::FontOptions monoFont(float size) { return juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), size, juce::Font::plain); }
+
+// Etiqueta arredondada ("em uso", categoria, efeito). Devolve a largura usada.
+float drawChip(juce::Graphics& g, float x, float y, const juce::String& text, juce::Colour colour, float h = 20.0f) {
+    const juce::Font font(juce::FontOptions(11.5f, juce::Font::bold));
+    const float w = juce::GlyphArrangement::getStringWidth(font, text) + 16.0f;
+    g.setColour(colour.withAlpha(0.16f));
+    g.fillRoundedRectangle(x, y, w, h, h / 2.0f);
+    g.setColour(colour);
+    g.setFont(font);
+    g.drawText(text, juce::Rectangle<float>(x, y, w, h), juce::Justification::centred, false);
+    return w;
+}
+
+void drawFolderGlyph(juce::Graphics& g, float x, float y, juce::Colour c) {
+    juce::Path p;
+    p.startNewSubPath(x, y + 12.0f);
+    p.lineTo(x, y + 1.5f);
+    p.lineTo(x + 5.5f, y + 1.5f);
+    p.lineTo(x + 7.5f, y + 3.5f);
+    p.lineTo(x + 15.0f, y + 3.5f);
+    p.lineTo(x + 15.0f, y + 12.0f);
+    p.closeSubPath();
+    g.setColour(c);
+    g.strokePath(p, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+}
+
+void drawStackGlyph(juce::Graphics& g, float x, float y, juce::Colour c) { // "todos os presets": três cartões
+    g.setColour(c);
+    for (int i = 0; i < 3; ++i)
+        g.drawRoundedRectangle(x + static_cast<float>(i) * 1.5f, y + 1.0f + static_cast<float>(i) * 3.5f, 15.0f - static_cast<float>(i) * 3.0f,
+                               4.0f, 1.5f, 1.3f);
+}
+
+juce::String shortDate(const std::string& iso) { // "2026-12-03T..." -> "03/12/2026"
+    if (iso.size() < 10)
+        return {};
+    return AppState::fromUtf8(iso.substr(8, 2) + "/" + iso.substr(5, 2) + "/" + iso.substr(0, 4));
+}
 } // namespace
 
 struct LibraryPage::PresetModel final : juce::ListBoxModel {
     explicit PresetModel(LibraryPage& p) : page(p) {}
     int getNumRows() override { return static_cast<int>(page.rows_.size()); }
     juce::String getNameForRow(int row) override {
-        return row >= 0 && row < getNumRows() ? AppState::fromUtf8(page.rows_[static_cast<std::size_t>(row)]->preset.name)
-                                              : juce::String();
+        if (row < 0 || row >= getNumRows())
+            return {};
+        const auto& e = *page.rows_[static_cast<std::size_t>(row)];
+        auto name = AppState::fromUtf8(e.preset.name);
+        if (e.preset.id == page.s_.currentId())
+            name += txt(", em uso");
+        if (e.preset.favorite)
+            name += ", favorito";
+        return name;
     }
     void paintListBoxItem(int row, juce::Graphics& g, int w, int h, bool selected) override {
         if (row < 0 || row >= getNumRows())
             return;
         const auto& e = *page.rows_[static_cast<std::size_t>(row)];
-        g.setColour(selected ? ui::kAccent.withAlpha(0.30f) : (row % 2 ? ui::kRowA : ui::kRowB));
-        g.fillRect(0, 0, w, h);
-        ui::drawIcon(g, juce::Rectangle<float>(8.0f, 7.0f, static_cast<float>(h - 14), static_cast<float>(h - 14)),
-                     e.preset.icon, page.s_.lib());
-        auto r = juce::Rectangle<int>(h + 6, 4, w - h - 56, h - 8);
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::FontOptions(15.0f, juce::Font::bold));
-        juce::String title = AppState::fromUtf8(e.preset.name);
-        if (e.preset.factory)
-            title += txt("   · fábrica");
-        if (e.preset.id == page.s_.currentId())
-            title += txt("   · em uso");
-        g.drawText(title, r.removeFromTop(22), juce::Justification::centredLeft, true);
+        const bool compact = page.compactList_;
+        const bool inUse = e.preset.id == page.s_.currentId();
+        const auto card = juce::Rectangle<float>(2.0f, 2.0f, static_cast<float>(w) - 4.0f, static_cast<float>(h) - 4.0f);
+        g.setColour(selected ? ui::kAccent.withAlpha(0.13f) : ui::kRowB);
+        g.fillRoundedRectangle(card, compact ? 6.0f : 9.0f);
+        if (selected) {
+            g.setColour(ui::kAccent.withAlpha(0.75f));
+            g.drawRoundedRectangle(card.reduced(0.5f), compact ? 6.0f : 9.0f, 1.2f);
+        }
+        const float icon = compact ? 20.0f : 38.0f;
+        ui::drawIcon(g, juce::Rectangle<float>(compact ? 10.0f : 12.0f, (static_cast<float>(h) - icon) / 2.0f, icon, icon), e.preset.icon,
+                     page.s_.lib());
+
+        // estrela (clique alterna o favorito)
+        const int starW = 40;
+        g.setColour(e.preset.favorite ? juce::Colour(0xffffc83d) : ui::kMuted.withAlpha(0.55f));
+        g.setFont(juce::FontOptions(compact ? 17.0f : 20.0f));
+        g.drawText(txt(e.preset.favorite ? "★" : "☆"), juce::Rectangle<int>(w - starW - 4, 0, starW, h), juce::Justification::centred);
+
+        const float x = compact ? 40.0f : 62.0f;
+        const float right = static_cast<float>(w - starW - 8);
+        const juce::Font nameFont(juce::FontOptions(compact ? 13.5f : 14.5f, juce::Font::bold));
+        const auto name = AppState::fromUtf8(e.preset.name);
+        const float chipW = inUse ? juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(11.5f, juce::Font::bold)), txt("em uso")) + 24.0f
+                                  : 0.0f;
+        const float nameW = std::min(juce::GlyphArrangement::getStringWidth(nameFont, name) + 2.0f,
+                                     (compact ? (right - x) * 0.55f : right - x) - chipW);
+        const float nameY = compact ? 0.0f : 9.0f, nameH = compact ? static_cast<float>(h) : 22.0f;
+        g.setColour(ui::kText);
+        g.setFont(nameFont);
+        g.drawText(name, juce::Rectangle<float>(x, nameY, nameW, nameH), juce::Justification::centredLeft, true);
+        float after = x + nameW + 8.0f;
+        if (inUse)
+            after += drawChip(g, after, nameY + (nameH - 18.0f) / 2.0f, txt("em uso"), ui::kAccent, 18.0f) + 8.0f;
+
+        juce::String sub = AppState::fromUtf8(e.preset.category);
         g.setColour(ui::kMuted);
-        g.setFont(juce::FontOptions(13.0f));
-        const auto where = e.folder.empty() ? juce::String("(raiz)") : AppState::fromUtf8(e.folder);
-        g.drawText(where + "  —  " + AppState::fromUtf8(e.preset.description), r, juce::Justification::centredLeft, true);
-        g.setColour(e.preset.favorite ? juce::Colour(0xffffc83d) : juce::Colour(0xff6c6088));
-        g.setFont(juce::FontOptions(22.0f));
-        g.drawText(txt(e.preset.favorite ? "★" : "☆"), juce::Rectangle<int>(w - 44, 0, 36, h), juce::Justification::centred);
+        if (compact) {
+            g.setFont(juce::FontOptions(12.5f));
+            g.drawText(sub, juce::Rectangle<float>(after + 4.0f, 0.0f, std::max(0.0f, right - after - 4.0f), static_cast<float>(h)),
+                       juce::Justification::centredLeft, true);
+        } else {
+            if (e.preset.description.size() > 0)
+                sub += (sub.isEmpty() ? juce::String() : txt("  ·  ")) + AppState::fromUtf8(e.preset.description);
+            g.setFont(juce::FontOptions(12.5f));
+            g.drawText(sub, juce::Rectangle<float>(x, 31.0f, right - x, 20.0f), juce::Justification::centredLeft, true);
+        }
     }
     void listBoxItemClicked(int row, const juce::MouseEvent& ev) override {
         if (row < 0 || row >= getNumRows())
             return;
-        if (ev.x > page.presetList_.getWidth() - 56) { // estrela
+        if (ev.x > page.presetList_.getVisibleRowWidth() - 46) { // estrela
             const auto& e = *page.rows_[static_cast<std::size_t>(row)];
             page.s_.lib().setFavorite(e.preset.id, !e.preset.favorite);
             page.afterLibraryChange();
         }
     }
     void listBoxItemDoubleClicked(int row, const juce::MouseEvent&) override {
+        if (row >= 0 && row < getNumRows())
+            page.s_.apply(page.rows_[static_cast<std::size_t>(row)]->preset.id);
+    }
+    void returnKeyPressed(int row) override {
         if (row >= 0 && row < getNumRows())
             page.s_.apply(page.rows_[static_cast<std::size_t>(row)]->preset.id);
     }
@@ -77,18 +155,27 @@ struct LibraryPage::FolderModel final : juce::ListBoxModel {
             return;
         const auto& f = page.folderRows_[static_cast<std::size_t>(row)];
         if (selected) {
-            g.setColour(ui::kAccent.withAlpha(0.30f));
-            g.fillRect(0, 0, w, h);
+            g.setColour(ui::kAccent.withAlpha(0.13f));
+            g.fillRoundedRectangle(juce::Rectangle<float>(2.0f, 1.0f, static_cast<float>(w) - 4.0f, static_cast<float>(h) - 2.0f), 6.0f);
         }
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::FontOptions(14.0f));
         int count = 0;
         for (const auto& e : page.s_.lib().presets())
             count += inside(e.folder, f);
-        const int indent = 10 + (f.empty() ? 0 : (depth(f) + 1) * 14);
+        const auto colour = selected ? ui::kAccent : ui::kText;
+        const int indent = 10 + (f.empty() ? 0 : depth(f) * 14);
+        const float gy = (static_cast<float>(h) - 13.0f) / 2.0f;
+        if (f.empty())
+            drawStackGlyph(g, static_cast<float>(indent), gy, selected ? ui::kAccent : ui::kMuted);
+        else
+            drawFolderGlyph(g, static_cast<float>(indent), gy, selected ? ui::kAccent : ui::kMuted);
+        const auto num = juce::String(count);
+        g.setColour(selected ? ui::kAccent : ui::kMuted);
+        g.setFont(monoFont(12.0f));
+        g.drawText(num, juce::Rectangle<int>(w - 44, 0, 34, h), juce::Justification::centredRight, false);
+        g.setColour(colour);
+        g.setFont(juce::FontOptions(13.5f, selected ? juce::Font::bold : juce::Font::plain));
         const auto name = f.empty() ? txt("Todos os presets") : AppState::fromUtf8(leaf(f));
-        g.drawText((f.empty() ? txt("") : txt("▸ ")) + name + "  (" + juce::String(count) + ")",
-                   juce::Rectangle<int>(indent, 0, w - indent - 4, h), juce::Justification::centredLeft, true);
+        g.drawText(name, juce::Rectangle<int>(indent + 24, 0, w - indent - 24 - 48, h), juce::Justification::centredLeft, true);
     }
     void selectedRowsChanged(int row) override {
         if (page.rebuilding_)
@@ -104,34 +191,51 @@ LibraryPage::LibraryPage(AppState& state) : s_(state) {
     folderModel_ = std::make_unique<FolderModel>(*this);
     presetList_.setModel(presetModel_.get());
     folderList_.setModel(folderModel_.get());
-    presetList_.setRowHeight(52);
-    folderList_.setRowHeight(28);
+    presetList_.setRowHeight(62);
+    folderList_.setRowHeight(30);
+    presetList_.setTitle("Presets");
+    folderList_.setTitle("Pastas");
     for (auto* l : {&presetList_, &folderList_}) {
-        l->setColour(juce::ListBox::backgroundColourId, ui::kCard);
-        l->setColour(juce::ListBox::outlineColourId, ui::kLine);
-        l->setOutlineThickness(1);
+        l->setColour(juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
+        l->setOutlineThickness(0);
     }
-    folderTitle_.setText("Pastas", juce::dontSendNotification);
-    presetTitle_.setText("Presets", juce::dontSendNotification);
-    for (auto* l : {&folderTitle_, &presetTitle_})
-        l->setFont(juce::FontOptions(16.0f, juce::Font::bold));
     status_.setFont(juce::FontOptions(13.0f));
-    search_.setTextToShowWhenEmpty(txt("Buscar por nome, descrição, categoria ou pasta..."), ui::kMuted);
+    search_.setTextToShowWhenEmpty(txt("Buscar por nome, descrição, categoria ou pasta…"), ui::kMuted);
+    search_.setTitle("Buscar presets");
     search_.onTextChange = [this] { rebuild(); };
     onlyFav_.onClick = [this] { rebuild(); };
+    category_.setTitle("Categoria");
     category_.onChange = [this] { if (!rebuilding_) rebuild(); };
+    compactView_.setClickingTogglesState(true);
+    compactView_.setColour(juce::TextButton::buttonOnColourId, ui::kAccent);
+    compactView_.setColour(juce::TextButton::textColourOnId, ui::kOnAccent);
+    compactView_.setTooltip(txt("Lista compacta: uma linha por preset, para ver mais de uma vez"));
+    compactView_.onClick = [this] { setCompactList(compactView_.getToggleState()); };
 
-    for (auto* c : std::initializer_list<juce::Component*>{&presetList_, &folderList_, &search_, &onlyFav_, &category_,
-                                                           &folderTitle_, &presetTitle_, &status_, &listen_, &apply_, &favorite_,
-                                                           &duplicate_, &rename_, &move_, &icon_, &delete_, &newFolder_,
-                                                           &renameFolder_, &moveFolder_, &deleteFolder_, &export_,
-                                                           &import_})
+    apply_.setColour(juce::TextButton::buttonColourId, ui::kAccent);
+    apply_.setColour(juce::TextButton::textColourOffId, ui::kOnAccent);
+    apply_.setTooltip(txt("Usa este preset agora (também: clique duplo ou Enter na lista)"));
+    delete_.setColour(juce::TextButton::textColourOffId, ui::kDanger);
+    edit_.setTooltip(txt("Aplica este preset e abre o Editor para mexer nos efeitos"));
+    folderMore_.setTooltip(txt("Renomear, mover ou apagar a pasta selecionada"));
+    export_.setTooltip(txt("Salva a pasta selecionada (ou a biblioteca toda) num pacote zip"));
+    import_.setTooltip(txt("Traz presets de um pacote zip para uma pasta nova, sem sobrescrever os seus"));
+
+    for (auto* c : std::initializer_list<juce::Component*>{&folderList_, &newFolder_, &folderMore_, &import_, &export_, &search_,
+                                                           &onlyFav_, &category_, &compactView_, &presetList_, &status_, &apply_,
+                                                           &listen_, &favorite_, &edit_, &duplicate_, &rename_, &move_, &icon_,
+                                                           &delete_})
         addAndMakeVisible(*c);
 
     listen_.setTooltip(txt("Ouve este preset com a SUA voz, só no fone (não vai para o Discord/OBS e não troca a voz atual). "
                            "Na primeira vez grava 4 s do microfone; depois reaproveita. Clique com Shift para regravar."));
     listen_.onClick = [this] { listen(juce::ModifierKeys::currentModifiers.isShiftDown()); };
     apply_.onClick = [this] { if (auto* e = selectedPreset()) s_.apply(e->preset.id); };
+    edit_.onClick = [this] {
+        if (auto* e = selectedPreset())
+            if (s_.apply(e->preset.id) && onEdit)
+                onEdit();
+    };
     favorite_.onClick = [this] {
         if (auto* e = selectedPreset()) {
             s_.lib().setFavorite(e->preset.id, !e->preset.favorite);
@@ -153,9 +257,7 @@ LibraryPage::LibraryPage(AppState& state) : s_(state) {
     icon_.onClick = [this] { iconMenu(); };
     delete_.onClick = [this] { deletePreset(); };
     newFolder_.onClick = [this] { newFolder(); };
-    renameFolder_.onClick = [this] { renameFolder(); };
-    moveFolder_.onClick = [this] { moveFolder(); };
-    deleteFolder_.onClick = [this] { deleteFolder(); };
+    folderMore_.onClick = [this] { folderActions(); };
     export_.onClick = [this] { exportZip(); };
     import_.onClick = [this] { importZip(); };
 
@@ -178,6 +280,13 @@ std::string LibraryPage::selectedFolder() const { return folderFilter_; }
 void LibraryPage::report(const juce::String& text, bool error) {
     status_.setText(text, juce::dontSendNotification);
     status_.setColour(juce::Label::textColourId, error ? ui::kWarn : ui::kGood);
+}
+
+void LibraryPage::setCompactList(bool compact) {
+    compactList_ = compact;
+    compactView_.setToggleState(compact, juce::dontSendNotification);
+    presetList_.setRowHeight(compact ? 34 : 62);
+    presetList_.repaint();
 }
 
 void LibraryPage::rebuild() {
@@ -223,7 +332,6 @@ void LibraryPage::rebuild() {
     if (sel < 0)
         selectedId_.clear();
     presetList_.repaint();
-    presetTitle_.setText("Presets (" + juce::String(rows_.size()) + ")", juce::dontSendNotification);
     if (!s_.lib().issues().empty())
         report(juce::String(s_.lib().issues().size()) + txt(" arquivo(s) de preset com problema foram ignorados (veja a pasta dos presets)."), true);
     updateButtons();
@@ -231,13 +339,12 @@ void LibraryPage::rebuild() {
 
 void LibraryPage::updateButtons() {
     const bool has = selectedPreset() != nullptr;
-    for (auto* b : {&listen_, &apply_, &favorite_, &duplicate_, &rename_, &move_, &icon_, &delete_})
+    for (auto* b : {&listen_, &apply_, &favorite_, &edit_, &duplicate_, &rename_, &move_, &icon_, &delete_})
         b->setEnabled(has);
-    if (const auto* e = selectedPreset())
-        favorite_.setButtonText(e->preset.favorite ? txt("★ Desfavoritar") : txt("☆ Favoritar"));
-    const bool folder = !folderFilter_.empty();
-    for (auto* b : {&renameFolder_, &moveFolder_, &deleteFolder_})
-        b->setEnabled(folder);
+    const auto* e = selectedPreset();
+    favorite_.setButtonText(e && e->preset.favorite ? txt("★ Desfavoritar") : txt("☆ Favoritar"));
+    folderMore_.setEnabled(!folderFilter_.empty());
+    repaint();
 }
 
 juce::PopupMenu LibraryPage::folderMenu(const std::string& exclude, int baseId) const {
@@ -265,6 +372,24 @@ void LibraryPage::newFolder() {
                 });
 }
 
+void LibraryPage::folderActions() {
+    if (folderFilter_.empty())
+        return;
+    juce::PopupMenu m;
+    m.addItem(1, txt("Renomear pasta…"));
+    m.addItem(2, txt("Mover pasta…"));
+    m.addSeparator();
+    m.addItem(3, txt("Apagar pasta…"));
+    m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&folderMore_), [this](int r) {
+        if (r == 1)
+            renameFolder();
+        else if (r == 2)
+            moveFolder();
+        else if (r == 3)
+            deleteFolder();
+    });
+}
+
 void LibraryPage::renameFolder() {
     const auto f = folderFilter_;
     ui::askText(this, "Renomear pasta", "Novo nome:", AppState::fromUtf8(leaf(f)), [this, f](juce::String name) {
@@ -279,7 +404,7 @@ void LibraryPage::renameFolder() {
 void LibraryPage::moveFolder() {
     const auto f = folderFilter_;
     auto menu = folderMenu(f, 1000);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&moveFolder_), [this, f](int r) {
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&folderMore_), [this, f](int r) {
         if (r < 1000)
             return;
         const auto& folders = s_.lib().folders();
@@ -427,50 +552,185 @@ void LibraryPage::importZip() {
                           });
 }
 
-void LibraryPage::paint(juce::Graphics& g) { g.fillAll(ui::kBg); }
+void LibraryPage::paint(juce::Graphics& g) {
+    g.fillAll(ui::kBg);
+    for (const auto& c : {folderCard_, listCard_, detailCard_})
+        ui::drawCard(g, c.toFloat());
+    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setColour(ui::kMuted);
+    const auto caption = [&g](const juce::Rectangle<int>& card, const juce::String& text) {
+        g.drawText(text, card.getX() + 16, card.getY() + 14, card.getWidth() - 32, 16, juce::Justification::centredLeft, false);
+    };
+    caption(folderCard_, txt("PASTAS"));
+    caption(listCard_, txt("PRESETS  ·  ") + juce::String(rows_.size()));
+    caption(detailCard_, txt("DETALHES"));
+
+    if (const auto* e = selectedPreset()) {
+        paintDetails(g, detailText_, *e);
+    } else {
+        g.setColour(ui::kMuted);
+        g.setFont(juce::FontOptions(13.5f));
+        g.drawFittedText(txt("Escolha um preset na lista para ver os detalhes e as ações.\n\nClique duplo aplica na hora."),
+                         detailText_.reduced(8, 0).withTrimmedTop(40), juce::Justification::centredTop, 6);
+    }
+}
+
+void LibraryPage::paintDetails(juce::Graphics& g, juce::Rectangle<int> area, const vc::PresetEntry& e) {
+    auto r = area;
+    // ícone grande com halo e nome ao lado
+    auto top = r.removeFromTop(72);
+    const auto ic = top.removeFromLeft(64).withSizeKeepingCentre(60, 60).toFloat();
+    g.setColour(ui::kAccent.withAlpha(0.10f));
+    g.fillRoundedRectangle(ic.expanded(5.0f), 16.0f);
+    ui::drawIcon(g, ic, e.preset.icon, s_.lib());
+    top.removeFromLeft(14);
+    g.setColour(ui::kText);
+    g.setFont(juce::FontOptions(18.0f, juce::Font::bold));
+    g.drawFittedText(AppState::fromUtf8(e.preset.name), top.removeFromTop(48), juce::Justification::bottomLeft, 2, 0.85f);
+    if (!e.preset.category.empty())
+        drawChip(g, static_cast<float>(top.getX()), static_cast<float>(top.getY() + 3), AppState::fromUtf8(e.preset.category), ui::kOrange);
+    r.removeFromTop(14);
+
+    // selos
+    float x = static_cast<float>(r.getX());
+    const float y = static_cast<float>(r.getY());
+    if (e.preset.id == s_.currentId())
+        x += drawChip(g, x, y, txt("Em uso"), ui::kAccent) + 6.0f;
+    x += drawChip(g, x, y, e.preset.factory ? txt("Fábrica") : txt("Seu preset"), e.preset.factory ? ui::kMuted : ui::kPink) + 6.0f;
+    if (e.preset.favorite)
+        drawChip(g, x, y, txt("★ Favorito"), juce::Colour(0xffffc83d));
+    r.removeFromTop(30);
+
+    g.setColour(ui::kMuted);
+    g.setFont(juce::FontOptions(12.5f));
+    g.drawText(txt("Pasta: ") + (e.folder.empty() ? txt("raiz da biblioteca") : AppState::fromUtf8(e.folder)), r.removeFromTop(20),
+               juce::Justification::centredLeft, true);
+    r.removeFromTop(8);
+
+    // rodapé do painel: data
+    const auto date = shortDate(e.preset.modified.empty() ? e.preset.created : e.preset.modified);
+    auto foot = r.removeFromBottom(18);
+    if (date.isNotEmpty()) {
+        g.setColour(ui::kMuted);
+        g.setFont(juce::FontOptions(12.0f));
+        g.drawText(txt("Alterado em ") + date, foot, juce::Justification::centredLeft, false);
+    }
+    r.removeFromBottom(6);
+
+    // efeitos ligados, em etiquetas que quebram linha (de baixo para cima no espaço que sobrar)
+    std::vector<juce::String> fx;
+    for (const auto& st : e.preset.effects)
+        if (st.enabled)
+            if (const auto* sc = vc::findEffectSchema(st.effect))
+                fx.push_back(AppState::fromUtf8(sc->name));
+    const juce::Font chipFont(juce::FontOptions(11.5f, juce::Font::bold));
+    int lines = 1;
+    {
+        float lx = 0.0f;
+        for (const auto& t : fx) {
+            const float w = juce::GlyphArrangement::getStringWidth(chipFont, t) + 16.0f;
+            if (lx > 0.0f && lx + w > static_cast<float>(r.getWidth())) {
+                ++lines;
+                lx = 0.0f;
+            }
+            lx += w + 6.0f;
+        }
+    }
+    const int fxH = fx.empty() ? 20 : lines * 26;
+    auto fxArea = r.removeFromBottom(fxH);
+    auto fxCaption = r.removeFromBottom(22);
+    r.removeFromBottom(8);
+    g.setColour(ui::kMuted);
+    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.drawText(txt("EFEITOS LIGADOS  ·  ") + juce::String(static_cast<int>(fx.size())), fxCaption, juce::Justification::centredLeft, false);
+    if (fx.empty()) {
+        g.setFont(juce::FontOptions(12.5f));
+        g.drawText(txt("Nenhum: a voz passa sem efeito."), fxArea, juce::Justification::centredLeft, false);
+    } else {
+        float fxX = static_cast<float>(fxArea.getX()), fxY = static_cast<float>(fxArea.getY());
+        for (const auto& t : fx) {
+            const float w = juce::GlyphArrangement::getStringWidth(chipFont, t) + 16.0f;
+            if (fxX > static_cast<float>(fxArea.getX()) && fxX + w > static_cast<float>(fxArea.getRight())) {
+                fxX = static_cast<float>(fxArea.getX());
+                fxY += 26.0f;
+            }
+            fxX += drawChip(g, fxX, fxY, t, ui::kAccent) + 6.0f;
+        }
+    }
+
+    // descrição no espaço do meio
+    if (!e.preset.description.empty() && r.getHeight() > 16) {
+        g.setColour(ui::kText.withAlpha(0.9f));
+        g.setFont(juce::FontOptions(13.5f));
+        g.drawFittedText(AppState::fromUtf8(e.preset.description), r, juce::Justification::topLeft, std::max(1, r.getHeight() / 18), 1.0f);
+    }
+}
 
 void LibraryPage::resized() {
-    auto r = getLocalBounds().reduced(14);
-    auto left = r.removeFromLeft(250);
-    r.removeFromLeft(12);
-
-    folderTitle_.setBounds(left.removeFromTop(26));
-    auto folderButtons = left.removeFromBottom(34 * 3 + 12);
-    folderList_.setBounds(left);
-    left = folderButtons;
-    left.removeFromTop(6);
-    auto b1 = left.removeFromTop(30);
-    newFolder_.setBounds(b1.removeFromLeft(120));
-    b1.removeFromLeft(6);
-    renameFolder_.setBounds(b1);
-    left.removeFromTop(4);
-    auto b2 = left.removeFromTop(30);
-    moveFolder_.setBounds(b2.removeFromLeft(120));
-    b2.removeFromLeft(6);
-    deleteFolder_.setBounds(b2);
-    left.removeFromTop(4);
-    auto b3 = left.removeFromTop(30);
-    import_.setBounds(b3.removeFromLeft(120));
-    b3.removeFromLeft(6);
-    export_.setBounds(b3);
-
-    auto top = r.removeFromTop(26);
-    presetTitle_.setBounds(top.removeFromLeft(140));
-    auto filters = r.removeFromTop(30);
-    category_.setBounds(filters.removeFromRight(190));
-    filters.removeFromRight(8);
-    onlyFav_.setBounds(filters.removeFromRight(120));
-    filters.removeFromRight(8);
-    search_.setBounds(filters);
-    r.removeFromTop(8);
-    status_.setBounds(r.removeFromBottom(24));
-    auto actions = r.removeFromBottom(32);
+    auto r = getLocalBounds().reduced(16);
+    status_.setBounds(r.removeFromBottom(22));
     r.removeFromBottom(8);
-    presetList_.setBounds(r);
-    const int w = (actions.getWidth() - 7 * 6) / 8;
-    for (auto* b : {&listen_, &apply_, &favorite_, &duplicate_, &rename_, &move_, &icon_, &delete_}) {
-        b->setBounds(actions.removeFromLeft(w));
-        actions.removeFromLeft(6);
+    const bool roomy = r.getWidth() >= 1040;
+    folderCard_ = r.removeFromLeft(roomy ? 232 : 204);
+    r.removeFromLeft(12);
+    detailCard_ = r.removeFromRight(roomy ? 312 : 272);
+    r.removeFromRight(12);
+    listCard_ = r;
+
+    // pastas
+    {
+        auto in = folderCard_.reduced(10, 12);
+        in.removeFromTop(28);
+        auto buttons = in.removeFromBottom(30 * 2 + 6);
+        in.removeFromBottom(10);
+        folderList_.setBounds(in);
+        auto b1 = buttons.removeFromTop(30);
+        const int half = (b1.getWidth() - 6) / 2;
+        newFolder_.setBounds(b1.removeFromLeft(half));
+        folderMore_.setBounds(b1.withTrimmedLeft(6));
+        buttons.removeFromTop(6);
+        import_.setBounds(buttons.removeFromLeft(half));
+        export_.setBounds(buttons.withTrimmedLeft(6));
+    }
+
+    // lista
+    {
+        auto in = listCard_.reduced(12);
+        auto header = in.removeFromTop(28);
+        compactView_.setBounds(header.removeFromRight(96).withSizeKeepingCentre(96, 26));
+        auto filters = in.removeFromTop(32);
+        if (in.getWidth() < 560) { // estreita: categoria sobe para o cabeçalho
+            header.removeFromRight(8);
+            const int cw = std::min(180, header.getWidth() - 110);
+            category_.setBounds(header.removeFromRight(cw).withSizeKeepingCentre(cw, 26));
+        } else {
+            category_.setBounds(filters.removeFromRight(176));
+            filters.removeFromRight(8);
+        }
+        onlyFav_.setBounds(filters.removeFromRight(128));
+        filters.removeFromRight(8);
+        search_.setBounds(filters);
+        in.removeFromTop(10);
+        presetList_.setBounds(in);
+    }
+
+    // detalhes e ações
+    {
+        auto in = detailCard_.reduced(16);
+        in.removeFromTop(26);
+        auto actions = in.removeFromBottom(38 + 8 + 30 * 4 + 6 * 3);
+        in.removeFromBottom(14);
+        detailText_ = in;
+        apply_.setBounds(actions.removeFromTop(38));
+        actions.removeFromTop(8);
+        const int half = (actions.getWidth() - 6) / 2;
+        for (auto [a, b] : {std::pair{&listen_, &favorite_}, std::pair{&edit_, &duplicate_}, std::pair{&rename_, &move_},
+                            std::pair{&icon_, &delete_}}) {
+            auto row = actions.removeFromTop(30);
+            a->setBounds(row.removeFromLeft(half));
+            b->setBounds(row.withTrimmedLeft(6));
+            actions.removeFromTop(6);
+        }
     }
 }
 

@@ -6,21 +6,30 @@ constexpr int kTileW = 150, kTileH = 56, kGap = 8;
 } // namespace
 
 DashboardPage::DashboardPage(AppState& state) : s_(state) {
-    presetName_.setFont(juce::FontOptions(22.0f, juce::Font::bold));
+    presetName_.setFont(juce::FontOptions(28.0f, juce::Font::bold));
+    presetName_.setMinimumHorizontalScale(0.8f);
     presetDesc_.setFont(juce::FontOptions(14.0f));
     presetDesc_.setColour(juce::Label::textColourId, ui::kMuted);
     presetDesc_.setJustificationType(juce::Justification::topLeft);
     for (auto* l : {&status_, &latency_, &load_, &channels_})
         l->setFont(juce::FontOptions(14.0f));
-    status_.setFont(juce::FontOptions(15.0f, juce::Font::bold));
+    for (auto* l : {&latency_, &load_, &channels_}) {
+        l->setFont(juce::FontOptions(12.0f));
+        l->setColour(juce::Label::textColourId, ui::kMuted);
+    }
+    status_.setFont(juce::FontOptions(13.5f, juce::Font::bold));
+    status_.setJustificationType(juce::Justification::topLeft);
+    status_.setMinimumHorizontalScale(1.0f);
     favTitle_.setText("Favoritos", juce::dontSendNotification);
-    favTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
+    favTitle_.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    favTitle_.setColour(juce::Label::textColourId, ui::kMuted);
+    favTitle_.setBorderSize({});
     recentTitle_.setText(txt("Usados recentemente"), juce::dontSendNotification);
     recentTitle_.setFont(juce::FontOptions(16.0f, juce::Font::bold));
     recentEmpty_.setText(txt("Os presets que você usar aparecem aqui, o último primeiro."), juce::dontSendNotification);
     recentEmpty_.setFont(juce::FontOptions(14.0f));
     recentEmpty_.setColour(juce::Label::textColourId, ui::kMuted);
-    outPitchTitle_.setText(txt("Pitch da saída (semitons, depois do preset)"), juce::dontSendNotification);
+    outPitchTitle_.setText(txt("Tom da saída (semitons, somado ao preset)"), juce::dontSendNotification);
     outPitchTitle_.setFont(juce::FontOptions(14.0f, juce::Font::bold));
     monitorVolLabel_.setText(txt("Volume do retorno"), juce::dontSendNotification);
     monitorVolLabel_.setFont(juce::FontOptions(13.0f));
@@ -175,7 +184,7 @@ void DashboardPage::refresh() {
             if (s_.lib().find(id))
                 tiles_.push_back({id, {}});
     }
-    favTitle_.setText(hasFavorites ? txt("Favoritos") : txt("Sugestões para começar"), juce::dontSendNotification);
+    favTitle_.setText(hasFavorites ? txt("FAVORITOS") : txt("SUGESTÕES PARA COMEÇAR"), juce::dontSendNotification);
     favEmpty_.setText(hasFavorites ? juce::String() : txt("Na Biblioteca, marque a estrela ★ dos presets que você mais usa: eles aparecem aqui."),
                       juce::dontSendNotification);
     favEmpty_.setVisible(!hasFavorites);
@@ -197,7 +206,7 @@ void DashboardPage::timerCallback() {
 
     const auto st = s_.engine().status();
     if (st.running) {
-        status_.setText("Ligado: " + s_.engine().choice().input + "  ->  " + s_.engine().choice().output,
+        status_.setText(txt("Ligado  ·  ") + s_.engine().choice().input + txt("  →  ") + s_.engine().choice().output,
                         juce::dontSendNotification);
         status_.setColour(juce::Label::textColourId, ui::kGood);
     } else {
@@ -242,14 +251,53 @@ void DashboardPage::mouseUp(const juce::MouseEvent& ev) {
             }
 }
 
+void DashboardPage::mouseMove(const juce::MouseEvent& ev) {
+    std::string over;
+    for (const auto* list : {&recentTiles_, &tiles_})
+        for (const auto& t : *list)
+            if (t.bounds.contains(ev.getPosition()))
+                over = t.id;
+    if (over != hovered_) {
+        hovered_ = over;
+        setMouseCursor(over.empty() ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
+        repaint();
+    }
+}
+
+void DashboardPage::mouseExit(const juce::MouseEvent&) {
+    if (!hovered_.empty()) {
+        hovered_.clear();
+        repaint();
+    }
+}
+
 void DashboardPage::paint(juce::Graphics& g) {
     g.fillAll(ui::kBg);
-    for (const auto& c : {presetCard_, switchCard_, recentCard_, favCard_, signalCard_})
-        ui::drawCard(g, c.toFloat());
-    if (const auto* e = s_.current())
-        ui::drawIcon(g, juce::Rectangle<float>(static_cast<float>(presetCard_.getX() + 14),
-                                               static_cast<float>(presetCard_.getY() + 14), 64.0f, 64.0f),
-                     e->preset.icon, s_.lib());
+    for (const auto& c : {presetCard_, signalCard_, quickCard_, recentCard_, favCard_})
+        if (!c.isEmpty())
+            ui::drawCard(g, c.toFloat());
+    // preset ativo: ícone grande com halo menta
+    if (const auto* e = s_.current()) {
+        const auto ic = juce::Rectangle<float>(static_cast<float>(presetCard_.getX() + 24), static_cast<float>(presetCard_.getY() + 42), 72.0f, 72.0f);
+        g.setColour(ui::kAccent.withAlpha(0.10f));
+        g.fillRoundedRectangle(ic.expanded(6.0f), 18.0f);
+        ui::drawIcon(g, ic, e->preset.icon, s_.lib());
+    }
+    // títulos das seções
+    g.setFont(juce::FontOptions(11.0f, juce::Font::bold).withKerningFactor(0.08f));
+    g.setColour(ui::kMuted);
+    const auto caption = [&g](const juce::Rectangle<int>& card, const juce::String& text) {
+        if (!card.isEmpty())
+            g.drawText(text, card.getX() + 18, card.getY() + 12, card.getWidth() - 36, 16, juce::Justification::centredLeft, false);
+    };
+    caption(presetCard_, txt("VOZ ATIVA"));
+    caption(signalCard_, txt("SINAL"));
+    caption(quickCard_, txt("AJUSTES RÁPIDOS"));
+    caption(recentCard_, txt("USADOS RECENTEMENTE"));
+    if (!quickCard_.isEmpty()) { // divisória entre as duas colunas de ajustes
+        g.setColour(ui::kLine);
+        g.fillRect(quickSplitX_, quickCard_.getY() + 40, 1, quickCard_.getHeight() - 56);
+    }
     for (const auto* list : {&recentTiles_, &tiles_})
         for (const auto& t : *list)
             drawTile(g, t);
@@ -260,122 +308,134 @@ void DashboardPage::drawTile(juce::Graphics& g, const Tile& t) {
     if (!e || t.bounds.isEmpty())
         return;
     const bool active = t.id == s_.currentId();
-    g.setColour(active ? ui::kAccent.withAlpha(0.35f) : ui::kButton);
-    g.fillRoundedRectangle(t.bounds.toFloat(), 8.0f);
-    if (active) {
-        g.setColour(ui::kAccent);
-        g.drawRoundedRectangle(t.bounds.toFloat().reduced(0.5f), 8.0f, 1.5f);
-    }
-    auto b = t.bounds.reduced(8);
-    ui::drawIcon(g, b.removeFromLeft(40).toFloat(), e->preset.icon, s_.lib());
-    b.removeFromLeft(8);
-    g.setColour(juce::Colours::white);
-    g.setFont(juce::FontOptions(14.0f));
-    g.drawFittedText(AppState::fromUtf8(e->preset.name), b, juce::Justification::centredLeft, 2);
+    const bool over = t.id == hovered_;
+    const auto r = t.bounds.toFloat();
+    g.setColour(active ? ui::kAccent.withAlpha(0.14f) : (over ? ui::kButton.brighter(0.12f) : ui::kButton));
+    g.fillRoundedRectangle(r, 10.0f);
+    g.setColour(active ? ui::kAccent : (over ? ui::kMuted.withAlpha(0.5f) : ui::kLine));
+    g.drawRoundedRectangle(r.reduced(0.5f), 10.0f, active ? 1.5f : 1.0f);
+    auto b = t.bounds.reduced(10, 8);
+    ui::drawIcon(g, b.removeFromLeft(38).withSizeKeepingCentre(38, 38).toFloat(), e->preset.icon, s_.lib());
+    b.removeFromLeft(10);
+    const auto folder = AppState::fromUtf8(e->folder);
+    const auto cat = folder.containsChar('/') ? folder.fromLastOccurrenceOf("/", false, false) : folder;
+    g.setColour(ui::kText);
+    g.setFont(juce::FontOptions(13.5f, juce::Font::bold));
+    g.drawText(AppState::fromUtf8(e->preset.name), b.removeFromTop(b.getHeight() / 2 + 2), juce::Justification::bottomLeft, true);
+    g.setColour(active ? ui::kAccent : ui::kMuted);
+    g.setFont(juce::FontOptions(11.5f));
+    g.drawText(active ? txt("em uso") : cat, b.withTrimmedTop(1), juce::Justification::topLeft, true);
 }
 
 void DashboardPage::resized() {
-    auto r = getLocalBounds().reduced(14);
-    presetCard_ = r.removeFromTop(96);
-    auto p = presetCard_.reduced(14);
-    p.removeFromLeft(78);
-    auto btns = p.removeFromRight(150);
-    favorite_.setBounds(btns.removeFromTop(30));
-    btns.removeFromTop(6);
-    auto nav = btns.removeFromTop(30);
-    prev_.setBounds(nav.removeFromLeft(72));
-    next_.setBounds(nav.removeFromRight(72));
-    presetName_.setBounds(p.removeFromTop(32));
-    presetDesc_.setBounds(p);
-    r.removeFromTop(12);
+    auto r = getLocalBounds().reduced(16, 14);
+    constexpr int gap = 12;
 
-    switchCard_ = r.removeFromTop(160);
-    auto s = switchCard_.reduced(14, 10);
-    auto right = s.removeFromRight(std::max(300, s.getWidth() * 42 / 100));
-    s.removeFromRight(14);
+    // ---- linha 1: voz ativa (com a chave Modificada / Original / Mudo) e sinal
+    auto top = r.removeFromTop(showDetails_ ? 236 : 184);
+    presetCard_ = top.removeFromLeft(top.getWidth() * 60 / 100);
+    top.removeFromLeft(gap);
+    signalCard_ = top;
     {
-        auto row = s.removeFromTop(34);
-        const int w = (row.getWidth() - 12) / 3;
-        stateModified_.setBounds(row.removeFromLeft(w));
-        row.removeFromLeft(6);
-        stateOriginal_.setBounds(row.removeFromLeft(w));
-        row.removeFromLeft(6);
-        stateMute_.setBounds(row);
-        s.removeFromTop(6);
+        auto p = presetCard_.reduced(20, 16);
+        auto states = p.removeFromBottom(42);
+        const int w = (states.getWidth() - 12) / 3;
+        stateModified_.setBounds(states.removeFromLeft(w));
+        states.removeFromLeft(6);
+        stateOriginal_.setBounds(states.removeFromLeft(w));
+        states.removeFromLeft(6);
+        stateMute_.setBounds(states);
+        p.removeFromBottom(12);
+        p.removeFromTop(24);  // legenda "VOZ ATIVA"
+        p.removeFromLeft(98); // ícone
+        auto head = p.removeFromTop(36); // nome à esquerda, favorito e anterior/próximo à direita
+        next_.setBounds(head.removeFromRight(36).withSizeKeepingCentre(36, 30));
+        head.removeFromRight(6);
+        prev_.setBounds(head.removeFromRight(36).withSizeKeepingCentre(36, 30));
+        head.removeFromRight(6);
+        favorite_.setBounds(head.removeFromRight(118).withSizeKeepingCentre(118, 30));
+        head.removeFromRight(10);
+        presetName_.setBounds(head);
+        p.removeFromTop(2);
+        presetDesc_.setBounds(p);
     }
-    limiter_.setBounds(s.removeFromTop(28));
     {
-        auto row = s.removeFromTop(28);
-        noiseAmount_.setBounds(row.removeFromRight(150));
-        noise_.setBounds(row);
+        auto sg = signalCard_.reduced(18, 14);
+        sg.removeFromTop(18); // legenda "SINAL"
+        status_.setBounds(sg.removeFromTop(36));
+        sg.removeFromTop(6);
+        inMeter_.setBounds(sg.removeFromTop(22));
+        sg.removeFromTop(6);
+        outMeter_.setBounds(sg.removeFromTop(22));
+        sg.removeFromTop(8);
+        for (auto* l : {&load_, &latency_, &channels_}) {
+            l->setVisible(showDetails_);
+            l->setBounds(showDetails_ ? sg.removeFromTop(17) : juce::Rectangle<int>());
+        }
+        details_.setBounds(sg.removeFromBottom(26).removeFromRight(160));
     }
-    outPitchTitle_.setBounds(right.removeFromTop(24));
-    outPitch_.setBounds(right.removeFromTop(28));
+    r.removeFromTop(gap);
+
+    // ---- linha 2: ajustes rápidos em duas colunas (tom da saída | proteção, ruído e retorno)
+    quickCard_ = r.removeFromTop(150);
     {
-        auto row = right.removeFromTop(28);
+        auto q = quickCard_.reduced(18, 14);
+        q.removeFromTop(22); // legenda
+        auto left = q.removeFromLeft(q.getWidth() / 2 - 14);
+        quickSplitX_ = left.getRight() + 14;
+        q.removeFromLeft(28);
+        outPitchTitle_.setBounds(left.removeFromTop(22));
+        left.removeFromTop(4);
+        outPitch_.setBounds(left.removeFromTop(28));
+        left.removeFromTop(8);
+        auto row = left.removeFromTop(30);
         const int w = (row.getWidth() - 12) / 3;
         outPitchWoman_.setBounds(row.removeFromLeft(w));
         row.removeFromLeft(6);
         outPitchThick_.setBounds(row.removeFromLeft(w));
         row.removeFromLeft(6);
         outPitchZero_.setBounds(row);
-    }
-    right.removeFromTop(6);
-    monitor_.setBounds(right.removeFromTop(28));
-    {
-        auto row = right.removeFromTop(26);
-        monitorVolLabel_.setBounds(row.removeFromLeft(110));
-        monitorVol_.setBounds(row);
-    }
-    r.removeFromTop(12);
-    // Sem recentes: uma linha só (título + frase); com recentes: título e uma fileira de cartões.
-    recentCard_ = r.removeFromTop(recentTiles_.empty() ? 40 : 100);
-    {
-        auto rc = recentCard_.reduced(14, 8);
-        if (recentTiles_.empty()) {
-            recentTitle_.setBounds(rc.removeFromLeft(180));
-            recentEmpty_.setBounds(rc);
-        } else {
-            recentTitle_.setBounds(rc.removeFromTop(22));
-            rc.removeFromTop(4);
-            recentEmpty_.setBounds({});
-        }
-        const int perRow = std::max(1, (rc.getWidth() + kGap) / (kTileW + kGap));
-        for (std::size_t i = 0; i < recentTiles_.size(); ++i) {
-            const int col = static_cast<int>(i);
-            recentTiles_[i].bounds = col < perRow ? juce::Rectangle<int>{rc.getX() + col * (kTileW + kGap), rc.getY(), kTileW, kTileH}
-                                                  : juce::Rectangle<int>{};
-        }
-    }
-    r.removeFromTop(12);
 
-    signalCard_ = r.removeFromBottom(showDetails_ ? 176 : 112);
-    r.removeFromBottom(12);
-    auto sg = signalCard_.reduced(14, 10);
-    {
-        auto head = sg.removeFromTop(30);
-        details_.setBounds(head.removeFromRight(170));
-        status_.setBounds(head);
+        limiter_.setBounds(q.removeFromTop(26));
+        {
+            auto nr = q.removeFromTop(26);
+            noiseAmount_.setBounds(nr.removeFromRight(170));
+            noise_.setBounds(nr);
+        }
+        monitor_.setBounds(q.removeFromTop(26));
+        auto mv = q.removeFromTop(26);
+        monitorVolLabel_.setBounds(mv.removeFromLeft(120).withTrimmedLeft(44));
+        monitorVol_.setBounds(mv);
     }
-    inMeter_.setBounds(sg.removeFromTop(22));
-    sg.removeFromTop(4);
-    outMeter_.setBounds(sg.removeFromTop(22));
-    sg.removeFromTop(6);
-    for (auto* l : {&load_, &latency_, &channels_}) {
-        l->setVisible(showDetails_);
-        l->setBounds(showDetails_ ? sg.removeFromTop(20) : juce::Rectangle<int>());
-    }
+    r.removeFromTop(gap);
 
+    // ---- linha 3: recentes (só se houver) e favoritos ou sugestões
+    const auto layoutTiles = [](std::vector<Tile>& tiles, juce::Rectangle<int> area, int maxRows) {
+        constexpr int minW = 170, h = 58, tg = 8;
+        const int cols = std::max(1, (area.getWidth() + tg) / (minW + tg));
+        const int w = (area.getWidth() - tg * (cols - 1)) / cols;
+        for (std::size_t i = 0; i < tiles.size(); ++i) {
+            const int col = static_cast<int>(i) % cols, row = static_cast<int>(i) / cols;
+            juce::Rectangle<int> b{area.getX() + col * (w + tg), area.getY() + row * (h + tg), w, h};
+            tiles[i].bounds = (row < maxRows && b.getBottom() <= area.getBottom()) ? b : juce::Rectangle<int>();
+        }
+    };
+    recentTitle_.setVisible(false);
+    recentEmpty_.setVisible(false);
+    if (recentTiles_.empty()) {
+        recentCard_ = {};
+    } else {
+        recentCard_ = r.removeFromTop(114);
+        auto rc = recentCard_.reduced(18, 14);
+        rc.removeFromTop(22);
+        layoutTiles(recentTiles_, rc, 1);
+        r.removeFromTop(gap);
+    }
     favCard_ = r;
-    auto f = favCard_.reduced(14, 10);
-    favTitle_.setBounds(f.removeFromTop(26));
-    favEmpty_.setBounds(f.removeFromTop(favEmpty_.isVisible() ? 24 : 0));
+    auto f = favCard_.reduced(18, 14);
+    favTitle_.setBounds(f.removeFromTop(16).translated(0, -2));
     f.removeFromTop(6);
-    const int perRow = std::max(1, (f.getWidth() + kGap) / (kTileW + kGap));
-    for (std::size_t i = 0; i < tiles_.size(); ++i) {
-        const int col = static_cast<int>(i) % perRow, row = static_cast<int>(i) / perRow;
-        tiles_[i].bounds = {f.getX() + col * (kTileW + kGap), f.getY() + row * (kTileH + kGap), kTileW, kTileH};
-        if (tiles_[i].bounds.getBottom() > favCard_.getBottom() - 6)
-            tiles_[i].bounds = {};
-    }
+    favEmpty_.setBounds(f.removeFromTop(favEmpty_.isVisible() ? 22 : 0));
+    f.removeFromTop(8);
+    layoutTiles(tiles_, f, 99);
 }
