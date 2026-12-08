@@ -116,6 +116,16 @@ SettingsPage::SettingsPage(AppState& state) : s_(state), probe_(state.engine()) 
         s_.sendChangeMessage();
     };
 
+    addAndMakeVisible(systemMic_);
+    systemMic_.setToggleState(s_.systemMic().enabled(), juce::dontSendNotification);
+    systemMic_.onClick = [this] {
+        s_.systemMic().setEnabled(systemMic_.getToggleState());
+        systemMicHelp_.setText(s_.systemMic().statusText(), juce::dontSendNotification);
+    };
+    systemMic_.getProperties().set("vcBold", true);
+    setupLabel(systemMicHelp_, s_.systemMic().statusText(), *this, 12.5f);
+    systemMicHelp_.setColour(juce::Label::textColourId, ui::kMuted);
+    systemMicHelp_.setJustificationType(juce::Justification::topLeft);
     addAndMakeVisible(startup_);
     startup_.setToggleState(startWithWindows(), juce::dontSendNotification);
     startup_.onClick = [this] { setStartWithWindows(startup_.getToggleState()); };
@@ -182,7 +192,7 @@ SettingsPage::SettingsPage(AppState& state) : s_(state), probe_(state.engine()) 
     refreshMonitorList();
 
     items_[0] = {&modeLabel_, &modeBox_, &inLabel_, &inBox_, &outLabel_, &outBox_, &rateLabel_, &rateBox_, &bufLabel_, &bufBox_,
-                 &cableHint_, &audioInfo_, &measure_, &measureInfo_};
+                 &cableHint_, &audioInfo_, &measure_, &measureInfo_, &systemMic_, &systemMicHelp_};
     items_[1] = {&monitorLabel_, &monitorBox_, &monitorHint_};
     items_[2] = {&startup_, &startupHelp_, &closeToTray_, &trayHelp_};
     items_[3] = {&pathLabel_, &openLib_, &openBackups_, &backupNow_, &restoreFactory_, &factoryHelp_};
@@ -201,8 +211,10 @@ void SettingsPage::showCategory(int index) {
     const auto& info = kCategoryInfo[static_cast<std::size_t>(category_)];
     pageTitle_.setText(txt(info.title), juce::dontSendNotification);
     pageSub_.setText(txt(info.sub), juce::dontSendNotification);
-    if (category_ == 0)
+    if (category_ == 0) {
         refreshAudioInfo();
+        systemMicHelp_.setText(s_.systemMic().statusText(), juce::dontSendNotification);
+    }
     resized();
     repaint();
 }
@@ -405,6 +417,9 @@ void SettingsPage::resized() {
         c.removeFromTop(6);
         measureInfo_.setBounds(c.removeFromTop(56));
         cableHint_.setBounds(c.removeFromTop(48));
+        c.removeFromTop(10);
+        systemMic_.setBounds(c.removeFromTop(28));
+        systemMicHelp_.setBounds(c.removeFromTop(40).withTrimmedLeft(46));
         break;
     case 1:
         row(monitorLabel_, monitorBox_);

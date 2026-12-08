@@ -9,6 +9,7 @@ entrega a voz processada (com os efeitos, e silêncio quando mudo). Os **passos 
 1. Abra o **Sucuzinho** e confira, no Painel, que aparece "Ligado: seu microfone -> CABLE Input" e que o medidor Entrada mexe.
 2. Abra o **Discord** → engrenagem **Configurações de usuário** (ao lado do seu nome) → **Voz e vídeo**.
 3. Em **Dispositivo de entrada**, escolha **CABLE Output (VB-Audio Virtual Cable)**.
+   (Se você marcou "Usar o Sucuzinho como microfone padrão do Windows" em Configurações > Áudio, o "Padrão" já é o CABLE Output, mas escolher o CABLE Output de propósito é mais seguro.)
 4. Em **Dispositivo de saída**, deixe o seu **fone** (não o CABLE Input: senão você não ouve ninguém).
 5. Use **Vamos verificar o microfone** (teste do Discord) e fale: a barra do Discord deve mexer, e o que volta deve ter o efeito.
 6. Recomendado para efeitos de voz:

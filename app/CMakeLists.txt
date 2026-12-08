@@ -33,6 +33,7 @@ target_sources(VoiceChangerApp PRIVATE
     src/WaveformView.cpp
     src/VoiceGrid.cpp
     src/ClipboardImage.cpp
+    src/DefaultMic.cpp
     src/RecorderPage.cpp
     src/AudioExport.cpp
     src/SelfTest.cpp)

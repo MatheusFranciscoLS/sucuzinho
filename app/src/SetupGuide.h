@@ -29,6 +29,7 @@ private:
     juce::Rectangle<int> rowBounds_[4];
     LevelMeterView meter_{"Entrada"};
     juce::ComboBox monitorBox_;
+    juce::ToggleButton systemMic_{txt("Usar o Sucuzinho como microfone padrão do Windows")};
     juce::TextButton cableLink_{"Abrir a página do VB-Cable"}, test_{"Gravar 4 s e ouvir minha voz alterada"}, done_{"Concluir"};
     juce::Label testStatus_;
     float peak_ = 0.0f;

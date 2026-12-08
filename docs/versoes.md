@@ -113,3 +113,11 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - O Sucuzinho passa a **reabrir o áudio sozinho** quando o dispositivo continua "aberto", mas deixou de processar sons. Isso acontece, por exemplo, depois que o serviço de áudio do Windows é reiniciado: antes o Painel ficava "Ligado" com o cabo mudo até fechar e abrir o app. Agora, depois de uns 3 segundos sem som processado, o Painel avisa "Áudio parado. Reconectando..." e volta.
 - Manual e guia do Discord: se o Discord diz "não está detectando nenhuma entrada" com o cabo certo, ponha a **Supressão de ruído em Nenhum** e desligue o **Cancelamento de eco** (o Krisp e o eco do Discord cortam voz alterada).
 - Versão **1.6.1**.
+
+## 1.7.0 (08/12/2026) — microfone padrão do Windows
+- **Usar o Sucuzinho como microfone padrão do Windows** (Configurações > Áudio e no Guia de configuração): enquanto o áudio estiver passando para o cabo, o **CABLE Output** vira o microfone padrão do Windows. Audacity, editores e qualquer programa que use o microfone "Padrão" recebem a voz alterada sem escolher dispositivo. O microfone original volta quando você desliga a opção, quando o áudio para ou quando fecha o app. No primeiro uso a opção vem marcada; quem já usa o app liga em Configurações.
+- **Se o app cair ou for fechado à força**, o padrão original fica guardado e é devolvido na próxima abertura. Se você trocar o padrão por conta própria, o Sucuzinho não briga: esquece o que guardou.
+- Não liga quando o microfone do Sucuzinho é o próprio cabo (faria um laço).
+- Guia de configuração: o item 4 explica a opção e lembra de pôr a Supressão de ruído do Discord em Nenhum.
+- Autotestes novos: `Sucuzinho.exe --instancia-teste --autoteste-padrao <pasta>` (troca e devolve de verdade) e `--ler-padrao <pasta>` (só lê).
+- Versão **1.7.0**.

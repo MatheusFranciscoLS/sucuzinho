@@ -69,6 +69,16 @@ public:
             quit();
             return;
         }
+        if (const auto i = commandLine.indexOf("--ler-padrao"); i >= 0) {
+            runDefaultMicRead(juce::File(commandLine.substring(i + 12).trim().unquoted()));
+            quit();
+            return;
+        }
+        if (const auto i = commandLine.indexOf("--autoteste-padrao"); i >= 0) {
+            runDefaultMicSelfTest(juce::File(commandLine.substring(i + 18).trim().unquoted()));
+            quit();
+            return;
+        }
         if (const auto i = commandLine.indexOf("--autoteste-colar"); i >= 0) {
             runPasteSelfTest(juce::File(commandLine.substring(i + 17).trim().unquoted()));
             quit();

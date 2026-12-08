@@ -14,6 +14,12 @@ void runPasteSelfTest(const juce::File& dir);
 // alças (fade in, fade out e volume) devolvem os valores arrastados e a visão geral rola e seleciona.
 void runWaveSelfTest(const juce::File& dir);
 
+// Autoteste do microfone padrão do Windows: "Sucuzinho.exe --autoteste-padrao <pasta>" lê os três padrões de captura, põe o CABLE Output como
+// padrão, lê de volta, devolve os originais e confere que voltaram. MEXE no Windows por uns instantes e sempre tenta devolver.
+void runDefaultMicSelfTest(const juce::File& dir);
+// Só lê (não muda nada): "Sucuzinho.exe --ler-padrao <pasta>" escreve os nomes dos três padrões de captura em padrao_atual.txt.
+void runDefaultMicRead(const juce::File& dir);
+
 // Autoteste de gravação longa (desenvolvimento): "Sucuzinho.exe --instancia-teste --autoteste-longa <minutos> <relatorio.txt>"
 // grava do jeito do Gravador (fila da thread de áudio, vetor em memória e arquivo de recuperação) pelo tempo pedido, com o
 // microfone de verdade, e escreve no relatório: duração medida, amostras recebidas, perdas, uso de memória e disco.

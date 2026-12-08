@@ -5,6 +5,7 @@
 #include "Soundboard.h"
 #include "LiveMonitor.h"
 #include "TestPlayer.h"
+#include "DefaultMic.h"
 
 #include <vc_core/PresetApply.h>
 #include <vc_core/PresetLibrary.h>
@@ -22,6 +23,7 @@ public:
     LiveMonitor& live() noexcept { return live_; }
     Soundboard& soundboard() noexcept { return soundboard_; }
     vc::PresetLibrary& lib() noexcept { return lib_; }
+    DefaultMic& systemMic() noexcept { return sysMic_; }
 
     static juce::File dataDir(); // %APPDATA%\Sucuzinho
     juce::File libraryDir() const { return dataDir().getChildFile("Presets"); }
@@ -66,6 +68,7 @@ private:
     TestPlayer player_;
     LiveMonitor live_{engine_};
     Soundboard soundboard_{engine_, player_};
+    DefaultMic sysMic_{engine_}; // devolve o microfone padrão do Windows ao sair
     vc::PresetLibrary lib_;
     vc::EffectChain scratch_; // só para comparar "preset aplicado" com a cadeia real
     std::vector<std::string> recent_;

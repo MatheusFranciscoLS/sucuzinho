@@ -1,6 +1,7 @@
 #include "SelfTest.h"
 #include "AudioExport.h"
 #include "ClipboardImage.h"
+#include "DefaultMic.h"
 #include "WaveformView.h"
 
 #include <vc_core/Recording.h>
@@ -40,6 +41,40 @@ void runExportSelfTest(const juce::File& dir) {
                << juce::String(b.getMagnitude(0, 4800), 3) << "\n";
     }
     dir.getChildFile("resultado.txt").replaceWithText(report);
+}
+
+void runDefaultMicSelfTest(const juce::File& dir) {
+    dir.createDirectory();
+    juce::String report;
+    int fails = 0;
+    const auto check = [&](bool ok, const juce::String& what) {
+        report << (ok ? "OK    " : "FALHA ") << what << "\n";
+        fails += ok ? 0 : 1;
+    };
+    const auto before = defaultmic::current();
+    check(!before.empty(), "leu os padroes de captura: " + before.toString());
+    const auto cable = defaultmic::findCableOutputId();
+    check(cable.isNotEmpty(), "achou o CABLE Output ativo: " + defaultmic::friendlyName(cable));
+    if (!before.empty() && cable.isNotEmpty()) {
+        const bool set = defaultmic::setAll({cable, cable, cable});
+        const auto during = defaultmic::current();
+        check(set, "setAll(cabo) devolveu sucesso");
+        check(during.console == cable && during.multimedia == cable && during.communications == cable, "os tres padroes viraram o CABLE Output");
+        const bool back = defaultmic::setAll(before); // sempre devolve, mesmo se a conferencia acima falhou
+        const auto after = defaultmic::current();
+        check(back, "setAll(original) devolveu sucesso");
+        check(after.console == before.console && after.multimedia == before.multimedia && after.communications == before.communications,
+              "os tres padroes voltaram ao original: " + defaultmic::friendlyName(after.console));
+    }
+    report << "\nResultado: " << (fails == 0 ? "tudo certo" : juce::String(fails) + " falha(s)") << "\n";
+    dir.getChildFile("resultado_padrao.txt").replaceWithText(report);
+}
+
+void runDefaultMicRead(const juce::File& dir) {
+    dir.createDirectory();
+    const auto s = defaultmic::current();
+    dir.getChildFile("padrao_atual.txt").replaceWithText("console: " + defaultmic::friendlyName(s.console) + "\nmultimedia: " + defaultmic::friendlyName(s.multimedia) +
+                                                         "\ncomunicacao: " + defaultmic::friendlyName(s.communications) + "\n");
 }
 
 void runPasteSelfTest(const juce::File& dir) {

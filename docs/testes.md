@@ -348,3 +348,14 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 **Não verificado**
 - A reconexão num caso real: reiniciar o serviço de áudio do Windows exige administrador e não foi feito. O que prova a regra é o teste do detector; o que falta é ver o app voltar sozinho depois de `Restart-Service Audiosrv`.
 - A causa do Audacity do dono (não investigada).
+
+## 08/12/2026 — Versão 1.7.0 (microfone padrão do Windows)
+**Executado de verdade**
+- `vc_tests`: **262 casos**, todos passam (8 novos de `DefaultMicPolicy`: aplica quando tudo está pronto; recurso desligado, motor parado, saída fora do cabo, microfone que é o próprio cabo e cabo ausente não aplicam; aplicado e tudo certo não faz nada; devolve ao parar ou ao desligar; esquece se o usuário trocou o padrão; não mexe se o cabo já era o padrão antes).
+- `Sucuzinho.exe --autoteste-padrao` no PC do dono, 6 de 6: leu os três padrões de captura, achou o CABLE Output ativo, pôs os três como padrão, leu de volta, devolveu os originais e conferiu que voltaram (console e multimídia: Microphone (HyperX Cloud III); comunicação: CABLE Output).
+- Instância de teste inteira: com a opção ligada, o app aplicou o CABLE Output nos três papéis em até 9 s e guardou os originais. **Matei o processo** (simulando queda): o padrão ficou no cabo e os originais ficaram guardados. Abri outra instância com a opção desligada: ela devolveu os originais sozinha em até 6 s e apagou o que estava guardado. Configurações do dono restauradas byte a byte.
+**Não verificado**
+- Fechar o app pelo "Sair" da bandeja devolver o padrão (o código usa o mesmo caminho de devolução, mas não executei esse fechamento).
+- A janela de Configurações e do Guia de configuração vistas na tela (o app compilou e a opção funciona; não olhei o desenho dos controles novos nem o tamanho do guia, que ficou 24 px mais alto).
+- Audacity ou outro programa gravando pelo microfone "Padrão" com a opção ligada; só a troca do padrão do Windows foi medida.
+- Windows diferente do 11 do dono (a troca usa uma interface do Windows que não é documentada).

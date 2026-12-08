@@ -46,6 +46,8 @@ private:
     juce::Label monitorLabel_, monitorHint_;
     juce::ComboBox monitorBox_;
     juce::Label pathLabel_, aboutLabel_, startupHelp_, trayHelp_, factoryHelp_;
+    juce::ToggleButton systemMic_{txt("Usar o Sucuzinho como microfone padrão do Windows")};
+    juce::Label systemMicHelp_;
     juce::ToggleButton startup_{"Iniciar com o Windows"};
     juce::ToggleButton closeToTray_{"Fechar vai para a bandeja"};
     juce::TextButton openLib_{"Abrir pasta dos presets"}, backupNow_{"Fazer backup agora"},

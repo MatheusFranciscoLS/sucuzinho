@@ -4,7 +4,7 @@
 
 namespace {
 juce::Component::SafePointer<juce::DialogWindow> gWindow;
-constexpr int kW = 700, kH = 640;
+constexpr int kW = 700, kH = 664;
 } // namespace
 
 void SetupGuide::show(AppState& state) {
@@ -23,8 +23,13 @@ void SetupGuide::show(AppState& state) {
 }
 
 SetupGuide::SetupGuide(AppState& state) : s_(state) {
-    for (auto* c : std::initializer_list<juce::Component*>{&meter_, &monitorBox_, &cableLink_, &test_, &done_, &testStatus_})
+    for (auto* c : std::initializer_list<juce::Component*>{&meter_, &monitorBox_, &cableLink_, &test_, &done_, &testStatus_, &systemMic_})
         addAndMakeVisible(*c);
+    // Primeira abertura: já vem marcado, para o Audacity e outros programas receberem a voz alterada sem configurar nada.
+    if (!s_.engine().settings().getBoolValue("firstRunDone", false) && !s_.engine().settings().containsKey("systemMic"))
+        s_.systemMic().setEnabled(true);
+    systemMic_.setToggleState(s_.systemMic().enabled(), juce::dontSendNotification);
+    systemMic_.onClick = [this] { s_.systemMic().setEnabled(systemMic_.getToggleState()); };
     cableLink_.setButtonText(txt("Abrir a página do VB-Cable"));
     test_.setButtonText(txt("Gravar 4 s e ouvir minha voz alterada"));
     done_.setColour(juce::TextButton::buttonColourId, ui::kAccent);
@@ -106,8 +111,8 @@ void SetupGuide::timerCallback() {
     // 4) Discord
     rows_[3].title = txt("4. No Discord, OBS ou jogo");
     rows_[3].ok = true;
-    rows_[3].detail = txt("Em Configurações de voz, escolha como MICROFONE: \"CABLE Output (VB-Audio Virtual Cable)\". "
-                          "O app toca no \"CABLE Input\" e o Discord escuta o \"CABLE Output\" do mesmo cabo.");
+    rows_[3].detail = txt("Marque a opção abaixo e os programas que usam o microfone \"Padrão\" (Audacity, editores) já recebem a voz alterada. "
+                          "No Discord, OBS ou jogo, escolha como microfone \"CABLE Output\" e deixe a Supressão de ruído em Nenhum.");
 
     if (recording_ && !s_.engine().testRecording()) {
         recording_ = false;
@@ -153,13 +158,14 @@ void SetupGuide::paint(juce::Graphics& g) {
 void SetupGuide::resized() {
     auto r = getLocalBounds().reduced(20);
     r.removeFromTop(52);
-    const int heights[4] = {112, 92, 112, 92};
+    const int heights[4] = {112, 92, 112, 116};
     for (int i = 0; i < 4; ++i) {
         rowBounds_[i] = r.removeFromTop(heights[i]);
         r.removeFromTop(8);
     }
     // controles dentro dos cartões
     meter_.setBounds(rowBounds_[0].getX() + 38, rowBounds_[0].getY() + 74, rowBounds_[0].getWidth() - 56, 24);
+    systemMic_.setBounds(rowBounds_[3].getX() + 38, rowBounds_[3].getBottom() - 34, rowBounds_[3].getWidth() - 56, 26);
     cableLink_.setBounds(rowBounds_[1].getX() + 38, rowBounds_[1].getY() + 62, 220, 24);
     monitorBox_.setBounds(rowBounds_[2].getX() + 38, rowBounds_[2].getY() + 74, rowBounds_[2].getWidth() - 56, 28);
     r.removeFromTop(28); // título do teste
