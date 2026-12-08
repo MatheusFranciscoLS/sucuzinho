@@ -112,6 +112,7 @@ void AudioEngine::setChoice(const DeviceChoice& c) {
 
 void AudioEngine::tryOpen() {
     passAudio_.store(false, std::memory_order_release);
+    stall_.reset();
 
     if (desired_.input.isEmpty() || desired_.output.isEmpty()) {
         dm_.closeAudioDevice();
@@ -204,6 +205,14 @@ void AudioEngine::timerCallback() {
         tryOpen();
         return;
     }
+    // Aberto e "tocando", mas sem processar blocos (ex.: o serviço de áudio do Windows foi reiniciado e o
+    // dispositivo antigo sumiu sem avisar): reabre.
+    if (stall_.update(callbacks_.load(std::memory_order_acquire))) {
+        message_ = txt("Áudio parado. Reconectando...");
+        notify();
+        tryOpen();
+        return;
+    }
     // Um dos dois sumiu sem o JUCE fechar (ex.: só o microfone foi desplugado)?
     if (!inputNames().contains(desired_.input) || !outputNames().contains(desired_.output))
         tryOpen();
@@ -291,6 +300,7 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
                                                    int numSamples, const juce::AudioIODeviceCallbackContext&) {
     const juce::ScopedNoDenormals noDenormals;
     const auto t0 = juce::Time::getHighResolutionTicks();
+    callbacks_.fetch_add(1, std::memory_order_relaxed);
     inMeter_.push(in, numIn, numSamples);
     inClips_.push(in, numIn, numSamples);
 

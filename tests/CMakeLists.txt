@@ -29,7 +29,8 @@ add_executable(vc_tests
     test_resolve_export.cpp
     test_take_ops.cpp
     test_audio_tools.cpp
-    test_mp3.cpp)
+    test_mp3.cpp
+    test_stall_detector.cpp)
 target_link_libraries(vc_tests PRIVATE vc_dsp vc_core nlohmann_json::nlohmann_json miniz opus Catch2::Catch2WithMain)
 
 include(${catch2_SOURCE_DIR}/extras/Catch.cmake)

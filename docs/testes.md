@@ -340,3 +340,11 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Se a atualização do Discord foi quem ligou ou reativou o Krisp.
 - O problema do Audacity (não investigado).
 - Defeito conhecido, ainda não corrigido: o Sucuzinho não reconecta sozinho ao áudio depois que o serviço de áudio do Windows é reiniciado (precisa fechar e abrir).
+
+## 08/12/2026 — Versão 1.6.1 (reconexão do áudio parado)
+**Executado de verdade**
+- `vc_tests`: **254 casos**, todos passam (5 novos do `StallDetector`: contador que avança nunca acusa; acusa depois de N leituras iguais; um avanço zera a contagem; `reset` esquece o passado; limite 1).
+- Instância de teste da 1.6.1 aberta por cerca de 40 s com o microfone e o cabo reais: ligou, o contador seguiu avançando e **não houve reabertura falsa** (nenhuma linha "PARADO" no `engine.log`).
+**Não verificado**
+- A reconexão num caso real: reiniciar o serviço de áudio do Windows exige administrador e não foi feito. O que prova a regra é o teste do detector; o que falta é ver o app voltar sozinho depois de `Restart-Service Audiosrv`.
+- A causa do Audacity do dono (não investigada).

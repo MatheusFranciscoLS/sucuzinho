@@ -6,6 +6,7 @@
 #include <juce_events/juce_events.h>
 #include <juce_data_structures/juce_data_structures.h>
 
+#include <vc_core/StallDetector.h>
 #include <vc_dsp/ClipCounter.h>
 #include <vc_dsp/ClipPlayer.h>
 #include <vc_dsp/EffectChain.h>
@@ -191,6 +192,8 @@ private:
     std::vector<float> probeClick_; // montado em audioDeviceAboutToStart, na taxa do dispositivo
     int probePos_ = -1;             // só a thread de áudio mexe; -1 = sem clique tocando
     vc::LoadMeter load_;
+    std::atomic<unsigned long long> callbacks_{0}; // blocos processados; o timer confere se avança
+    vc::StallDetector stall_{2};                   // só a thread do timer mexe
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 };

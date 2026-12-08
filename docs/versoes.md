@@ -108,3 +108,8 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - **Foto da voz colável**: copie uma imagem (PNG ou JPEG do navegador, do Recortes, um arquivo copiado no Explorador ou Print Screen), escolha a voz e aperte **Ctrl+V**. A imagem é recortada em quadrado, reduzida a 256 pixels e guardada na biblioteca.
 - Autoteste novo: `Sucuzinho.exe --autoteste-colar <pasta>`.
 - Versão **1.6.0**.
+
+## 1.6.1 (08/12/2026) — reconecta o áudio parado
+- O Sucuzinho passa a **reabrir o áudio sozinho** quando o dispositivo continua "aberto", mas deixou de processar sons. Isso acontece, por exemplo, depois que o serviço de áudio do Windows é reiniciado: antes o Painel ficava "Ligado" com o cabo mudo até fechar e abrir o app. Agora, depois de uns 3 segundos sem som processado, o Painel avisa "Áudio parado. Reconectando..." e volta.
+- Manual e guia do Discord: se o Discord diz "não está detectando nenhuma entrada" com o cabo certo, ponha a **Supressão de ruído em Nenhum** e desligue o **Cancelamento de eco** (o Krisp e o eco do Discord cortam voz alterada).
+- Versão **1.6.1**.
