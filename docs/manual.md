@@ -119,6 +119,7 @@ O app vem com **91 presets de fábrica** em 9 categorias (Vozes, Efeitos, Stream
 |---|---|
 | Painel mostra "Parado" ou mensagem em laranja | Confira microfone e saída em Configurações. Se o microfone foi desligado/plugado, o app reconecta sozinho em poucos segundos. |
 | Os outros não me ouvem | No Discord/OBS o microfone tem que ser **CABLE Output**. No Painel, o medidor **Saída** precisa mexer quando você fala. Veja se "Microfone mudo" está desmarcado. |
+| O Sucuzinho mostra voz, mas o Discord diz "não está detectando nenhuma entrada" (ou funciona um instante e para) | No Discord, em Voz e vídeo, ponha a **Supressão de ruído** em **Nenhum** e desligue o **Cancelamento de eco**. O Krisp e o cancelamento de eco do Discord tratam uma voz alterada ou um tom como ruído ou eco e cortam o som. Sinal de que é isso: o medidor **Saída** do Painel mexe e o Discord não. |
 | Ouço eco de mim mesmo | O Discord/OBS está devolvendo o áudio, ou o "Ouvir este dispositivo" do Windows está ligado no microfone/cabo. Desligue. |
 | Voz atrasada | A latência soma: driver (~40 ms) + efeito de Tom (~50 ms) + cabo virtual (~120 ms medidos). Sem o efeito de Tom ela cai bastante. Veja a linha "Latência" no Painel. |
 | Voz picotando | Aumente o buffer em Configurações > Áudio (ex.: 960 ou 1440 amostras). Veja "falhas de buffer" no Painel. |

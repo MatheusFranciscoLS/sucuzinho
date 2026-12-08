@@ -330,3 +330,13 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - A alça de volume e os fades não foram ouvidos; só os valores e o efeito matemático (testes de `fadeIn`, `fadeOut` e `amplify` já existentes).
 - Instalar por cima da versão anterior não foi repetido para a 1.6.0.
 - Ao testar, a instância de teste compartilhou a biblioteca do dono e uma gravação de teste de 10,6 s ficou na pasta de recuperação (a instância foi encerrada por fora); o app pode oferecer "Recuperar gravação": responder "Não".
+
+## 08/12/2026 — Discord sem detectar a voz pelo CABLE Output (diagnóstico no PC do dono)
+**Executado de verdade**
+- Um programa de teste fora do Sucuzinho e do Discord (leitura MME do CABLE Output) mediu a voz e um tom tocado direto no CABLE Input (pico de cerca de -16 dBFS). O Discord (versão 1.0.9271, atualizado em 08/12) mostrava "não está detectando nenhuma entrada" com o mesmo sinal presente.
+- Com **Supressão de ruído em Krisp** e **Cancelamento de eco** ligados, o tom não aparecia na barra do Discord. Com a supressão em Nenhum e o eco desligado, o mesmo tom passou a aparecer, estável, na metade da barra. Reiniciar o serviço de áudio do Windows deixou o Sucuzinho sem sinal no cabo até ser reaberto.
+**Não verificado**
+- A voz real do dono com o preset Demônio nessa configuração do Discord (só o tom foi testado).
+- Se a atualização do Discord foi quem ligou ou reativou o Krisp.
+- O problema do Audacity (não investigado).
+- Defeito conhecido, ainda não corrigido: o Sucuzinho não reconecta sozinho ao áudio depois que o serviço de áudio do Windows é reiniciado (precisa fechar e abrir).

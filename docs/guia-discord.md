@@ -13,7 +13,7 @@ entrega a voz processada (com os efeitos, e silêncio quando mudo). Os **passos 
 5. Use **Vamos verificar o microfone** (teste do Discord) e fale: a barra do Discord deve mexer, e o que volta deve ter o efeito.
 6. Recomendado para efeitos de voz:
    - **Sensibilidade de entrada:** automática ligada, ou ajuste manual se o Discord cortar o começo das frases.
-   - **Redução de ruído / Cancelamento de eco / Controle automático de ganho** do Discord: se o efeito soar estranho, **desligue** (o Sucuzinho já cuida do volume e do ruído).
+   - **Redução de ruído / Cancelamento de eco / Controle automático de ganho** do Discord: **desligue** (o Sucuzinho já cuida do volume e do ruído). Com a **Supressão de ruído em Krisp** e o **Cancelamento de eco** ligados, o Discord pode cortar a voz alterada ou dizer "não está detectando nenhuma entrada", mesmo com o cabo certo. Ponha a supressão em **Nenhum** e desligue o eco.
 7. Teste com um amigo ou numa chamada só sua antes de entrar numa sala.
 
 ## Dicas
