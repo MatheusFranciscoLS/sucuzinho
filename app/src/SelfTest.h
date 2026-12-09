@@ -19,6 +19,8 @@ void runWaveSelfTest(const juce::File& dir);
 void runDefaultMicSelfTest(const juce::File& dir);
 // Só lê (não muda nada): "Sucuzinho.exe --ler-padrao <pasta>" escreve os nomes dos três padrões de captura em padrao_atual.txt.
 void runDefaultMicRead(const juce::File& dir);
+// Muda de verdade: "Sucuzinho.exe --definir-padrao <começo do nome do microfone>" põe esse microfone como padrão nos três papéis (simula o usuário trocando por fora).
+void runDefaultMicSet(const juce::String& namePrefix);
 
 // Autoteste de gravação longa (desenvolvimento): "Sucuzinho.exe --instancia-teste --autoteste-longa <minutos> <relatorio.txt>"
 // grava do jeito do Gravador (fila da thread de áudio, vetor em memória e arquivo de recuperação) pelo tempo pedido, com o

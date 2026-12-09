@@ -115,7 +115,9 @@ juce::String friendlyName(const juce::String& id) {
     return r;
 }
 
-juce::String findCableOutputId() {
+juce::String findCableOutputId() { return findCaptureId("CABLE Output"); }
+
+juce::String findCaptureId(const juce::String& namePrefix) {
     initCom();
     Com<IMMDeviceEnumerator> en;
     if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), reinterpret_cast<void**>(en.put()))))
@@ -130,7 +132,7 @@ juce::String findCableOutputId() {
         if (FAILED(col->Item(i, d.put())))
             continue;
         const auto id = idOf(d.p);
-        if (friendlyName(id).startsWithIgnoreCase("CABLE Output"))
+        if (friendlyName(id).startsWithIgnoreCase(namePrefix))
             return id;
     }
     return {};
@@ -152,6 +154,7 @@ bool setAll(const Snapshot& s) {
 #else
 Snapshot current() { return {}; }
 juce::String friendlyName(const juce::String&) { return {}; }
+juce::String findCaptureId(const juce::String&) { return {}; }
 juce::String findCableOutputId() { return {}; }
 bool setAll(const Snapshot&) { return false; }
 #endif
@@ -178,6 +181,7 @@ DefaultMic::~DefaultMic() {
 bool DefaultMic::enabled() const { return engine_.settings().getBoolValue(kEnabledKey, false); }
 
 void DefaultMic::setEnabled(bool on) {
+    userOverride_ = false;
     engine_.settings().setValue(kEnabledKey, on);
     engine_.settings().saveIfNeeded();
     timerCallback();
@@ -191,6 +195,8 @@ void DefaultMic::restoreNow() {
 juce::String DefaultMic::statusText() const {
     if (!enabled())
         return {};
+    if (userOverride_)
+        return juce::String::fromUTF8("O microfone padrão foi trocado fora do Sucuzinho. Ele não mexe mais até o áudio parar ou você religar a opção.");
     if (lastError_.isNotEmpty())
         return lastError_;
     if (applied_)
@@ -205,6 +211,12 @@ void DefaultMic::timerCallback() {
     const auto st = engine_.status();
     const auto cableId = defaultmic::findCableOutputId();
 
+    if (userOverride_) {
+        if (enabled() && st.running)
+            return; // o usuário escolheu outro microfone: respeita enquanto o áudio estiver rodando
+        userOverride_ = false;
+    }
+
     vc::DefaultMicState s;
     s.enabled = enabled();
     s.engineRunning = st.running;
@@ -217,7 +229,10 @@ void DefaultMic::timerCallback() {
     switch (vc::decideDefaultMic(s)) {
     case vc::DefaultMicAction::Apply: apply(); break;
     case vc::DefaultMicAction::Restore: restore(); break;
-    case vc::DefaultMicAction::Forget: forget(); break;
+    case vc::DefaultMicAction::Forget:
+        forget();
+        userOverride_ = true;
+        break;
     case vc::DefaultMicAction::None: break;
     }
 }

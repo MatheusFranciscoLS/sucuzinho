@@ -16,6 +16,7 @@ struct Snapshot {
 };
 
 Snapshot current();                         // os três padrões de agora
+juce::String findCaptureId(const juce::String& namePrefix); // id do primeiro microfone ativo cujo nome começa assim
 juce::String findCableOutputId();           // id do CABLE Output ativo (vazio se não existe)
 juce::String friendlyName(const juce::String& id);
 bool setAll(const Snapshot& s);             // põe cada padrão não vazio; true se todos deram certo
@@ -41,5 +42,6 @@ private:
 
     AudioEngine& engine_;
     bool applied_ = false;
+    bool userOverride_ = false; // o usuário trocou o padrão por conta própria: não brigar até o áudio parar ou a opção mudar
     juce::String lastError_;
 };

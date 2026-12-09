@@ -121,3 +121,9 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - Guia de configuração: o item 4 explica a opção e lembra de pôr a Supressão de ruído do Discord em Nenhum.
 - Autotestes novos: `Sucuzinho.exe --instancia-teste --autoteste-padrao <pasta>` (troca e devolve de verdade) e `--ler-padrao <pasta>` (só lê).
 - Versão **1.7.0**.
+
+## 1.7.1 (08/12/2026) — confiabilidade do microfone padrão
+- **Se você trocar o microfone padrão do Windows por conta própria** enquanto o Sucuzinho está ligado, ele **respeita** e não briga mais. Antes, na 1.7.0, ele esquecia o original mas, um segundo depois, voltava a pôr o cabo como padrão e guardava a SUA escolha como "original". Agora ele para de mexer até o áudio parar ou você religar a opção, e Configurações > Áudio avisa o motivo.
+- Conferido na prática: fechar pelo "Sair" devolve o microfone original, e programas que usam o microfone "Padrão" recebem o cabo com a opção ligada (veja docs/testes.md).
+- Desenvolvimento: `--sair-em <segundos>`, `--definir-padrao <nome>`, `--capturar-telas <pasta>`. Novos docs: docs/efeitos.md e docs/presets-fabrica.md.
+- Versão **1.7.1**.

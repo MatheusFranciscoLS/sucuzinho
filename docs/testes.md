@@ -359,3 +359,14 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - A janela de Configurações e do Guia de configuração vistas na tela (o app compilou e a opção funciona; não olhei o desenho dos controles novos nem o tamanho do guia, que ficou 24 px mais alto).
 - Audacity ou outro programa gravando pelo microfone "Padrão" com a opção ligada; só a troca do padrão do Windows foi medida.
 - Windows diferente do 11 do dono (a troca usa uma interface do Windows que não é documentada).
+
+## 08/12/2026 — Versão 1.7.1 (microfone padrão: bandeja, captura pelo "Padrão", troca por fora)
+**Executado de verdade, no PC do dono (instância de teste; configurações e padrões devolvidos ao final)**
+- **"Sair" da bandeja:** o app chama o mesmo `systemRequestedQuit` que o menu usa (`--sair-em`). Com a opção ligada, os três papéis ficaram no CABLE Output durante o uso e voltaram para Microphone (HyperX Cloud III) ao sair; a chave `systemMic.prev` foi apagada. Não cliquei no ícone da bandeja em si.
+- **Captura pelo "Padrão" (o que o Audacity usa):** toquei um tom de 1 kHz no CABLE Input e gravei pelo dispositivo padrão do Windows (winmm, WAVE_MAPPER, 2,5 s). Opção desligada: pico -65,7 dBFS (silêncio do microfone). Opção ligada: pico -23,2 dBFS, com o tom. Não abri o Audacity nem o Discord em "Padrão" nesta rodada.
+- **Troca por fora:** com a opção ligada e o padrão aplicado, troquei o padrão para o microfone físico (`--definir-padrao`). 8 s depois continuava no físico (a 1.7.0 teria voltado ao cabo), a chave `systemMic.prev` ficou apagada e, ao sair, nada foi mexido. Depois devolvi os três papéis ao estado original do dono (console e multimídia: HyperX; comunicação: CABLE Output).
+- `vc_tests`: 262 casos passam (a mudança é no app, não na regra pura).
+**Não verificado**
+- Queda do processo com a opção ligada na 1.7.1 (foi medida na 1.7.0; o código dessa parte não mudou).
+- Cabo ou microfone desconectados de verdade (exige desativar o dispositivo como administrador); o aviso "Dispositivo desconectado. Tentando reconectar..." existe no código mas não foi provocado.
+- O texto novo de Configurações na tela e o Audacity/Discord reais gravando pelo "Padrão".

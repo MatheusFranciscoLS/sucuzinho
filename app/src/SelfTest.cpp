@@ -77,6 +77,14 @@ void runDefaultMicRead(const juce::File& dir) {
                                                          "\ncomunicacao: " + defaultmic::friendlyName(s.communications) + "\n");
 }
 
+void runDefaultMicSet(const juce::String& namePrefix) {
+    // Um nome para os três papéis, ou três nomes separados por "|" (console|multimídia|comunicação).
+    const auto parts = juce::StringArray::fromTokens(namePrefix, "|", "");
+    const auto id = [&](int i) { return defaultmic::findCaptureId(parts[juce::jmin(i, parts.size() - 1)]); };
+    if (!parts.isEmpty())
+        defaultmic::setAll({id(0), id(1), id(2)});
+}
+
 void runPasteSelfTest(const juce::File& dir) {
     dir.createDirectory();
     juce::String report;

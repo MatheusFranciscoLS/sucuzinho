@@ -69,6 +69,11 @@ public:
             quit();
             return;
         }
+        if (const auto i = commandLine.indexOf("--definir-padrao"); i >= 0) {
+            runDefaultMicSet(commandLine.substring(i + 16).trim().unquoted());
+            quit();
+            return;
+        }
         if (const auto i = commandLine.indexOf("--ler-padrao"); i >= 0) {
             runDefaultMicRead(juce::File(commandLine.substring(i + 12).trim().unquoted()));
             quit();
@@ -95,6 +100,10 @@ public:
         mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion() + (testInstance() ? " [teste]" : ""),
                                                    commandLine.contains("--minimizado"));
         tray_ = std::make_unique<Tray>(*mainWindow_);
+        if (const auto i = commandLine.indexOf("--sair-em"); i >= 0) { // desenvolvimento: faz o mesmo que "Sair" da bandeja depois de N segundos
+            const int segundos = commandLine.substring(i + 9).trim().getIntValue();
+            juce::Timer::callAfterDelay(segundos * 1000, [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
+        }
         if (const auto i = commandLine.indexOf("--capturar-telas"); i >= 0) { // desenvolvimento: "--instancia-teste --capturar-telas <pasta>"
             const juce::File dir(commandLine.substring(i + 16).trim().unquoted());
             mainWindow_->setContentComponentSize(1280, 800);
