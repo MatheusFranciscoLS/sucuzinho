@@ -77,6 +77,7 @@ public:
     juce::Array<double> sampleRates() const; // do dispositivo aberto
     juce::Array<int> bufferSizes() const;    // do dispositivo aberto
     EngineStatus status() const;
+    bool running() const noexcept { return passAudio_.load(std::memory_order_acquire); } // barato: o áudio está passando agora
     EngineDiagnostics diagnostics() const;
 
     vc::LevelMeter& inputMeter() noexcept { return inMeter_; }

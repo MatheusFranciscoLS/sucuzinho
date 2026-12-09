@@ -49,6 +49,9 @@ public:
     const juce::String& lastToast() const { return toastText_; }
     std::function<void()> onCompactClosed;
 
+    // Só para autotestes e capturas de tela: monta 3 vozes (normal, estourada, baixa) sem gravar nada de verdade.
+    void loadDemoForSelfTest();
+
     // true se há gravação com mudanças ainda não salvas (para avisar antes de fechar)
     bool hasUnsaved() const { return rec_.frames() > 0 && rec_.modified(); }
 
@@ -180,6 +183,14 @@ private:
     std::int64_t takeStart_ = 0;         // início do take que está sendo gravado
     float livePeak_ = 0.0f;              // pico recente da gravação em andamento (0..1), para o indicador de sinal
     double silentSecs_ = 0.0;            // há quanto tempo a gravação está sem sinal
+    vc::OutageWatch outage_{1.5};        // motor de áudio parado durante a gravação
+    // Estouro por voz, calculado sob demanda e descartado a cada refreshUi() (qualquer edição passa por lá).
+    struct ClipCache {
+        bool valid = false;
+        std::vector<vc::ClipStats> stats; // uma por voz, na ordem
+    };
+    mutable ClipCache clipCache_;
+    vc::ClipStats takeClipStats(int row) const;
     juce::TextButton labelsMenu_{juce::String::fromUTF8("Marcadores ▾")}, more_{juce::String::fromUTF8("Mais ▾")}, compact_{"Modo compacto"};
     juce::Label toast_, dirty_;
     juce::String toastText_;

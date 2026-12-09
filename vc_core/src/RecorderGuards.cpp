@@ -12,6 +12,25 @@ DiskLevel diskLevel(std::uint64_t freeBytes) noexcept {
     return DiskLevel::Ok;
 }
 
+ClipStats measureClipping(const float* x, std::size_t n) noexcept {
+    constexpr float kThreshold = 0.98855f; // -0,1 dBFS
+    constexpr int kMinRun = 3;
+    ClipStats s;
+    int run = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const float a = x[i] < 0.0f ? -x[i] : x[i];
+        if (a > s.peak)
+            s.peak = a;
+        if (a >= kThreshold) {
+            if (++run == kMinRun)
+                ++s.events;
+        } else {
+            run = 0;
+        }
+    }
+    return s;
+}
+
 double minutesOfRecordingLeft(std::uint64_t freeBytes, double sampleRate) noexcept {
     if (!(sampleRate > 0.0))
         return 0.0;

@@ -101,6 +101,25 @@ public:
         mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion() + (testInstance() ? " [teste]" : ""),
                                                    commandLine.contains("--minimizado"));
         tray_ = std::make_unique<Tray>(*mainWindow_);
+        if (const auto i = commandLine.indexOf("--autoteste-queda"); i >= 0) { // desenvolvimento: grava, derruba o áudio no meio e confere que a gravação parou sozinha
+            const juce::File out(commandLine.substring(i + 17).trim().unquoted());
+            juce::Timer::callAfterDelay(6000, [this] { mainWindow_->content().recorder().toggleRecordFromOutside(); });
+            juce::Timer::callAfterDelay(9000, [this] {
+                auto c = mainWindow_->content().state().engine().choice();
+                c.input = {}; // some o microfone: o motor fecha e para de rodar
+                mainWindow_->content().state().engine().setChoice(c);
+            });
+            juce::Timer::callAfterDelay(14000, [this, out] {
+                auto& rec = mainWindow_->content().recorder();
+                juce::String r;
+                r << "gravando_no_fim: " << (rec.isRecording() ? "sim" : "nao") << "\n"
+                  << "ultimo_aviso: " << rec.lastToast() << "\n"
+                  << "audio_rodando: " << (mainWindow_->content().state().engine().running() ? "sim" : "nao") << "\n"
+                  << "tem_gravacao_guardada: " << (rec.hasUnsaved() ? "sim" : "nao") << "\n";
+                out.replaceWithText(r);
+                juce::JUCEApplication::getInstance()->quit();
+            });
+        }
         if (const auto i = commandLine.indexOf("--relatorio-em"); i >= 0) { // desenvolvimento: "--relatorio-em <segundos> <arquivo>" grava o relatório de diagnóstico e sai
             const auto a = juce::StringArray::fromTokens(commandLine.substring(i + 14).trim(), " ", "\"");
             if (a.size() >= 2) {

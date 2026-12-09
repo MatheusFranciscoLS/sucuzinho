@@ -394,3 +394,13 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Instalação limpa (sem nada antes), instalação "para todos" (administrador) e desinstalação nesta rodada.
 - Opção "Iniciar com o Windows" marcada no instalador e atualização com o app aberto (o instalador pede para fechar).
 - O aviso do Windows "editor desconhecido" (o instalador não é assinado).
+
+## 08/12/2026 — Versão 1.8.0 (gravador mais seguro)
+**Executado de verdade**
+- `vc_tests`: **273 casos**, todos passam (6 novos: `OutageWatch` não acusa com o motor rodando, acusa entre 1,5 e 1,6 s de parada e volta rápida zera; `measureClipping` não acusa voz normal, conta sequências de 3 amostras no teto em positivo e negativo, e aceita vazio).
+- **Queda do áudio de ponta a ponta no PC do dono** (`--autoteste-queda`): o app gravou, 3 s depois tirei o microfone da escolha (o motor fechou: "PARADO Escolha o microfone e a saída" no registro). A gravação **parou sozinha**, mostrou o aviso "Áudio caiu: gravação parada" e a voz gravada ficou guardada (há gravação não salva). Antes de testar, guardei os arquivos de recuperação antigos do dono e depois devolvi; configurações e os 231 arquivos de dados voltaram idênticos (mesmo hash).
+- **Estouro por voz na tela:** com 3 vozes de teste (normal, estourada, baixa) a lista de Takes mostrou "pico -8,0 dB", "estourou 3209x" em vermelho e "pico -34,0 dB". Print 1280x800.
+**Não verificado**
+- Queda por desconexão física real do headset ou do cabo (simulei tirando o microfone da escolha, que também deixa o motor parado).
+- O aviso de estouro no texto de status logo depois de gravar de verdade com um microfone estourando (só testei a mesma regra na lista).
+- Como a lista de Takes se comporta com gravações de muitas horas (o cálculo passa pelo áudio todo, uma vez por edição; não medi o tempo).

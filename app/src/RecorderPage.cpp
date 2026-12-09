@@ -93,9 +93,20 @@ struct RecorderPage::TakeList final : juce::ListBoxModel {
         g.setColour(juce::Colour(ui::kAccent));
         g.setFont(juce::FontOptions(20.0f, juce::Font::bold));
         g.drawText(juce::String::fromUTF8(t.text.c_str()), 8, 0, 44, h, juce::Justification::centred, false);
+        const auto cs = p.mode_ == Mode::Recording ? vc::ClipStats{} : p.takeClipStats(row);
+        constexpr int kBadgeW = 92;
+        const bool hasBadge = cs.peak > 0.0f;
         g.setColour(juce::Colours::white);
         g.setFont(juce::FontOptions(13.0f));
-        g.drawText(txt("Voz ") + juce::String::fromUTF8(t.text.c_str()) + (t.name.empty() ? juce::String() : "  " + juce::String::fromUTF8(t.name.c_str())), 58, 3, w - 64, h / 2 - 2, juce::Justification::centredLeft, true);
+        g.drawText(txt("Voz ") + juce::String::fromUTF8(t.text.c_str()) + (t.name.empty() ? juce::String() : "  " + juce::String::fromUTF8(t.name.c_str())), 58, 3, w - 64 - (hasBadge ? kBadgeW : 0), h / 2 - 2, juce::Justification::centredLeft, true);
+        if (hasBadge) {
+            const bool clipped = cs.events > 0;
+            g.setColour(clipped ? juce::Colour(ui::kDanger) : juce::Colour(ui::kMuted));
+            g.setFont(juce::FontOptions(12.0f, clipped ? juce::Font::bold : juce::Font::plain));
+            g.drawText(clipped ? txt("estourou ") + juce::String(static_cast<int>(cs.events)) + "x"
+                               : txt("pico ") + juce::String(juce::Decibels::gainToDecibels(cs.peak), 1) + " dB",
+                       w - kBadgeW - 6, 3, kBadgeW, h / 2 - 2, juce::Justification::centredRight, false);
+        }
         g.setColour(ui::kMuted);
         g.setFont(juce::FontOptions(13.0f));
         g.drawText(WaveformView::formatTime(static_cast<double>(t.start) / sr, false) + " a " +
@@ -700,6 +711,7 @@ void RecorderPage::startRecording() {
         projectFile_ = juce::File();
     }
     takeStart_ = rec_.beginTake();
+    outage_.reset();
     lost_ = 0;
     livePeak_ = 0.0f;
     silentSecs_ = 0.0;
@@ -810,10 +822,22 @@ void RecorderPage::stopRecording() {
     view_.setCursor(0);
     juce::String msg = takeIdx >= 0 ? txt("Voz ") + juce::String(takeIdx + 1) + txt(" gravada. Total: ") + WaveformView::formatTime(rec_.seconds(), false) + txt(". Aperte Gravar para a próxima voz.")
                                     : txt("Nada foi gravado.");
+    bool clipWarn = false;
+    if (takeIdx >= 0) {
+        const auto tk = rec_.takes();
+        if (takeIdx < static_cast<int>(tk.size())) {
+            const auto& t = tk[static_cast<std::size_t>(takeIdx)];
+            const auto cs = vc::measureClipping(rec_.samples().data() + t.start, static_cast<std::size_t>(t.end - t.start));
+            if (cs.events > 0) {
+                clipWarn = true;
+                msg << txt(" Atenção: a voz estourou ") << juce::String(static_cast<int>(cs.events)) << txt(" vez(es) no teto. Regrave mais longe do microfone ou com menos ganho.");
+            }
+        }
+    }
     if (lost_ > 0)
         msg << txt(" Atenção: o computador travou por instantes e ") << secs(static_cast<double>(lost_) / recordingRate_)
             << txt(" de áudio foram perdidos.");
-    setStatus(msg, lost_ > 0);
+    setStatus(msg, lost_ > 0 || clipWarn);
     refreshUi();
     if (takeIdx >= 0)
         takeList_.selectRow(takeIdx, false, true);
@@ -839,6 +863,12 @@ void RecorderPage::timerCallback() {
         if (rec_.seconds() >= kMaxSeconds || static_cast<double>(pending_.size()) / recordingRate_ >= kMaxSeconds) {
             stopRecording();
             setStatus(txt("Limite de 2 horas atingido: a gravação parou. Salve a sessão e grave de novo se precisar de mais."), true);
+            return;
+        }
+        if (outage_.update(s_.engine().running(), 1.0 / 30.0)) {
+            stopRecording();
+            setStatus(txt("O áudio do Sucuzinho caiu (microfone ou cabo desconectado?): a gravação parou. O que já foi gravado está guardado na aba Takes."), true);
+            showToast(txt("Áudio caiu: gravação parada"), juce::Colour(0xffe53935));
             return;
         }
         silentSecs_ = livePeak_ < 0.003f ? silentSecs_ + 1.0 / 30.0 : 0.0;
@@ -1403,7 +1433,46 @@ void RecorderPage::voiceMenu(const std::string& id, juce::Point<int> screenPos) 
     });
 }
 
+void RecorderPage::loadDemoForSelfTest() {
+    const double sr = 48000.0;
+    std::vector<float> all;
+    std::vector<vc::Label> labels;
+    const auto addTake = [&](float amp, float freq, double seconds) {
+        const auto a = static_cast<std::int64_t>(all.size());
+        const auto n = static_cast<std::size_t>(seconds * sr);
+        for (std::size_t i = 0; i < n; ++i)
+            all.push_back(std::clamp(amp * std::sin(static_cast<float>(i) * freq), -1.0f, 1.0f));
+        vc::Label t;
+        t.start = a;
+        t.end = static_cast<std::int64_t>(all.size());
+        t.take = true;
+        t.text = std::to_string(labels.size() + 1);
+        t.id = static_cast<int>(labels.size()) + 1;
+        labels.push_back(t);
+    };
+    addTake(0.4f, 0.05f, 4.0);  // normal
+    addTake(2.5f, 0.07f, 3.0);  // estourada: o tom passa do teto e é cortado em 1,0
+    addTake(0.02f, 0.04f, 5.0); // baixa
+    rec_.reset(std::move(all), sr, std::move(labels));
+    refreshUi();
+    view_.zoomAll();
+}
+
+vc::ClipStats RecorderPage::takeClipStats(int row) const {
+    if (!clipCache_.valid) {
+        clipCache_.stats.clear();
+        for (const auto& t : rec_.takes()) {
+            const auto a = static_cast<std::size_t>(std::clamp<std::int64_t>(t.start, 0, rec_.frames()));
+            const auto b = static_cast<std::size_t>(std::clamp<std::int64_t>(t.end, 0, rec_.frames()));
+            clipCache_.stats.push_back(b > a ? vc::measureClipping(rec_.samples().data() + a, b - a) : vc::ClipStats{});
+        }
+        clipCache_.valid = true;
+    }
+    return row >= 0 && row < static_cast<int>(clipCache_.stats.size()) ? clipCache_.stats[static_cast<std::size_t>(row)] : vc::ClipStats{};
+}
+
 void RecorderPage::rebuildSideLists() {
+    clipCache_.valid = false;
     markerRows_.clear();
     for (int i = 0; i < static_cast<int>(rec_.labels().size()); ++i)
         if (!rec_.labels()[static_cast<std::size_t>(i)].take)

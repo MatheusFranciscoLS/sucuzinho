@@ -139,3 +139,10 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - **O atalho da Área de Trabalho que já existia passa a abrir a versão nova**, sem marcar a opção de novo.
 - Presets, favoritos, backups, gravações a recuperar e configurações (`%APPDATA%Sucuzinho`) não são tocados.
 - Versão **1.7.3**.
+
+## 1.8.0 (08/12/2026) — gravador mais seguro
+- **Queda do áudio durante a gravação:** se o motor de áudio ficar parado por 1,5 s (microfone ou cabo desconectados, serviço de áudio reiniciado), a gravação **para sozinha**, avisa e mantém o que foi gravado. Antes ela continuava "gravando" em silêncio, ficando mais curta que o tempo real, com os marcadores fora do lugar.
+- **Estouro por voz:** ao parar a gravação o aviso diz se a voz estourou e quantas vezes; a lista de Takes mostra "estourou Nx" ou o pico em dB de cada voz (recalculado depois de cada edição). Mesma regra do Painel.
+- Já existiam e foram conferidos no código: arquivo de recuperação durante a gravação, aviso e parada por pouco espaço em disco, salvamento da sessão por arquivo temporário e troca atômica, e confirmação ao sobrescrever na exportação e no salvar sessão.
+- Desenvolvimento: `--autoteste-queda <arquivo>`, `--demo-gravador` (com `--capturar-telas`).
+- Versão **1.8.0**.

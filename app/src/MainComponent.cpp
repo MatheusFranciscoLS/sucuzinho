@@ -36,6 +36,8 @@ void MainComponent::showPage(int index) {
 
 void MainComponent::captureScreens(const juce::File& dir, std::function<void()> done) {
     dir.createDirectory();
+    if (juce::JUCEApplicationBase::getCommandLineParameters().contains("--demo-gravador"))
+        recorder_.loadDemoForSelfTest();
     struct Step {
         int page;
         int category; // -1 = não é Configurações

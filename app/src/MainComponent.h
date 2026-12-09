@@ -21,6 +21,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     AppState& state() { return state_; }
+    RecorderPage& recorder() { return recorder_; } // só para os autotestes de desenvolvimento
     bool hasUnsavedRecording() const { return recorder_.hasUnsaved(); }
     // Desenvolvimento: salva um PNG de cada tela (e de cada categoria das Configurações) em <pasta>, sem usar o mouse.
     void captureScreens(const juce::File& dir, std::function<void()> done);
