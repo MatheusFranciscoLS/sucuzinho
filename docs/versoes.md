@@ -133,3 +133,9 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - **Relatório de diagnóstico** em Configurações > Sobre e ajuda: copia versão, Windows, dispositivos, taxa, buffer, latência, falhas de buffer, estouros, contadores da sessão (reaberturas, áudio parado, dispositivo sumido, avisos de silêncio), estado do microfone padrão do Windows e os últimos 40 eventos. Sem áudio e sem gravações.
 - Desenvolvimento: `--relatorio-em <segundos> <arquivo>`.
 - Versão **1.7.2**.
+
+## 1.7.3 (08/12/2026) — instalar por cima
+- **O instalador agora limpa a cópia antiga solta** em `...ProgramsVoiceChanger` (de quando o app tinha outro nome e o Windows não tinha registro da instalação) e o grupo antigo do Menu Iniciar. Antes, a 1.7.2 instalava numa pasta nova ao lado e o atalho da Área de Trabalho continuava abrindo a versão velha.
+- **O atalho da Área de Trabalho que já existia passa a abrir a versão nova**, sem marcar a opção de novo.
+- Presets, favoritos, backups, gravações a recuperar e configurações (`%APPDATA%Sucuzinho`) não são tocados.
+- Versão **1.7.3**.

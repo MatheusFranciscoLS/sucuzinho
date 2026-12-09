@@ -382,3 +382,15 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Volta do sinal apagando o aviso (só nos testes automáticos da regra, não ao vivo).
 - Microfone ou cabo desconectados de verdade e o contador "dispositivo sumiu" (exige desativar o dispositivo como administrador).
 - Headset com mudo físico: ele pode mandar ruído em vez de zero digital; nesse caso o aviso não dispara.
+
+## 08/12/2026 — Versão 1.7.3 (instalar por cima, no PC do dono)
+**Executado de verdade** (instalação silenciosa `/SILENT`, com registro em `instsetup*.log` no rascunho; dados do dono salvos antes em cópia e por SHA-256 de 231 arquivos, fora o engine.log)
+- **Setup 1.7.2 sobre a 1.6.0 do dono:** o Windows não tinha registro da instalação antiga (a chave de desinstalação não existia), então o instalador criou `ProgramsSucuzinho` ao lado de `ProgramsVoiceChanger`. A Área de Trabalho e o Menu Iniciar antigo continuaram abrindo a 1.6.0. **Isso foi um defeito do instalador.** Os dados ficaram idênticos.
+- **Setup 1.7.3 depois da correção:** a pasta antiga `ProgramsVoiceChanger` e o grupo antigo do Menu Iniciar sumiram; o atalho da Área de Trabalho passou a apontar para `ProgramsSucuzinhoSucuzinho.exe`; a chave de desinstalação mostra "Sucuzinho 1.7.3"; o executável instalado é 1.7.3. Os 231 arquivos de `%APPDATA%Sucuzinho` continuaram **idênticos** (mesmo hash).
+- **Setup 1.7.3 de novo sobre a 1.7.3** (instalação já registrada): continuou em `ProgramsSucuzinho`, sem criar outra pasta.
+- **Abrir o app instalado** com os dados do dono: iniciou, ligou o áudio (HyperX → CABLE Input, 48000 Hz, buffer 480), mostrou "Recuperar gravação" por causa dos arquivos que o dono nunca quis recuperar, saiu pelo `--sair-em`, e os dados ficaram idênticos depois.
+**Não verificado**
+- Atualizar uma instalação **registrada** de versão mais antiga (a 1.7.2 registrada para a 1.7.3 foi coberta só pelo caso acima; não existe uma instalação antiga registrada neste PC para testar).
+- Instalação limpa (sem nada antes), instalação "para todos" (administrador) e desinstalação nesta rodada.
+- Opção "Iniciar com o Windows" marcada no instalador e atualização com o app aberto (o instalador pede para fechar).
+- O aviso do Windows "editor desconhecido" (o instalador não é assinado).

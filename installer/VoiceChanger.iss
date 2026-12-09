@@ -53,12 +53,19 @@ Type: files; Name: "{group}\VoiceChanger.lnk"
 Type: files; Name: "{group}\Manual do VoiceChanger.lnk"
 Type: files; Name: "{group}\Desinstalar o VoiceChanger.lnk"
 Type: files; Name: "{autodesktop}\VoiceChanger.lnk"
+; Cópia antiga solta em ...\Programs\VoiceChanger (de quando o app tinha outro nome e o Windows não registrou a instalação):
+; sai junto com o grupo antigo do Menu Iniciar. Só os arquivos do programa; presets e configurações ficam em
+; %APPDATA%\Sucuzinho e não são tocados.
+Type: filesandordirs; Name: "{autopf}\VoiceChanger"; Check: LegacyDirIsNotApp
+Type: filesandordirs; Name: "{autoprograms}\VoiceChanger"
 
 [Icons]
 Name: "{group}\Sucuzinho"; Filename: "{app}\Sucuzinho.exe"
 Name: "{group}\Manual do Sucuzinho"; Filename: "{app}\Manual\manual.md"
 Name: "{group}\Desinstalar o Sucuzinho"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Sucuzinho"; Filename: "{app}\Sucuzinho.exe"; Tasks: desktopicon
+; Quem já tinha o atalho (de qualquer instalação antiga) passa a abrir esta versão, sem marcar a opção de novo.
+Name: "{autodesktop}\Sucuzinho"; Filename: "{app}\Sucuzinho.exe"; Check: DesktopShortcutExists
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "VoiceChanger"; Flags: deletevalue
@@ -72,6 +79,16 @@ Filename: "https://vb-audio.com/Cable/"; Description: "Abrir a página do VB-Cab
 Filename: "{app}\Sucuzinho.exe"; Description: "Abrir o Sucuzinho"; Flags: postinstall nowait skipifsilent
 
 [Code]
+function LegacyDirIsNotApp: Boolean;
+begin
+  Result := CompareText(RemoveBackslashUnlessRoot(ExpandConstant('{autopf}\VoiceChanger')), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) <> 0;
+end;
+
+function DesktopShortcutExists: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{autodesktop}\Sucuzinho.lnk'));
+end;
+
 function CableInstalled: Boolean;
 begin
   // O pacote de instalação do VB-Cable usa esta pasta por padrão.
