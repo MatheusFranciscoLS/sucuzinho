@@ -6,6 +6,7 @@
 #include <juce_events/juce_events.h>
 #include <juce_data_structures/juce_data_structures.h>
 
+#include <vc_core/SilenceWatch.h>
 #include <vc_core/StallDetector.h>
 #include <vc_dsp/ClipCounter.h>
 #include <vc_dsp/ClipPlayer.h>
@@ -46,6 +47,17 @@ struct EngineStatus {
     int xruns = -1;          // falhas de buffer contadas pelo driver (-1 = não informado)
     int numInputChannels = 0;
     int numOutputChannels = 0;
+    juce::String warning;    // aviso com o áudio ligado (ex.: microfone mandando silêncio total); vazio = nada
+    int silentSeconds = 0;   // segundos seguidos de silêncio total na entrada
+};
+
+// Contadores e últimos eventos do motor, para o relatório de diagnóstico (nada de áudio, só texto e números).
+struct EngineDiagnostics {
+    int reopens = 0;        // vezes que o motor reabriu o dispositivo sozinho
+    int stalls = 0;         // vezes que o áudio ficou aberto mas parado
+    int missingDevice = 0;  // vezes que o microfone ou a saída sumiram da lista
+    int silenceAlerts = 0;  // vezes que o aviso de silêncio total disparou
+    juce::StringArray recentEvents; // mais antigo primeiro, no máximo 40
 };
 
 class AudioEngine final : private juce::AudioIODeviceCallback,
@@ -65,6 +77,7 @@ public:
     juce::Array<double> sampleRates() const; // do dispositivo aberto
     juce::Array<int> bufferSizes() const;    // do dispositivo aberto
     EngineStatus status() const;
+    EngineDiagnostics diagnostics() const;
 
     vc::LevelMeter& inputMeter() noexcept { return inMeter_; }
     // Medida de latência pelo cabo: o clique é somado à saída no próximo bloco; o instante fica guardado para a medição.
@@ -145,6 +158,7 @@ private:
     void loadSettings();
     void saveSettings();
     void notify();
+    void addEvent(const juce::String& text); // só a thread de mensagens
 
     juce::AudioDeviceManager dm_;
     bool initialised_ = false;
@@ -194,6 +208,10 @@ private:
     vc::LoadMeter load_;
     std::atomic<unsigned long long> callbacks_{0}; // blocos processados; o timer confere se avança
     vc::StallDetector stall_{2};                   // só a thread do timer mexe
+    std::atomic<float> inPeak_{0.0f};              // maior pico da entrada desde a última leitura do timer
+    vc::SilenceWatch silence_{10};                 // só a thread do timer mexe
+    bool silenceWarn_ = false;
+    EngineDiagnostics diag_;                       // só a thread de mensagens mexe
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AudioEngine)
 };

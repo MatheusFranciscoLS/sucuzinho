@@ -1,6 +1,7 @@
 #include "MainComponent.h"
 #include "SideNav.h"
 #include "SelfTest.h"
+#include "DiagnosticReport.h"
 #include "SetupGuide.h"
 #include "Theme.h"
 
@@ -100,6 +101,16 @@ public:
         mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion() + (testInstance() ? " [teste]" : ""),
                                                    commandLine.contains("--minimizado"));
         tray_ = std::make_unique<Tray>(*mainWindow_);
+        if (const auto i = commandLine.indexOf("--relatorio-em"); i >= 0) { // desenvolvimento: "--relatorio-em <segundos> <arquivo>" grava o relatório de diagnóstico e sai
+            const auto a = juce::StringArray::fromTokens(commandLine.substring(i + 14).trim(), " ", "\"");
+            if (a.size() >= 2) {
+                const juce::File out(a[1].unquoted());
+                juce::Timer::callAfterDelay(a[0].getIntValue() * 1000, [this, out] {
+                    out.replaceWithText(buildDiagnosticReport(mainWindow_->content().state()));
+                    juce::JUCEApplication::getInstance()->quit();
+                });
+            }
+        }
         if (const auto i = commandLine.indexOf("--sair-em"); i >= 0) { // desenvolvimento: faz o mesmo que "Sair" da bandeja depois de N segundos
             const int segundos = commandLine.substring(i + 9).trim().getIntValue();
             juce::Timer::callAfterDelay(segundos * 1000, [] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });

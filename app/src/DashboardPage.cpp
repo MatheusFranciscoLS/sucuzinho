@@ -230,7 +230,13 @@ void DashboardPage::timerCallback() {
     updateClipInfo();
 
     const auto st = s_.engine().status();
-    if (st.running) {
+    if (st.running && st.warning.isNotEmpty()) {
+        status_.setText(txt("Microfone sem sinal há ") + juce::String(st.silentSeconds) + txt(" s. Veja o mudo do headset e a permissão do Windows."),
+                        juce::dontSendNotification);
+        status_.setTooltip(st.warning);
+        status_.setColour(juce::Label::textColourId, ui::kWarn);
+    } else if (st.running) {
+        status_.setTooltip({});
         status_.setText(txt("Ligado  ·  ") + s_.engine().choice().input + txt("  →  ") + s_.engine().choice().output,
                         juce::dontSendNotification);
         status_.setColour(juce::Label::textColourId, ui::kGood);

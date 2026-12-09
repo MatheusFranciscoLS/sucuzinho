@@ -56,7 +56,8 @@ private:
     juce::ToggleButton closeToTray_{"Fechar vai para a bandeja"};
     juce::TextButton openLib_{"Abrir pasta dos presets"}, backupNow_{"Fazer backup agora"},
         openBackups_{"Abrir pasta dos backups"}, restoreFactory_{txt("Restaurar presets de fábrica")},
-        openLog_{"Abrir registro do motor"}, guide_{txt("Guia de configuração")};
+        openLog_{"Abrir registro do motor"}, guide_{txt("Guia de configuração")},
+        copyReport_{txt("Copiar relatório de diagnóstico")};
     bool updating_ = false;
     int ticks_ = 0;
     juce::Rectangle<int> navCard_, contentCard_;

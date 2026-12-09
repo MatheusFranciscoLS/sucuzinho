@@ -1,4 +1,5 @@
 #include "SettingsPage.h"
+#include "DiagnosticReport.h"
 #include "SetupGuide.h"
 
 namespace {
@@ -139,7 +140,7 @@ SettingsPage::SettingsPage(AppState& state) : s_(state), probe_(state.engine()) 
                                s_.backupsDir().getFullPathName(),
                *this, 12.0f);
     pathLabel_.setColour(juce::Label::textColourId, ui::kMuted);
-    for (auto* b : {&openLib_, &backupNow_, &openBackups_, &restoreFactory_, &openLog_, &guide_})
+    for (auto* b : {&openLib_, &backupNow_, &openBackups_, &restoreFactory_, &openLog_, &guide_, &copyReport_})
         addAndMakeVisible(*b);
     setupLabel(startupHelp_, txt("Ao ligar o computador, o app abre minimizado na bandeja."), *this, 12.5f);
     setupLabel(trayHelp_, txt("Fechar a janela só esconde o app: a voz continua funcionando."), *this, 12.5f);
@@ -162,6 +163,11 @@ SettingsPage::SettingsPage(AppState& state) : s_(state), probe_(state.engine()) 
     measure_.onClick = [this] { measureLatency(); };
     openLib_.onClick = [this] { s_.libraryDir().revealToUser(); };
     openBackups_.onClick = [this] { s_.backupsDir().revealToUser(); };
+    copyReport_.setTooltip(txt("Copia um texto com versão, dispositivos, contadores e últimos eventos do áudio. Não inclui gravações nem áudio."));
+    copyReport_.onClick = [this] {
+        juce::SystemClipboard::copyTextToClipboard(buildDiagnosticReport(s_));
+        ui::showMessage(txt("Relatório"), txt("Copiado. Cole no pedido de ajuda. O texto não tem áudio nem gravações."));
+    };
     openLog_.onClick = [this] { AppState::dataDir().getChildFile("engine.log").startAsProcess(); };
     backupNow_.onClick = [this] {
         const auto st = s_.backupNow();
@@ -196,7 +202,7 @@ SettingsPage::SettingsPage(AppState& state) : s_(state), probe_(state.engine()) 
     items_[1] = {&monitorLabel_, &monitorBox_, &monitorHint_};
     items_[2] = {&startup_, &startupHelp_, &closeToTray_, &trayHelp_};
     items_[3] = {&pathLabel_, &openLib_, &openBackups_, &backupNow_, &restoreFactory_, &factoryHelp_};
-    items_[4] = {&aboutLabel_, &guide_, &openLog_};
+    items_[4] = {&aboutLabel_, &guide_, &openLog_, &copyReport_};
     showCategory(0);
     startTimerHz(2);
 }
@@ -447,6 +453,8 @@ void SettingsPage::resized() {
         aboutLabel_.setBounds(c.removeFromTop(48));
         c.removeFromTop(14);
         pair(guide_, openLog_, 230);
+        c.removeFromTop(10);
+        copyReport_.setBounds(c.removeFromTop(34).withWidth(260));
         break;
     }
 }

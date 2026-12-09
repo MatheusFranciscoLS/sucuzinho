@@ -370,3 +370,15 @@ Pitch com janela de 50 ms: latência medida na fala (lag) 50 ms; `vc_tests` 131/
 - Queda do processo com a opção ligada na 1.7.1 (foi medida na 1.7.0; o código dessa parte não mudou).
 - Cabo ou microfone desconectados de verdade (exige desativar o dispositivo como administrador); o aviso "Dispositivo desconectado. Tentando reconectar..." existe no código mas não foi provocado.
 - O texto novo de Configurações na tela e o Audacity/Discord reais gravando pelo "Padrão".
+
+## 08/12/2026 — Versão 1.7.2 (diagnóstico de áudio)
+**Executado de verdade**
+- `vc_tests`: **267 casos**, todos passam (5 novos de `SilenceWatch`: voz e ruído de quarto a -68 dBFS não acusam; zero digital acusa na N-ésima leitura e continua; um som zera a contagem; áudio parado não conta; limite mínimo 1).
+- Relatório com o microfone real do dono (HyperX), 14 s depois de abrir: estado ligado, aviso "nenhum", todos os contadores em 0 (**sem falso alarme** com o microfone ligado), estouros 0, VB-Cable instalado, padrões do Windows e o evento de ligação. Mostrou também "falhas de buffer (driver): 1".
+- Silêncio de verdade: troquei a entrada para o CABLE Output (que ninguém alimenta), por 18 s. O motor avisou "silêncio total" por volta dos 10 s, registrou o evento e o relatório mostrou "Avisos de silêncio total: 1" com a mensagem completa. Configurações e padrões do dono devolvidos iguais.
+- A tela Sobre e ajuda com o botão novo foi vista num print de 1280x800.
+**Não verificado**
+- O aviso laranja desenhado no Painel (testei o texto no relatório, não a tela) e o clique no botão de copiar com a caixa de confirmação.
+- Volta do sinal apagando o aviso (só nos testes automáticos da regra, não ao vivo).
+- Microfone ou cabo desconectados de verdade e o contador "dispositivo sumiu" (exige desativar o dispositivo como administrador).
+- Headset com mudo físico: ele pode mandar ruído em vez de zero digital; nesse caso o aviso não dispara.

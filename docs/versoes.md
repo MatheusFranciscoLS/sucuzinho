@@ -127,3 +127,9 @@ Só visual, a partir da revisão da 1.3.0. O som, os presets e as gravações n�
 - Conferido na prática: fechar pelo "Sair" devolve o microfone original, e programas que usam o microfone "Padrão" recebem o cabo com a opção ligada (veja docs/testes.md).
 - Desenvolvimento: `--sair-em <segundos>`, `--definir-padrao <nome>`, `--capturar-telas <pasta>`. Novos docs: docs/efeitos.md e docs/presets-fabrica.md.
 - Versão **1.7.1**.
+
+## 1.7.2 (08/12/2026) — diagnóstico de áudio
+- **Aviso de microfone sem sinal:** se a entrada ficar em silêncio total (zero digital) por 10 s com o áudio ligado, o Painel troca "Ligado" por um aviso laranja (headset mudo, permissão do Windows, microfone errado). Ruído de sala não conta como silêncio. Some sozinho quando o sinal volta.
+- **Relatório de diagnóstico** em Configurações > Sobre e ajuda: copia versão, Windows, dispositivos, taxa, buffer, latência, falhas de buffer, estouros, contadores da sessão (reaberturas, áudio parado, dispositivo sumido, avisos de silêncio), estado do microfone padrão do Windows e os últimos 40 eventos. Sem áudio e sem gravações.
+- Desenvolvimento: `--relatorio-em <segundos> <arquivo>`.
+- Versão **1.7.2**.

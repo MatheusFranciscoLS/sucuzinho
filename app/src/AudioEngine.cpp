@@ -113,6 +113,8 @@ void AudioEngine::setChoice(const DeviceChoice& c) {
 void AudioEngine::tryOpen() {
     passAudio_.store(false, std::memory_order_release);
     stall_.reset();
+    silence_.reset();
+    silenceWarn_ = false;
 
     if (desired_.input.isEmpty() || desired_.output.isEmpty()) {
         dm_.closeAudioDevice();
@@ -197,25 +199,45 @@ juce::String AudioEngine::deviceSnapshot() {
 }
 
 void AudioEngine::timerCallback() {
+    // Aviso de silêncio total na entrada (headset mudo, privacidade do Windows, microfone errado).
+    {
+        const bool was = silenceWarn_;
+        silenceWarn_ = silence_.update(inPeak_.exchange(0.0f, std::memory_order_relaxed), passAudio_.load(std::memory_order_acquire));
+        if (silenceWarn_ != was) {
+            if (silenceWarn_) {
+                ++diag_.silenceAlerts;
+                addEvent(txt("Aviso: o microfone está mandando silêncio total."));
+            } else {
+                addEvent(txt("O microfone voltou a mandar sinal."));
+            }
+            notify();
+        }
+    }
     if (failedDevicesSnapshot_.isNotEmpty() && failedDevicesSnapshot_ == deviceSnapshot())
         return;
     auto* dev = dm_.getCurrentAudioDevice();
     const bool healthy = dev != nullptr && dev->isPlaying() && !deviceError_.load();
     if (!healthy) {
+        ++diag_.reopens;
         tryOpen();
         return;
     }
     // Aberto e "tocando", mas sem processar blocos (ex.: o serviço de áudio do Windows foi reiniciado e o
     // dispositivo antigo sumiu sem avisar): reabre.
     if (stall_.update(callbacks_.load(std::memory_order_acquire))) {
+        ++diag_.stalls;
+        ++diag_.reopens;
         message_ = txt("Áudio parado. Reconectando...");
         notify();
         tryOpen();
         return;
     }
     // Um dos dois sumiu sem o JUCE fechar (ex.: só o microfone foi desplugado)?
-    if (!inputNames().contains(desired_.input) || !outputNames().contains(desired_.output))
+    if (!inputNames().contains(desired_.input) || !outputNames().contains(desired_.output)) {
+        ++diag_.missingDevice;
+        ++diag_.reopens;
         tryOpen();
+    }
 }
 
 juce::Array<double> AudioEngine::sampleRates() const {
@@ -234,6 +256,10 @@ EngineStatus AudioEngine::status() const {
     EngineStatus st;
     st.running = passAudio_.load();
     st.message = message_;
+    st.silentSeconds = silence_.silentSeconds();
+    if (silenceWarn_ && st.running)
+        st.warning = txt("O microfone está mandando silêncio total há ") + juce::String(st.silentSeconds) +
+                     txt(" s. Confira o botão de mudo do headset, a permissão de microfone do Windows e se é o microfone certo.");
     if (auto* d = dm_.getCurrentAudioDevice()) {
         st.sampleRate = d->getCurrentSampleRate();
         st.bufferSize = d->getCurrentBufferSizeSamples();
@@ -254,6 +280,7 @@ void AudioEngine::notify() {
                                  : "PARADO " + st.message;
     if (line != lastLogged_) {
         lastLogged_ = line;
+        addEvent(line);
         log_->logMessage(juce::Time::getCurrentTime().formatted("%H:%M:%S ") + line);
     }
     if (onStateChanged)
@@ -301,6 +328,14 @@ void AudioEngine::audioDeviceIOCallbackWithContext(const float* const* in, int n
     const juce::ScopedNoDenormals noDenormals;
     const auto t0 = juce::Time::getHighResolutionTicks();
     callbacks_.fetch_add(1, std::memory_order_relaxed);
+    {
+        float pk = 0.0f;
+        for (int c = 0; c < numIn; ++c)
+            for (int i = 0; i < numSamples; ++i)
+                pk = std::max(pk, std::abs(in[c][i]));
+        if (pk > inPeak_.load(std::memory_order_relaxed))
+            inPeak_.store(pk, std::memory_order_relaxed);
+    }
     inMeter_.push(in, numIn, numSamples);
     inClips_.push(in, numIn, numSamples);
 
@@ -472,3 +507,11 @@ bool AudioEngine::takeTestClip(TestClip& out) const {
     std::memcpy(out.processed.getWritePointer(0), recProc_.data(), sizeof(float) * static_cast<size_t>(n));
     return true;
 }
+
+void AudioEngine::addEvent(const juce::String& text) {
+    diag_.recentEvents.add(juce::Time::getCurrentTime().formatted("%H:%M:%S ") + text);
+    while (diag_.recentEvents.size() > 40)
+        diag_.recentEvents.remove(0);
+}
+
+EngineDiagnostics AudioEngine::diagnostics() const { return diag_; }

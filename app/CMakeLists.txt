@@ -34,6 +34,7 @@ target_sources(VoiceChangerApp PRIVATE
     src/VoiceGrid.cpp
     src/ClipboardImage.cpp
     src/DefaultMic.cpp
+    src/DiagnosticReport.cpp
     src/RecorderPage.cpp
     src/AudioExport.cpp
     src/SelfTest.cpp)
