@@ -22,6 +22,8 @@ public:
     void resized() override;
     AppState& state() { return state_; }
     bool hasUnsavedRecording() const { return recorder_.hasUnsaved(); }
+    // Desenvolvimento: salva um PNG de cada tela (e de cada categoria das Configurações) em <pasta>, sem usar o mouse.
+    void captureScreens(const juce::File& dir, std::function<void()> done);
 
 private:
     AudioEngine engine_;

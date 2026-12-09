@@ -34,6 +34,44 @@ void MainComponent::showPage(int index) {
         juce::Component::unfocusAllComponents();
 }
 
+void MainComponent::captureScreens(const juce::File& dir, std::function<void()> done) {
+    dir.createDirectory();
+    struct Step {
+        int page;
+        int category; // -1 = não é Configurações
+        juce::String name;
+    };
+    auto steps = std::make_shared<std::vector<Step>>();
+    const char* pageNames[] = {"painel", "biblioteca", "editor", "gravador", "soundboard", "atalhos", "configuracoes"};
+    for (int i = 0; i < 6; ++i)
+        steps->push_back({i, -1, juce::String(i + 1).paddedLeft('0', 2) + "-" + pageNames[i]});
+    const char* catNames[] = {"audio", "fone", "sistema", "presets", "sobre"};
+    for (int c = 0; c < SettingsPage::categoryCount(); ++c)
+        steps->push_back({6, c, "07-configuracoes-" + juce::String(catNames[c])});
+    auto run = std::make_shared<std::function<void(size_t)>>();
+    *run = [this, dir, steps, done, run](size_t k) {
+        if (k >= steps->size()) {
+            if (done)
+                done();
+            return;
+        }
+        const auto s = (*steps)[k];
+        showPage(s.page);
+        if (s.category >= 0)
+            settings_.showCategoryForCapture(s.category);
+        // Dá tempo das telas atualizarem (os timers de cada uma) antes de fotografar.
+        juce::Timer::callAfterDelay(700, [this, dir, s, k, run] {
+            auto img = createComponentSnapshot(getLocalBounds(), true, 1.0f);
+            const auto file = dir.getChildFile(s.name + ".png");
+            file.deleteFile();
+            if (auto out = file.createOutputStream())
+                juce::PNGImageFormat().writeImageToStream(img, *out);
+            (*run)(k + 1);
+        });
+    };
+    (*run)(0);
+}
+
 void MainComponent::paint(juce::Graphics& g) { g.fillAll(ui::kBg); }
 
 void MainComponent::resized() {

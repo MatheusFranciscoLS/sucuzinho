@@ -19,6 +19,10 @@ public:
     static bool startWithWindows();
     static void setStartWithWindows(bool on);
 
+    // Só para a captura de telas (--capturar-telas): mostra uma categoria sem clicar.
+    static constexpr int categoryCount() { return 5; }
+    void showCategoryForCapture(int index) { showCategory(index); }
+
 private:
     class CategoryButton;
     static constexpr int kCategories = 5;

@@ -95,6 +95,13 @@ public:
         mainWindow_ = std::make_unique<MainWindow>(getApplicationName() + " " + getApplicationVersion() + (testInstance() ? " [teste]" : ""),
                                                    commandLine.contains("--minimizado"));
         tray_ = std::make_unique<Tray>(*mainWindow_);
+        if (const auto i = commandLine.indexOf("--capturar-telas"); i >= 0) { // desenvolvimento: "--instancia-teste --capturar-telas <pasta>"
+            const juce::File dir(commandLine.substring(i + 16).trim().unquoted());
+            mainWindow_->setContentComponentSize(1280, 800);
+            juce::MessageManager::callAsync([this, dir] {
+                mainWindow_->content().captureScreens(dir, [] { juce::MessageManager::callAsync([] { juce::JUCEApplication::getInstance()->quit(); }); });
+            });
+        }
         if (longIdx >= 0) { // desenvolvimento: "--autoteste-longa <minutos> <relatorio>"
             juce::StringArray a = juce::StringArray::fromTokens(commandLine.substring(longIdx + 17).trim(), " ", "\"");
             if (a.size() >= 2)
